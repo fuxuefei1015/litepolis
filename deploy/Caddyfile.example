@@ -1,0 +1,19 @@
+# Caddy TLS Reverse Proxy for Litesight (replace litesight.yourdomain.com)
+litesight.yourdomain.com {
+    encode zstd gzip
+
+    @notReadOnly {
+        not method GET HEAD
+    }
+    respond @notReadOnly "Read-only portal: GET only" 405
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:8780
+}

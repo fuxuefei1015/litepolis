@@ -1,0 +1,31 @@
+name: Litesight CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Python full-stack test suite
+        run: python -B -m unittest discover -s tests -v
+      - name: Check frontend JS & VPS shell syntax
+        run: |
+          node --check web/app.js
+          bash -n deploy/setup-vps-readonly.sh

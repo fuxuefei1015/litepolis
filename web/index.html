@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Litesight · Full-Stack Litecoin Intelligence &amp; Explorer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo-orb">Ł</div>
+        <div>
+          <div class="brand-name">LITESIGHT <span class="ver-pill">V1.0</span></div>
+          <div class="brand-sub" id="t-tagline">新一代莱特币全景数据门户 · MWEB 隐私透视 · 2027 减半与二层中枢</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="readonly-pill" id="t-readonly">● 纯只读安全终端 · 零私钥接触</span>
+        <button id="langBtn" class="ghost-btn" type="button">EN / 中文</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Universal Search Hero -->
+    <section class="hero-card">
+      <div class="search-bar">
+        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="输入莱特币地址 (ltc1 / L / M / 旧 3) 或链上域名 (如 888.ltc / vault.lite)...">
+        <button id="searchBtn" class="primary-btn" type="button">全景透视</button>
+      </div>
+      <div class="quick-samples">
+        <span class="muted" id="t-try">一键实测样本：</span>
+        <button class="chip" data-query="888.ltc" type="button">888.ltc (域名反查 OG 大户)</button>
+        <button class="chip" data-query="vault.lite" type="button">vault.lite</button>
+      </div>
+      <div id="searchError" class="error-msg"></div>
+      <div id="addressDrawer" class="address-drawer hidden"></div>
+    </section>
+
+    <!-- Top Macro KPI Strip -->
+    <section class="kpi-grid" id="kpiStrip"></section>
+
+    <!-- 5-Pillar Navigation Tabs -->
+    <nav class="tabs" id="mainTabs">
+      <button class="tab active" data-tab="overview" type="button" id="tab-overview">① 主网与大额异动</button>
+      <button class="tab" data-tab="mweb" type="button" id="tab-mweb">② MWEB 隐私池透视</button>
+      <button class="tab" data-tab="halving" type="button" id="tab-halving">③ 2027 减半与华尔街 ETF</button>
+      <button class="tab" data-tab="l2" type="button" id="tab-l2">④ LitVM 二层与跨链</button>
+      <button class="tab" data-tab="artifacts" type="button" id="tab-artifacts">⑤ 链上原生资产与防误烧</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <section id="panel-overview" class="tab-panel"></section>
+    <section id="panel-mweb" class="tab-panel hidden"></section>
+    <section id="panel-halving" class="tab-panel hidden"></section>
+    <section id="panel-l2" class="tab-panel hidden"></section>
+    <section id="panel-artifacts" class="tab-panel hidden"></section>
+  </main>
+
+  <footer class="container footer">
+    <div>Litesight Open Infrastructure · 100% Verifiable MWEB BLAKE3 + UTXO Undo-Log Engine · Read-Only API (<code>/v1/overview</code>, <code>/v1/mweb</code>, <code>/v1/halving</code>, <code>/v1/address</code>)</div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
