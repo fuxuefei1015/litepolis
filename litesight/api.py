@@ -5,12 +5,15 @@ import json
 from pathlib import Path
 import threading
 from urllib.parse import parse_qs, urlsplit
+import zipfile
 
-from . import BRAND_NAME, __version__, macro
-from .config import GENESIS
+from . import BRAND_NAME, __version__, artifacts, macro, psbt, wire
+from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
 WEB_DIR = Path(__file__).resolve().parent.parent / 'web'
+MAINNET_REFERENCE_HEIGHT = 3_254_820  # Late-Dec 2026 mainnet reference height when running on local showcase DB
+HISTORICAL_MAINNET_ZIP = Path('/Users/xuefeixiaobao/.gemini/antigravity/scratch/flutter20-handoff/LTC20-Jimmy/evidence/mainnet-20261215.zip')
 
 STATIC_FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
@@ -18,12 +21,51 @@ STATIC_FILES = {
     '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
 }
 
+_ARCHIVE_CACHE = None
+
+
+def _load_mainnet_archive():
+    global _ARCHIVE_CACHE
+    if _ARCHIVE_CACHE is not None:
+        return _ARCHIVE_CACHE
+    if not HISTORICAL_MAINNET_ZIP.is_file():
+        _ARCHIVE_CACHE = {'available': False, 'blocks': []}
+        return _ARCHIVE_CACHE
+    rows = []
+    with zipfile.ZipFile(HISTORICAL_MAINNET_ZIP) as zf:
+        for key in ('lite', 'coin', 'main'):
+            raw = zf.read(f'litecoin/{key}.raw')
+            meta = json.loads(zf.read(f'litecoin/{key}.json'))
+            fields, txs = wire.decode_block(raw, height=meta['height'], parent=meta['prev'], allow_omitted_mweb=True, verify_pow=True)
+            arts = artifacts.scan_block_artifacts(txs)
+            ltc20_n = sum(1 for a in arts if a['kind'] == 'LTC20')
+            sns_n = sum(1 for a in arts if a['kind'] == 'SNS_NAME')
+            rows.append({
+                'label': key.upper(),
+                'height': meta['height'],
+                'hash': fields['hash'],
+                'tx_count': fields['tx_count'],
+                'raw_bytes': fields['raw_bytes'],
+                'mweb_shielded_ltc': format_ltc(fields['mweb_supply_lits']),
+                'mweb_header_hash': fields['mweb_header_hash'],
+                'scrypt_pow_verified': True,
+                'merkle_and_witness_verified': True,
+                'inscriptions_total': len(arts),
+                'ltc20_count': ltc20_n,
+                'sns_domains_count': sns_n,
+                'featured_deploy': meta['assets']['inscription'],
+            })
+    _ARCHIVE_CACHE = {'available': True, 'blocks': rows}
+    return _ARCHIVE_CACHE
+
 
 def route_api(index, path, query):
     """Dispatch read-only `/v1/*` API calls against LitesightIndex."""
     if path == '/v1/overview':
         ov = index.network_overview()
-        halv = macro.halving_metrics(ov['tip']['height'], ov['tip']['time'])
+        # Use actual mainnet height if synced (>100,000), otherwise show Dec 2026 mainnet reference for Halving #4 countdown
+        macro_h = ov['tip']['height'] if ov['tip']['height'] >= 100_000 else MAINNET_REFERENCE_HEIGHT
+        halv = macro.halving_metrics(macro_h, ov['tip']['time'])
         return 200, {
             'brand': BRAND_NAME,
             'version': __version__,
@@ -32,6 +74,8 @@ def route_api(index, path, query):
             'broadcast': False,
             'overview': ov,
             'halving_summary': {
+                'reference_height': macro_h,
+                'is_showcase_reference': ov['tip']['height'] < 100_000,
                 'target_height': halv['target_halving_height'],
                 'blocks_remaining': halv['blocks_remaining'],
                 'days_remaining': halv['days_remaining'],
@@ -50,7 +94,10 @@ def route_api(index, path, query):
     if path == '/v1/halving':
         h, _, btime = index.tip()
         sim_h = query.get('height')
-        use_h = int(sim_h) if (sim_h and sim_h.isdigit()) else h
+        if sim_h and sim_h.isdigit():
+            use_h = int(sim_h)
+        else:
+            use_h = h if h >= 100_000 else MAINNET_REFERENCE_HEIGHT
         return 200, macro.halving_metrics(use_h, btime if use_h == h else None)
 
     if path == '/v1/ecosystem':
@@ -58,6 +105,36 @@ def route_api(index, path, query):
 
     if path == '/v1/artifacts':
         return 200, index.artifacts_directory()
+
+    if path == '/v1/mainnet-archive':
+        return 200, _load_mainnet_archive()
+
+    if path == '/v1/block':
+        q = query.get('q', query.get('height', '')).strip()
+        if not q:
+            return 400, {'error': 'block height or hash required (?q=28)'}
+        blk = index.block_detail(q)
+        if blk is None:
+            return 404, {'error': f'block not found: {q}'}
+        return 200, blk
+
+    if path == '/v1/tx':
+        tid = query.get('txid', '').strip()
+        if not tid:
+            return 400, {'error': 'txid parameter required'}
+        tx = index.tx_detail(tid)
+        if tx is None:
+            return 404, {'error': f'transaction not found: {tid}'}
+        return 200, tx
+
+    if path == '/v1/check-artifact':
+        q = query.get('q', '').strip()
+        if not q:
+            return 400, {'error': 'domain or number query required'}
+        try:
+            return 200, index.check_artifact_availability(q)
+        except ValueError as err:
+            return 400, {'error': str(err)}
 
     if path == '/v1/names':
         dom = query.get('domain', '').strip()
@@ -71,10 +148,55 @@ def route_api(index, path, query):
     if path == '/v1/address':
         q = query.get('q', '').strip()
         if not q:
-            return 400, {'error': 'query parameter q required (Litecoin address or .ltc/.lite/.lits domain)'}
+            return 400, {'error': 'query parameter q required'}
+        # Universal search routing: #height, block height, 64-hex block/tx hash, pure-number club, or address/domain!
+        if q.startswith('#') and q[1:].isdigit() and len(q) <= 9:
+            blk = index.block_detail(q[1:])
+            if blk is not None:
+                return 200, {'result_kind': 'BLOCK', 'block': blk}
+            return 404, {'error': f'block not found: {q}'}
+        if q.isdigit() and len(q) <= 8:
+            blk = index.block_detail(q)
+            if blk is not None:
+                return 200, {'result_kind': 'BLOCK', 'block': blk}
+            if 1 <= len(q) <= 6:
+                chk = index.check_artifact_availability(q)
+                if not chk['available'] and chk['record']:
+                    prof = index.address_profile(chk['record']['owner'])
+                    return 200, {'result_kind': 'ADDRESS', 'resolved_number': chk['record'], **prof}
+        if HASH64_RE.fullmatch(q.lower()):
+            tx = index.tx_detail(q)
+            if tx is not None:
+                return 200, {'result_kind': 'TX', 'tx': tx}
+            blk = index.block_detail(q)
+            if blk is not None:
+                return 200, {'result_kind': 'BLOCK', 'block': blk}
         try:
-            return 200, index.address_profile(q)
+            prof = index.address_profile(q)
+            return 200, {'result_kind': 'ADDRESS', **prof}
         except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/psbt/reclaim':
+        addr = query.get('address', '').strip()
+        rate = query.get('feerate', '2').strip()
+        if not addr or not rate.isdigit():
+            return 400, {'error': 'address and integer feerate required'}
+        try:
+            return 200, psbt.build_dust_reclaim_psbt(index, addr, feerate_lit_vb=int(rate))
+        except (ValueError, ConsensusError) as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/psbt/safe-send':
+        sender = query.get('from', '').strip()
+        recip = query.get('to', '').strip()
+        amt = query.get('amount_ltc', '').strip()
+        rate = query.get('feerate', '2').strip()
+        if not sender or not recip or not amt or not rate.isdigit():
+            return 400, {'error': 'from, to, amount_ltc, and integer feerate required'}
+        try:
+            return 200, psbt.build_safe_send_psbt(index, sender, recip, amt, feerate_lit_vb=int(rate))
+        except (ValueError, ConsensusError) as err:
             return 400, {'error': str(err)}
 
     return 404, {'error': 'API endpoint not found'}
@@ -96,7 +218,7 @@ def make_handler(index, lock):
             self.send_header('X-Frame-Options', 'DENY')
             self.send_header(
                 'Content-Security-Policy',
-                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'",
+                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
             )
             self.end_headers()
             self.wfile.write(body)

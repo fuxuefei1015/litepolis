@@ -53,6 +53,22 @@ DDL = (
         'block_digest TEXT NOT NULL)'
     ),
     (
+        'CREATE TABLE txs ('
+        'txid TEXT PRIMARY KEY NOT NULL, '
+        'wtxid TEXT NOT NULL, '
+        'height INTEGER NOT NULL, '
+        'tx_index INTEGER NOT NULL, '
+        'is_coinbase INTEGER NOT NULL, '
+        'is_hogex INTEGER NOT NULL, '
+        'vin_count INTEGER NOT NULL, '
+        'vout_count INTEGER NOT NULL, '
+        'in_lits INTEGER NOT NULL, '
+        'out_lits INTEGER NOT NULL, '
+        'fee_lits INTEGER NOT NULL, '
+        'size_bytes INTEGER NOT NULL)'
+    ),
+    'CREATE INDEX txs_height ON txs(height, tx_index)',
+    (
         'CREATE TABLE utxos ('
         'txid TEXT NOT NULL, '
         'vout INTEGER NOT NULL, '
@@ -475,7 +491,7 @@ class LitesightIndex:
                     (ptx, pvout, ppos, pown, pfee, ins_id),
                 )
 
-        for tbl in ('undo_tokens', 'undo_balances', 'undo_sns', 'undo_numbers', 'undo_inscriptions', 'artifact_events', 'whale_alerts'):
+        for tbl in ('undo_tokens', 'undo_balances', 'undo_sns', 'undo_numbers', 'undo_inscriptions', 'artifact_events', 'whale_alerts', 'txs'):
             self.db.execute(f'DELETE FROM {tbl} WHERE height>?', (fork_height,))
         self.db.execute('DELETE FROM inscriptions WHERE height>?', (fork_height,))
         # Once a live LTC-20 transfer mark is un-spent on rewind, re-mark its inscription as protected
@@ -512,7 +528,7 @@ class LitesightIndex:
         mweb_supply_lits = fields['mweb_supply_lits'] if fields['has_hogex'] else prev_mweb_supply
         mweb_net_flow_lits = (mweb_supply_lits - prev_mweb_supply) if fields['has_hogex'] else 0
 
-        for tx in txs:
+        for tx_index, tx in enumerate(txs):
             txid = tx['txid_hex']
             values = tx['output_values']
             tx_out_sum = sum(values)
@@ -575,6 +591,14 @@ class LitesightIndex:
                         (height, fields['time'], txid, 'WHALE_TRANSFER', val, addr),
                     )
             self.db.executemany('INSERT INTO utxos VALUES (?,?,?,?,?,?,?,?,NULL)', utxo_rows)
+            fee_lits = max(0, base - tx_out_sum) if (not tx['coinbase'] and not tx['is_hogex']) else 0
+            self.db.execute(
+                'INSERT INTO txs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                (
+                    txid, tx['wtxid_hex'], height, tx_index, int(tx['coinbase']), int(tx['is_hogex']),
+                    len(tx['inputs']), len(values), base, tx_out_sum, fee_lits, tx['size'],
+                ),
+            )
 
             if tx['is_hogex']:
                 if mweb_peg_in_lits >= WHALE_THRESHOLD_LITS:
@@ -1080,6 +1104,138 @@ class LitesightIndex:
             )
         ]
         return {'ltc20_tokens': tokens, 'sns_domains': domains, 'number_clubs': numbers}
+
+    def block_detail(self, query):
+        q = str(query).strip().lower()
+        if q.isdigit():
+            row = self.db.execute('SELECT * FROM blocks WHERE height=?', (int(q),)).fetchone()
+        else:
+            row = self.db.execute('SELECT * FROM blocks WHERE hash=?', (q,)).fetchone()
+        if row is None:
+            return None
+        h = row[0]
+        tx_rows = [
+            {
+                'txid': t[0], 'wtxid': t[1], 'tx_index': t[2], 'is_coinbase': bool(t[3]), 'is_hogex': bool(t[4]),
+                'vin_count': t[5], 'vout_count': t[6], 'in_ltc': format_ltc(t[7]), 'out_ltc': format_ltc(t[8]),
+                'fee_ltc': format_ltc(t[9]), 'fee_lits': t[9], 'size_bytes': t[10],
+            }
+            for t in self.db.execute(
+                'SELECT txid, wtxid, tx_index, is_coinbase, is_hogex, vin_count, vout_count, in_lits, out_lits, fee_lits, size_bytes '
+                'FROM txs WHERE height=? ORDER BY tx_index ASC',
+                (h,),
+            )
+        ]
+        ins_rows = [
+            {'id': i[0], 'serial': i[1], 'kind': i[2], 'label': i[3], 'owner': i[4], 'status': i[5], 'detail': i[6]}
+            for i in self.db.execute(
+                'SELECT id, serial, artifact_kind, label, owner, status, detail FROM inscriptions WHERE height=? ORDER BY serial ASC',
+                (h,),
+            )
+        ]
+        return {
+            'height': row[0],
+            'hash': row[1],
+            'parent': row[2],
+            'time': row[3],
+            'tx_count': row[4],
+            'raw_bytes': row[5],
+            'total_out_ltc': format_ltc(row[6]),
+            'mweb_status': row[7],
+            'mweb_header_hash': row[8],
+            'mweb_supply_ltc': format_ltc(row[9]),
+            'mweb_net_flow_ltc': format_ltc(row[10]),
+            'mweb_peg_in_ltc': format_ltc(row[11]),
+            'mweb_peg_out_ltc': format_ltc(row[12]),
+            'artifacts_count': row[13],
+            'block_digest': row[14],
+            'transactions': tx_rows,
+            'inscriptions': ins_rows,
+        }
+
+    def tx_detail(self, txid_query):
+        tid = str(txid_query).strip().lower()
+        row = self.db.execute(
+            'SELECT txid, wtxid, height, tx_index, is_coinbase, is_hogex, vin_count, vout_count, in_lits, out_lits, fee_lits, size_bytes '
+            'FROM txs WHERE txid=?',
+            (tid,),
+        ).fetchone()
+        if row is None:
+            return None
+        outputs = [
+            {
+                'vout': r[0], 'value_ltc': format_ltc(r[1]), 'value_lits': r[1],
+                'address': r[2], 'script_kind': r[3], 'spent_height': r[4],
+            }
+            for r in self.db.execute(
+                'SELECT vout, value, address, script_kind, spent_height FROM utxos WHERE txid=? ORDER BY vout ASC',
+                (tid,),
+            )
+        ]
+        ins = [
+            {'id': r[0], 'serial': r[1], 'kind': r[2], 'label': r[3], 'owner': r[4], 'canonical': bool(r[5]), 'protected': bool(r[6]), 'status': r[7], 'detail': r[8]}
+            for r in self.db.execute(
+                'SELECT id, serial, artifact_kind, label, owner, is_canonical, is_protected, status, detail FROM inscriptions WHERE txid=? ORDER BY serial ASC',
+                (tid,),
+            )
+        ]
+        return {
+            'txid': row[0],
+            'wtxid': row[1],
+            'height': row[2],
+            'tx_index': row[3],
+            'is_coinbase': bool(row[4]),
+            'is_hogex': bool(row[5]),
+            'vin_count': row[6],
+            'vout_count': row[7],
+            'in_ltc': format_ltc(row[8]),
+            'out_ltc': format_ltc(row[9]),
+            'fee_ltc': format_ltc(row[10]),
+            'fee_lits': row[10],
+            'size_bytes': row[11],
+            'outputs': outputs,
+            'inscriptions': ins,
+        }
+
+    def check_artifact_availability(self, query):
+        """Instant First-is-First authenticity & availability checker for .ltc/.lite/.lits domains & 1D-6D numbers."""
+        q = str(query or '').strip().lower()
+        m_sns = artifacts.SNS_NAME_RE.fullmatch(q)
+        if m_sns:
+            label, tld = m_sns.group(1), m_sns.group(2)
+            existing = self.resolve_name(q)
+            return {
+                'type': 'SNS_NAME',
+                'query': q,
+                'tld': tld,
+                'is_premium': len(label) <= 4,
+                'available': existing is None,
+                'record': existing,
+            }
+        if artifacts.PURE_NUMBER_RE.fullmatch(q):
+            club, pattern, is_prem = artifacts.classify_number_pattern(q)
+            row = self.db.execute(
+                'SELECT number_text, club, pattern, is_premium, inscription_id, serial, registered_height, owner FROM number_clubs WHERE number_text=?',
+                (q,),
+            ).fetchone()
+            dups = self.db.execute(
+                "SELECT COUNT(*) FROM inscriptions WHERE artifact_kind='PURE_NUMBER' AND label=? AND is_canonical=0",
+                (q,),
+            ).fetchone()[0]
+            return {
+                'type': 'PURE_NUMBER',
+                'query': q,
+                'club': club,
+                'pattern': pattern,
+                'is_premium': is_prem,
+                'available': row is None,
+                'record': None if row is None else {
+                    'number': row[0], 'club': row[1], 'pattern': row[2], 'is_premium': bool(row[3]),
+                    'inscription_id': row[4], 'serial': row[5], 'registered_height': row[6],
+                    'owner': row[7], 'invalid_duplicates_blocked': dups,
+                },
+            }
+        raise ValueError('Enter a valid .ltc / .lite / .lits domain or a 1–6 digit pure number')
 
 
 def main():

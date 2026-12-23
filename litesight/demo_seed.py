@@ -1,8 +1,4 @@
-"""Generate a cryptographically valid multi-block Litecoin showcase database for local portal preview & testing.
-
-Every block in this showcase has real SHA-256d block hashes, valid merkle roots, BIP-141 witness commitments,
-BLAKE3-verified MWEB extension blocks, and BIP-341 Taproot script-path reveals!
-"""
+"""Generate a rich 28-block cryptographically valid Litecoin & MWEB showcase database for Litesight V1.0."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -113,7 +109,7 @@ def build_mweb_block(prev_hash_hex, height, block_time, extra_txs, *, coinbase_s
         + hashlib.sha256(f'kern-{height}'.encode()).digest()
         + hashlib.sha256(f'leaf-{height}'.encode()).digest()
         + b'\x11' * 32 + b'\x22' * 32
-        + encode_varint(400_000 + height * 10) + encode_varint(50_000 + height * 3)
+        + encode_varint(440_000 + height * 25) + encode_varint(58_000 + height * 7)
     )
     mw_hash = blake3_256(mw_header)
     mweb_ext = b'\x01' + mw_header + b'\x00\x00\x00'
@@ -152,7 +148,7 @@ def build_mweb_block(prev_hash_hex, height, block_time, extra_txs, *, coinbase_s
 
 
 def seed_showcase_db(db_path):
-    """Create a rich, cryptographically valid showcase SQLite DB and return demo addresses/domains."""
+    """Build a 28-block showcase SQLite DB covering MWEB flows, whales, 5 LTC-20 tokens, 8 SNS domains, 8 Number Clubs, and 10 Dust UTXOs."""
     p = Path(db_path)
     for ext in ('', '-wal', '-shm', '-journal'):
         cand = Path(str(p) + ext)
@@ -161,72 +157,194 @@ def seed_showcase_db(db_path):
 
     og_spk = b'\x00\x14' + bytes.fromhex('1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d')
     whale_spk = b'\x00\x14' + bytes.fromhex('99887766554433221100ffeeddccbbaa99887766')
+    degen_spk = b'\x00\x14' + bytes.fromhex('5566778899aabbccddeeff001122334455667788')
     og_addr, _ = script_to_address(og_spk, 'main')
     whale_addr, _ = script_to_address(whale_spk, 'main')
+    degen_addr, _ = script_to_address(degen_spk, 'main')
 
-    base_ts = 1798000000  # Dec 2026
+    base_ts = 1798020000  # Dec 23, 2026
     parent = GENESIS['main']
     prev_hog = None
 
-    # Prepare Taproot scripts for Block 3 & Block 4:
-    s_lite_dep = envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"lite","max":"84000000","lim":"4000"}')
-    s_lite_mint = envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lite","amt":"4000"}')
-    s_lite_xfer = envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"1500"}')
-    s_dom_888 = envelope_script(b'text/plain', b'{"p":"sns","op":"reg","name":"888.ltc"}')
-    s_dom_vault = envelope_script(b'text/plain', b'vault.lite')
-    s_dom_dup = envelope_script(b'text/plain', b'888.ltc')  # duplicate domain!
-    s_num_12345 = envelope_script(b'text/plain', b'12345')  # canonical sequential 5D!
-    s_num_888 = envelope_script(b'text/plain', b'888')      # canonical repeating 3D!
-    s_num_junk1 = envelope_script(b'text/plain', b'482917') # ordinary non-premium 6D -> reclaimable dust!
-    s_num_junk2 = envelope_script(b'text/plain', b'12345')  # duplicate 12345 -> reclaimable dust!
+    # Smooth 28-block MWEB shielded pool trajectory (around 559,200 -> 566,920 LTC)
+    mweb_curve_ltc = [
+        559_200, 559_650, 560_100, 560_900, 560_400, 561_250, 562_100,
+        561_800, 562_450, 563_700, 561_900, 562_650, 563_800, 562_300,
+        563_100, 564_000, 563_550, 564_200, 565_100, 564_750, 566_250,
+        567_500, 565_100, 565_850, 566_400, 566_150, 566_550, 566_920,
+    ]
 
-    scripts = [s_lite_dep, s_lite_mint, s_lite_xfer, s_dom_888, s_dom_vault, s_dom_dup, s_num_12345, s_num_888, s_num_junk1, s_num_junk2]
-    commits = [taproot_commit(s) for s in scripts]
+    # Artifact scripts:
+    # Protected Valuable Assets for OG Wallet (12 items):
+    protected_scripts = [
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"lite","max":"84000000","lim":"4000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"chik","max":"21000000","lim":"1000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"mweb","max":"560000","lim":"500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"lits","max":"100000000","lim":"10000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"\xf0\x9f\x9a\x80","max":"84000000","lim":"10000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"1500"}'),
+        envelope_script(b'text/plain', b'{"p":"sns","op":"reg","name":"888.ltc"}'),
+        envelope_script(b'text/plain', b'vault.lite'),
+        envelope_script(b'text/plain', b'ai.ltc'),
+        envelope_script(b'text/plain', b'pay.lite'),
+        envelope_script(b'text/plain', b'{"p":"sns","op":"reg","name":"chikun.lits"}'),
+        envelope_script(b'text/plain', b'888'),
+        envelope_script(b'text/plain', b'12345'),
+        envelope_script(b'text/plain', b'123456'),
+        envelope_script(b'text/plain', b'2027'),
+        envelope_script(b'text/plain', b'88'),
+    ]
+
+    # Mint scripts (credited to balance, receipt UTXO becomes reclaimable!) + Duplicates + Random 6D numbers for OG Wallet (10 items -> 0.125 LTC reclaimable!):
+    dust_scripts = [
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lite","amt":"4000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"chik","amt":"1000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"mweb","amt":"500"}'),
+        envelope_script(b'text/plain', b'888.ltc'),       # duplicate .ltc domain!
+        envelope_script(b'text/plain', b'vault.lite'),    # duplicate .lite domain!
+        envelope_script(b'text/plain', b'12345'),         # duplicate 5D number!
+        envelope_script(b'text/plain', b'482917'),        # ordinary 6D random filler!
+        envelope_script(b'text/plain', b'739204'),        # ordinary 6D random filler!
+        envelope_script(b'text/plain', b'591038'),        # ordinary 6D random filler!
+        envelope_script(b'text/plain', b'614829'),        # ordinary 6D random filler!
+    ]
+
+    # Extra artifacts for Whale & Degen wallets:
+    other_scripts = [
+        (whale_spk, envelope_script(b'text/plain', b'whale.ltc')),
+        (whale_spk, envelope_script(b'text/plain', b'888888')),
+        (degen_spk, envelope_script(b'text/plain', b'halving.lite')),
+        (degen_spk, envelope_script(b'text/plain', b'8')),
+        (degen_spk, envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lits","amt":"10000"}')),
+    ]
+
+    # Order scripts so deploys happen BEFORE mints and transfers!
+    ordered_og = [
+        *protected_scripts[:5],  # 5 deploys first
+        *dust_scripts[:3],       # 3 mints (credits LITE=4000, CHIK=1000, MWEB=500!)
+        protected_scripts[5],    # 1 transfer of 1500 LITE (now OG has 4000 LITE available!)
+        *protected_scripts[6:],  # 5 canonical domains + 5 canonical premium numbers
+        *dust_scripts[3:],       # 7 duplicate domains & random 6D numbers
+    ]
+    og_commits = [taproot_commit(s) for s in ordered_og]
+    other_commits = [(owner_spk, s, *taproot_commit(s)) for owner_spk, s in other_scripts]
 
     with LitesightIndex(p, network='main') as idx:
-        # Block 1: Genesis MWEB pool = 561,200 LTC; funds Whale
-        b1, parent, cb1, prev_hog = build_mweb_block(
-            parent, 1, base_ts, [], coinbase_spk=whale_spk, mweb_supply_lits=561_200 * LITS_PER_LTC,
-        )
-        idx.ingest_raw_block(b1, height=1, parent=GENESIS['main'])
+        og_coinbases = []
+        whale_pegouts = []
+        large_pegout_11 = None
+        pegin_utxo_21 = None
+        large_pegout_23 = None
 
-        # Block 2: MWEB grows to 562,700 LTC (+1,500 LTC); funds OG user
-        b2, parent, cb2, prev_hog = build_mweb_block(
-            parent, 2, base_ts + 150, [], coinbase_spk=og_spk,
-            mweb_supply_lits=562_700 * LITS_PER_LTC, prev_hogex_txid=prev_hog,
-        )
-        idx.ingest_raw_block(b2, height=2, parent=idx.tip()[1])
+        # Blocks 1..24: build rich MWEB history, transparent Peg-Ins, Peg-Outs, and Whale Alerts!
+        for h in range(1, 25):
+            ts = base_ts + h * 150
+            target_mweb = mweb_curve_ltc[h - 1] * LITS_PER_LTC
+            prev_mweb = (mweb_curve_ltc[h - 2] * LITS_PER_LTC) if h > 1 else 558_500 * LITS_PER_LTC
+            pegouts = []
+            pegins = []
+            extras = []
 
-        # Block 3: Whale sends 2,500 LTC transfer (triggers Whale Alert!) + OG commits 10 Taproot outputs
-        whale_tx = build_tx([(cb1, 0)], [(2_500 * LITS_PER_LTC, og_spk), (3_740_000_000 - 2_500 * LITS_PER_LTC if False else 100_000_000, whale_spk)])
-        # Fix exact input amount: cb1 vout 0 has 6.25 LTC (625_000_000 lits). Let's make cb1 huge or normal!
-        # Wait: in Block 1 coinbase_spk has 6.25 LTC. Let's make Whale Peg-Out 2,400 LTC from MWEB in Block 3 (triggers MWEB_UNSHIELD_PEGOUT Whale Alert!),
-        # and OG splits cb2 (6.25 LTC) into 10 commit outputs + plain spendable change!
-        commit_outs = [(500_000, spk) for spk, _ in commits] + [(600_000_000, og_spk)]
-        commit_tx = build_tx([(cb2, 0)], commit_outs)
-        b3, b3_hash, _, prev_hog = build_mweb_block(
-            parent, 3, base_ts + 300, [commit_tx], coinbase_spk=whale_spk,
-            mweb_supply_lits=(562_700 - 2_400) * LITS_PER_LTC,
-            prev_hogex_txid=prev_hog,
-            pegout_outputs=[(2_400 * LITS_PER_LTC, whale_spk)],
-        )
-        idx.ingest_raw_block(b3, height=3, parent=parent)
-        parent = b3_hash
+            if target_mweb < prev_mweb:
+                diff = prev_mweb - target_mweb
+                pegouts.append((diff, whale_spk))
 
-        # Block 4: OG reveals all 10 artifacts + Whale sends 1,800 LTC to OG (WHALE_TRANSFER alert) + MWEB climbs to 564,100 LTC!
-        reveals = []
-        for i, (s, (_, ctrl)) in enumerate(zip(scripts, commits)):
-            # Each reveal UTXO carries 450,000 lits (0.0045 LTC) so Reclaimable Dust LTC is clearly visible!
-            reveals.append(build_tx([(commit_tx[1], i)], [(450_000, og_spk)], [[b'\xaa' * 64, s, ctrl]]))
-        # Spend the 2,400 LTC peg-out UTXO from Block 3's HogEx (prev_hog, vout=1): 1,800 LTC to OG + 599 LTC change to Whale!
-        whale_transfer = build_tx([(prev_hog, 1)], [(1_800 * LITS_PER_LTC, og_spk), (599 * LITS_PER_LTC, whale_spk)])
-        b4, b4_hash, _, prev_hog = build_mweb_block(
-            parent, 4, base_ts + 450, [*reveals, whale_transfer], coinbase_spk=whale_spk,
-            mweb_supply_lits=564_100 * LITS_PER_LTC, prev_hogex_txid=prev_hog,
-        )
-        idx.ingest_raw_block(b4, height=4, parent=parent)
+            if h == 15 and large_pegout_11 is not None:
+                # 1,800 LTC L1 split -> 1,500 LTC WHALE_TRANSFER + 299.9 LTC to degen
+                wtx = build_tx([large_pegout_11], [(1_500 * LITS_PER_LTC, whale_spk), (29_990_000_000, degen_spk)])
+                extras.append(wtx)
+                pegin_utxo_21 = (wtx[1], 0)
+            elif h == 21 and pegin_utxo_21 is not None:
+                # 1,500 LTC shields back into MWEB via HogEx vin[1] -> triggers MWEB_SHIELD_PEGIN!
+                pegins.append(pegin_utxo_21)
+            elif h == 24 and large_pegout_23 is not None:
+                # 2,400 LTC L1 whale movement -> 2,000 LTC WHALE_TRANSFER
+                wtx = build_tx([large_pegout_23], [(2_000 * LITS_PER_LTC, whale_spk), (39_990_000_000, degen_spk)])
+                extras.append(wtx)
+            elif h in (6, 12, 18) and whale_pegouts:
+                prev_h_tx, prev_vout, prev_amt = whale_pegouts.pop(0)
+                send_amt = prev_amt - 10_000_000
+                wtx = build_tx([(prev_h_tx, prev_vout)], [(send_amt, degen_spk), (5_000_000, whale_spk)])
+                extras.append(wtx)
 
-    return {'db': str(p), 'og_address': og_addr, 'whale_address': whale_addr, 'domains': ['888.ltc', 'vault.lite']}
+            miner = og_spk if h <= 6 else (whale_spk if h % 2 == 0 else degen_spk)
+            blk_raw, parent, cb_txid, prev_hog = build_mweb_block(
+                parent, h, ts, extras,
+                coinbase_spk=miner,
+                mweb_supply_lits=target_mweb,
+                prev_hogex_txid=prev_hog,
+                pegin_inputs=pegins,
+                pegout_outputs=pegouts,
+            )
+            idx.ingest_raw_block(blk_raw, height=h, parent=idx.tip()[1])
+            if h <= 6:
+                og_coinbases.append(cb_txid)
+            if h == 11 and pegouts:
+                large_pegout_11 = (prev_hog, 1)
+            elif h == 23 and pegouts:
+                large_pegout_23 = (prev_hog, 1)
+            elif pegouts:
+                whale_pegouts.append((prev_hog, 1, pegouts[0][0]))
+
+        # Block 25: Commit all 26 OG Taproot outputs + 5 Whale/Degen Taproot outputs
+        # Spend 3 OG coinbases (3 * 6.25 = 18.75 LTC)
+        commit_outs = [(1_300_000, spk) for spk, _ in og_commits]  # 26 * 0.013 LTC = 0.338 LTC
+        commit_outs.extend((1_300_000, spk) for _, _, spk, _ in other_commits)
+        commit_outs.append((18 * LITS_PER_LTC, og_spk))  # 18 LTC plain spendable change!
+        commit_tx = build_tx([(cb, 0) for cb in og_coinbases[:3]], commit_outs)
+        b25, parent, _, prev_hog = build_mweb_block(
+            parent, 25, base_ts + 25 * 150, [commit_tx],
+            coinbase_spk=whale_spk, mweb_supply_lits=mweb_curve_ltc[24] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
+        )
+        idx.ingest_raw_block(b25, height=25, parent=idx.tip()[1])
+
+        # Block 26: Reveal 5 LTC-20 deploys + 3 mints (each dust UTXO gets 1,250,000 lits = 0.0125 LTC -> 10 dust UTXOs = 0.125 LTC!)
+        rev26 = []
+        for i in range(8):
+            s = ordered_og[i]
+            _, ctrl = og_commits[i]
+            rev26.append(build_tx([(commit_tx[1], i)], [(1_250_000, og_spk)], [[b'\xaa' * 64, s, ctrl]]))
+        b26, parent, _, prev_hog = build_mweb_block(
+            parent, 26, base_ts + 26 * 150, rev26,
+            coinbase_spk=whale_spk, mweb_supply_lits=mweb_curve_ltc[25] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
+        )
+        idx.ingest_raw_block(b26, height=26, parent=idx.tip()[1])
+
+        # Block 27: Reveal OG transfer + canonical domains + canonical numbers + Whale/Degen domains/numbers
+        rev27 = []
+        for i in range(8, 19):
+            s = ordered_og[i]
+            _, ctrl = og_commits[i]
+            rev27.append(build_tx([(commit_tx[1], i)], [(1_250_000, og_spk)], [[b'\xbb' * 64, s, ctrl]]))
+        for j, (owner_spk, s, _, ctrl) in enumerate(other_commits):
+            vout_idx = len(og_commits) + j
+            rev27.append(build_tx([(commit_tx[1], vout_idx)], [(1_250_000, owner_spk)], [[b'\xcc' * 64, s, ctrl]]))
+        b27, parent, _, prev_hog = build_mweb_block(
+            parent, 27, base_ts + 27 * 150, rev27,
+            coinbase_spk=degen_spk, mweb_supply_lits=mweb_curve_ltc[26] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
+        )
+        idx.ingest_raw_block(b27, height=27, parent=idx.tip()[1])
+
+        # Block 28: Reveal the 7 duplicate domains & random 6D numbers on OG Wallet + 1,500 LTC MWEB Peg-In / Whale movement!
+        rev28 = []
+        for i in range(19, 26):
+            s = ordered_og[i]
+            _, ctrl = og_commits[i]
+            rev28.append(build_tx([(commit_tx[1], i)], [(1_250_000, og_spk)], [[b'\xdd' * 64, s, ctrl]]))
+        b28, parent, _, prev_hog = build_mweb_block(
+            parent, 28, base_ts + 28 * 150, rev28,
+            coinbase_spk=whale_spk, mweb_supply_lits=mweb_curve_ltc[27] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
+        )
+        idx.ingest_raw_block(b28, height=28, parent=idx.tip()[1])
+
+    return {
+        'db': str(p),
+        'blocks': 28,
+        'og_address': og_addr,
+        'whale_address': whale_addr,
+        'degen_address': degen_addr,
+        'domains': ['888.ltc', 'vault.lite', 'ai.ltc', 'pay.lite', 'chikun.lits', 'whale.ltc', 'halving.lite'],
+    }
 
 
 def main():
