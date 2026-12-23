@@ -1,418 +1,413 @@
 const I18N = {
   zh: {
     langToggle: 'English',
-    netPill: '莱特币主网共识架构',
-    tagline: '新一代莱特币全景数据门户 · MWEB 隐私池透视 · 2027 减半与华尔街机构 · LitVM 二层与安全 UTXO',
-    readonly: '● 纯只读非托管终端 · 零私钥接触',
-    heroTitle: '莱特币全栈链上透视与安全资产引擎',
-    heroDesc: '一键穿透 L1 账本、MWEB 隐私锁仓、链上首发域名 (.ltc / .lite / .lits)、纯数字俱乐部与 UTXO 防误烧体检',
-    placeholder: '输入莱特币地址 (ltc1 / L / M / 旧 3)、域名 (888.ltc)、纯数字 (12345)、#区块高度 或交易哈希...',
-    searchBtn: '全景透视',
-    trySample: '一键实测样本：',
-    chipOg: '888.ltc · OG 铭文大户体检',
-    chipWhale: 'whale.ltc · MWEB 巨鲸',
-    chipNum: '12345 · 纯数字俱乐部反查',
-    chipB28: '#28 · 最新区块透视',
-    chipB21: '#21 · MWEB 隐私转入块',
-    tab1: '① 主网全景与巨鲸雷达',
-    tab2: '② MWEB 隐私池透视',
-    tab3: '③ 2027 减半与华尔街机构',
-    tab4: '④ LitVM 二层与跨链中枢',
-    tab5: '⑤ 链上原生资产与防误烧',
-    tab6: '⑥ 开发者云与开放 API',
-    footerMain: 'Litesight V1.0 开放基础设施 · 100% 独立验证 Scrypt PoW + LIP-0002 MWEB BLAKE3 + 原子级回滚索引 + BIP-174 非托管安全 PSBT',
-    footerSub: '安全声明：本门户严格遵循纯只读与非托管架构，绝不索取助记词或私钥，绝不代签或广播真实主网交易。',
+    walletBtn: '🔗 连接钱包 / 多地址盘点',
+    walletConnected: n => `🟢 已连接 (${n} 个地址)`,
+    netPill: '前店流量底座 + 后厂变现闭环',
+    tagline: '莱特币全景账本 · 隐私池风控报警 · 域名收银台与换稳定币 · yLTC 存币生息 · 白银与实物铜合约',
+    readonly: '● 零私钥接触 · 资金不托管',
+    heroTitle: '莱特币全能查账、老铭文提真币与多地址一键盘点',
+    heroDesc: '输入单个地址、多个地址（用逗号隔开一键合算全家底）、链上域名 (888.ltc)、纯数字 (12345) 或 #区块高度',
+    placeholder: '输入单个或多个地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...',
+    searchBtn: '立即查账',
+    trySample: '点一下直接体验：',
+    chipOg: '888.ltc · 老玩家资产体检+提真币',
+    chipBundle: '📂 同钱包 3 个地址一键合并盘点',
+    chipNum: '12345 · 纯数字靓号反查',
+    chipB28: '#28 · 最新区块明细',
+    tab1: '① 主网账本与巨鲸',
+    tab2: '② 隐私池与风控报警',
+    tab3: '③ 2027 减半与大机构',
+    tab4: '④ 二层与域名靓号查重',
+    tab5: '⑤ 存币生息金库 (yLTC)',
+    tab6: '⑥ 域名收银台与换 U',
+    tab7: '⑦ 白银与实物铜合约',
+    tab8: '⑧ 开放接口与商业服务',
+    footerMain: 'Litesight V2.0 全生态开放基础设施 · 主网区块核验 + 隐私池异常风控 + 非托管老铭文提币 + 域名闪兑收银台 + yLTC 生息与大宗商品合约',
+    footerSub: '安全底线：本平台绝不索要助记词或私钥，所有提币与合约操作均在您自己的本地钱包确认签字，平台不托管一分钱资金。',
     // KPIs
-    kHeight: '当前索引区块高度',
+    kHeight: '当前同步区块高度',
     kHeightSub: n => `已核验 ${n} 笔链上交易`,
-    kMweb: 'MWEB 隐私池实时锁仓',
-    kMwebSub: st => `LIP-0002 状态: ${st}`,
-    kHalving: '2027 第四次减半倒计时',
+    kMweb: '隐私资金池 (MWEB) 锁仓',
+    kMwebSub: () => '风控巡检在线 · 账目 100% 吻合',
+    kHalving: '距 2027 第四次减半',
     kHalvingVal: d => `${d} 天`,
     kHalvingSub: b => `距 #3,360,000 还剩 ${b.toLocaleString()} 块`,
-    kInflation: '区块奖励与年通胀切换',
-    kInflationSub: (a, b) => `年化通胀 ${a}% → ${b}%`,
-    kArtifacts: '已确权链上原生资产',
+    kInflation: '减半奖励与通胀下降',
+    kInflationSub: (a, b) => `年新增产出率 ${a}% → ${b}%`,
+    kArtifacts: '已确权链上域名与资产',
     kArtifactsSub: (t, d, n) => `${t} 代币 · ${d} 首发域名 · ${n} 纯数字`,
-    // Tab 1: Overview
-    recentBlocks: '最新已验证区块账本（点击高度深度透视）',
-    thHeight: '区块高度',
-    thTxs: '交易数',
-    thOutLtc: '区块产出额',
-    thMwebLocked: 'MWEB 锁仓池',
-    thArtifacts: '原生资产数',
-    thHash: '区块哈希',
-    whaleAlerts: '链上巨鲸与 MWEB 隐私池大额异动雷达 (≥ 1,000 LTC)',
-    thAlertType: '异动类型',
-    thVolume: '规模',
-    thDest: '目标地址 / 隐私池',
-    thTxid: '交易哈希',
-    noWhales: '当前窗口暂无大额异动',
-    alertMap: {
-      WHALE_TRANSFER: 'L1 巨鲸转账',
-      MWEB_SHIELD_PEGIN: 'MWEB 隐私转入 (Peg-In)',
-      MWEB_UNSHIELD_PEGOUT: 'MWEB 隐私转出 (Peg-Out)'
-    },
-    mainnetArchiveTitle: 'Litecoin 真实主网历史里程碑区块核验档案（Scrypt PoW + Witness + MWEB 实测通过）',
-    mainnetArchiveNote: '直接解码验证 2023 年真实莱特币主网原始二进制区块，完整通过 Scrypt 工作量证明、隔离见证默克尔树与 HogEx 隐私池余额校验：',
-    arCardTitle: '真实主网里程碑',
-    arBlockHeight: '真实主网高度',
-    arTxCount: '区块内交易总数',
-    arSize: '原始字节大小',
-    arMweb: '当块 MWEB 隐私锁仓',
-    arInscriptions: '解析出铭文信封数',
-    arPow: 'Scrypt PoW 与默克尔树',
-    arVerified: '100% 验证通过',
-    // Tab 2: MWEB
-    mwebTitle: 'MWEB 隐私扩展区块共识透视（LIP-0002 HogEx + 纯原生 BLAKE3 校验）',
-    mwebLockedBadge: v => `当前隐私池总锁仓: ${v} LTC`,
-    mwebKpi1: '当前 MWEB 隐私池锁仓',
-    mwebKpi2: '窗口累计透明转入 / 转出',
-    mwebKpi3: '最新 MWEB 区块头 BLAKE3 承诺',
-    mwebChart1: 'MWEB 隐私池锁仓总量走势 (LTC)',
-    mwebChart2: '单块净流入 / 净流出变化 (绿=转入隐私池 / 橙=转出至透明层)',
-    thMwebSupply: '隐私池总锁仓',
-    thNetFlow: '单块净流向',
-    thPegInOut: '透明转入 / 转出',
-    thBlake3: 'MWEB 区块头 BLAKE3 哈希承诺',
-    // Tab 3: Halving & ETFs
-    halvingTitle: h => `莱特币第四次减半倒计时仪表盘（目标高度 #${h.toLocaleString()}）`,
-    epochDone: p => `本周期已完成 ${p}%`,
-    halvingSummary: (utc, d1, d2, circ, pct) =>
-      `预计减半时间：${utc} · 每日新增产出将由 ${d1} LTC 减半至 ${d2} LTC · 当前累计已挖出 ${circ} LTC（占总量 84,000,000 LTC 的 ${pct}%）`,
-    simLabel: '减半高度沙盘推演：',
-    simBtn: '测算该高度通胀',
-    simReset: '恢复当前参考高度',
-    thEpoch: '减半周期',
-    thRange: '区块区间',
-    thYear: '年份',
-    thSubsidy: '单块挖矿奖励',
-    etfTitle: '华尔街现货 ETF 与美股上市公司莱特币财库追踪',
-    etfNote: '数据标注：机构名录基于公开监管文件与上市公司财报披露整理（快照参考日期 2026-12-23）。',
-    thCategory: '机构类别',
-    thEntity: '基金 / 上市主体',
-    thHighlight: '核心进展与持仓规模',
-    thStatus: '状态',
-    // Tab 4: L2 & Cross-chain
-    l2Title: 'LitVM 零知识智能合约二层与跨链流动性中枢 (cbLTC / Charms)',
-    thProto: '协议 / 网络',
-    thStack: '底层技术栈',
-    thOverview: '生态定位与核心价值',
-    thStage: '阶段',
-    walletTitle: '莱特币主流生态钱包能力矩阵（MWEB / 支付 / 原生资产）',
-    thWallet: '钱包名称',
-    thCap: '核心支持能力',
-    l2ArchTitle: '莱特币 2026–2027 四层全景生态架构',
-    l2ArchBoxes: [
-      ['第一层：L1 结算与抗审查货币层', '13 年零宕机 Scrypt PoW · 极低手续费 · 2.5 分钟出块 · 全球支付基本盘'],
-      ['隐私层：MWEB 原生隐私扩展层', 'LIP-0002 共识级金额隐藏 · 交易图谱裁剪 · HogEx + BLAKE3 可审计总供给'],
-      ['合约层：LitVM & 跨链 DeFi 层', 'zkLTC 原生智能合约二层 + Coinbase Base 链 cbLTC 借贷与流动性互通'],
-      ['资产层：First-is-First 原生资产层', 'LTC-20 代币 · .ltc/.lite/.lits 链上域名 · 纯数字俱乐部 · 防误烧安全 PSBT']
-    ],
-    // Tab 5: Artifacts & Checker
-    checkerTitle: '链上域名 (.ltc / .lite / .lits) 与纯数字 (1D–6D) 首发确权查重器',
-    checkerDesc: '严格执行 First-is-First（先到先得、首次铭刻唯一有效）共识规则，自动识别首发持有人并拦截后续无效复刻单：',
-    checkerPlaceholder: '输入域名 (如 888.ltc / 777.ltc / pay.lite) 或 1–6 位纯数字 (如 12345 / 999999)...',
-    checkerBtn: '立即查重确权',
-    chkAvail: '尚未注册 · 可首发铭刻',
-    chkTaken: '已被首发确权 · 后续同名复刻均属无效',
-    chkOwner: '当前首发合法持有人',
-    chkMeta: (serial, h, dups) => `首发铭文序号 #${serial} · 确权区块 #${h} · 已自动拦截无效复刻 ${dups} 笔`,
-    ltc20Title: 'LTC-20 同质化代币索引（多规则集交叉核验）',
-    thTicker: '代币名称',
-    thProgress: '已铸造 / 总供应量',
-    thHolders: '持币地址',
-    thDeployBlk: '部署区块',
-    snsTitle: '链上首发域名名录 (.ltc / .lite / .lits)',
-    thDomain: '链上域名',
-    thSerial: '首发序号',
-    thOwner: '当前合法持有人',
-    numTitle: '纯数字铭文俱乐部 (1D–6D 稀有数字)',
-    thNumber: '数字编号',
-    thClub: '俱乐部与形态特征',
-    premiumBadge: '靓号精选',
-    // Tab 6: Developer Cloud & API
-    devTitle: 'Litesight 开放 API 实时交互调试台 (Read-Only REST `/v1/*`)',
-    devDesc: '面向生态钱包、交易所、LitVM 二层应用与量化机构提供毫秒级只读状态接口与防误烧 UTXO 安全护盾：',
-    runApiBtn: '发送实时请求',
-    copyBtn: '复制内容',
-    copiedBtn: '已复制 ✓',
-    tiersTitle: '基础设施商业化服务矩阵（B2B API 与安全 SDK）',
-    tiers: [
-      ['公共浏览器与社区免费层', '免费开放', '支持全网区块、交易、MWEB 锁仓、2027 减半数据与基础地址体检查询，打造全球莱特币流量入口。'],
-      ['钱包防误烧护盾与 PSBT SDK', '企业订阅 API', '为多链钱包与插件钱包提供毫秒级 UTXO 资产识别、防误烧拦截与废铭文垫底 LTC 安全回收 PSBT 构建。'],
-      ['机构级数据流与 LitVM 状态预言机', '机构定制 SLA', '提供巨鲸异动实时推送、ETF 托管链上审计以及面向 LitVM 智能合约的 L1 原生资产跨层状态证明。']
-    ],
-    // Address Drawer & PSBT Studio
-    addrReport: '全能链上资产组合与 UTXO 防误烧安全体检单',
-    closeDrawer: '收起体检面板',
-    ogBadge: '早期 OG 地址',
-    totalBal: (ltc, cnt) => `链上总余额: ${ltc} LTC（共 ${cnt} 个未花费 UTXO）`,
-    resolvedSns: (dom, addr, dups) => `链上域名首发解析: ${dom} → ${addr}（已自动拦截无效同名复刻 ${dups} 笔）`,
-    resolvedNum: (num, club, addr, dups) => `纯数字俱乐部首发反查: #${num} (${club}) → ${addr}（已自动拦截无效复刻 ${dups} 笔）`,
-    safeLtc: '① 可安全自由花费普通 LTC',
-    safeLtcSub: n => `${n} 个纯净普通 UTXO（零铭文附着）`,
-    safeSendOpenBtn: '构建防误烧安全转账 PSBT',
-    lockedLtc: '② 受保护高价值资产 UTXO (自动防误烧锁定)',
-    lockedLtcSub: n => `${n} 个高价值域名/靓号/代币 UTXO 已保护`,
-    lockedTag: '防误烧护盾已开启 · 永不混入普通转账',
-    reclaimLtc: '③ 废铭文 / 已入账铸造回执可回收垫底 LTC',
-    reclaimLtcSub: n => `${n} 个失效重名/普通废单 UTXO 可安全提取`,
-    reclaimOpenBtn: '⚡ 一键提取废铭文垫底 LTC (生成 PSBT)',
-    noDustTag: '当前无废铭文滞留 LTC',
-    lblLtc20: 'LTC-20 代币持仓：',
-    lblDomains: '名下合法首发域名：',
-    lblNumbers: '名下合法纯数字铭文：',
+    // Bundle Drawer
+    bundleTitle: n => `📂 同钱包多地址全家桶合并账单（共汇总 ${n} 个不同格式地址）`,
+    bundleHint: '解决老玩家“同一套助记词分出 ltc1p / ltc1q / M / L 多个抽屉找不到铭文”的痛点，一键把所有抽屉合算清楚：',
+    closeBtn: '收起面板',
+    thAddrTag: '查询入口 / 地址',
+    thTotalLtc: '总余额',
+    thPlainLtc: '可自由花普通币',
+    thProtCnt: '受保护铭文',
+    thDustLtc: '废铭文可提真币',
+    thAction: '操作',
+    inspectOneBtn: '单独点开并提币',
+    // Single Address Drawer
+    addrReport: '单地址资产明细与防误烧安全体检单',
+    ogBadge: '早期老玩家地址',
+    totalBal: (ltc, cnt) => `总余额: ${ltc} LTC（共 ${cnt} 笔未花余额块）`,
+    resolvedSns: (dom, addr, dups) => `域名首发确权解析: ${dom} → ${addr}（已自动屏蔽 ${dups} 笔他人无效重名跟风单）`,
+    resolvedNum: (num, club, addr, dups) => `纯数字首发反查: #${num} (${club}) → ${addr}（已自动屏蔽 ${dups} 笔无效复刻）`,
+    safeLtc: '① 可放心自由使用的普通 LTC',
+    safeLtcSub: n => `${n} 笔干净余额（上面没绑任何域名或铭文）`,
+    safeSendOpenBtn: '安全转账',
+    goEarnBtn: '💰 拿去存币生息',
+    lockedLtc: '② 已自动上锁保护的值钱铭文资产',
+    lockedLtcSub: n => `${n} 个首发域名 / 靓号 / 代币已防误烧锁定`,
+    lockedTag: '防误烧护盾保护中',
+    goPayfiBtn: dom => `💳 开启 ${dom} 收款主页`,
+    reclaimLtc: '③ 废铭文里垫底可取回的真 LTC',
+    reclaimLtcSub: n => `${n} 张失效重名或已入账旧单可合并取回真币`,
+    reclaimOpenBtn: '⚡ 一键提取里面的真 LTC',
+    noDustTag: '没有滞留废单',
+    lblLtc20: '代币持仓：',
+    lblDomains: '名下首发域名：',
+    lblNumbers: '名下纯数字靓号：',
     noneText: '暂无',
-    thOutpoint: 'UTXO 交易输出点',
-    thValue: '面额',
-    thSafety: '防误烧安全分级',
-    thAttached: '附着链上资产与状态说明',
+    thOutpoint: '资金块编号',
+    thValue: '金额',
+    thSafety: '安全分类',
+    thAttached: '绑定的资产说明',
     safetyLabels: {
-      PLAIN_SPENDABLE: '普通可安全花费',
-      PROTECTED_ASSET: '高价值资产锁定',
-      RECLAIMABLE_DUST: '废铭文可回收 LTC'
+      PLAIN_SPENDABLE: '干净可自由花',
+      PROTECTED_ASSET: '值钱资产已保护',
+      RECLAIMABLE_DUST: '废单可提回真币'
     },
     // PSBT Studio
-    psbtReclaimTitle: '⚡ 非托管废铭文垫底 LTC 安全提取工作台 (BIP-174 Unsigned PSBT)',
-    psbtReclaimNote: '严格剔除所有高价值受保护资产（0 触碰），仅将已入账的铸造回执与重名作废单合并提取回您自己的原地址。',
-    psbtSendTitle: '🛡️ 防误烧普通 LTC 安全转账构建器 (仅动用纯净 UTXO)',
-    psbtSendNote: '仅挑选零铭文附着的纯净普通 UTXO 构建交易，收款方支持直接填写 .ltc / .lite 域名或任意莱特币地址。',
-    lblFeerate: '矿工费率 (lit/vB)：',
-    lblRecip: '收款地址或链上域名：',
-    lblAmount: '转账金额 (LTC)：',
-    genPsbtBtn: '生成未签名安全 PSBT',
+    psbtReclaimTitle: '⚡ 废铭文垫底真 LTC 提取单生成器（非托管安全交易包）',
+    psbtReclaimNote: '系统已自动绕开全部 16 个值钱域名和靓号（绝不触碰），只把 10 张没用的重名废单和旧回执里的真 LTC 合并退回您自己账上。',
+    psbtSendTitle: '🛡️ 防误烧安全转账生成器（只动用干净余额）',
+    psbtSendNote: '只挑没有任何铭文的干净余额付款，收款人可以直接填 888.ltc / whale.ltc 这样的域名或普通地址。',
+    lblFeerate: '网络打包费档位：',
+    lblRecip: '收款人域名或地址：',
+    lblAmount: '转账数量 (LTC)：',
+    genPsbtBtn: '生成待签字交易包',
+    signInWalletBtn: '🖊️ 唤起浏览器钱包本地签字',
+    walletSignTip: '未检测到浏览器插件钱包（如 Litescribe / OKX）。您可以点击“复制内容”，粘贴到您常用的本地钱包里离线核对签字。',
     psbtSummaryReclaim: (cnt, locked, gross, fee, net) =>
-      `成功合并 ${cnt} 个废铭文 UTXO（已安全跳过并锁定 ${locked} 个高价值资产 UTXO）· 提取总额 ${gross} LTC · 矿工费 ${fee} LTC · 净找回 ${net} LTC 至原地址`,
+      `已打包 ${cnt} 张废单（${locked} 个值钱域名/靓号已安全隔离）· 合计找回 ${gross} LTC · 扣极低网费 ${fee} LTC · 实际到手 ${net} LTC`,
     psbtSummarySend: (used, locked, amt, fee, chg, recip) =>
-      `仅选用 ${used} 个纯净 UTXO（${locked} 个高价值铭文 UTXO 毫发无损）· 发送 ${amt} LTC 至 ${recip} · 矿工费 ${fee} LTC · 找零 ${chg} LTC`,
-    psbtSecurityHint: '非托管安全保证：上方为标准 BIP-174 未签名 PSBT (Base64)，请复制到您的硬件钱包或离线自托管钱包核验签名。本平台绝不接触私钥。',
-    // Modal
-    modalBlockTitle: h => `区块深度透视 · Block #${h}`,
-    modalTxTitle: '链上交易深度透视 · Transaction Inspector',
-    lblParent: '父区块哈希',
-    lblTime: '出块时间戳',
-    lblSize: '区块大小',
-    lblStateDigest: '确定性状态摘要 (SHA-256)',
-    lblBlockTxs: '块内全部交易明细',
-    lblBlockIns: '当块新揭示链上铭文',
-    lblOutputs: '交易输出 (UTXO 明细与花费状态)',
-    thIndex: '序号',
-    thRole: '类型',
-    thInOut: '输入 / 输出数',
-    thFee: '矿工费',
-    thAddress: '接收地址',
-    thScript: '脚本类型',
-    thSpendState: '当前状态',
-    stLive: '未花费 (LIVE)',
-    stSpent: h => `已花费 @ #${h}`
+      `仅选用 ${used} 笔干净余额（${locked} 个铭文资产毫发无损）· 转出 ${amt} LTC 给 ${recip} · 网费 ${fee} LTC · 找零 ${chg} LTC`,
+    copyBtn: '复制内容',
+    copiedBtn: '已复制 ✓',
+    // Tab 1: Overview
+    recentBlocks: '最新已核验区块账本（点区块号看详情）',
+    thHeight: '区块高度',
+    thTxs: '交易笔数',
+    thOutLtc: '当块流转额',
+    thMwebLocked: '隐私池总锁仓',
+    thArtifacts: '新铭文数',
+    thHash: '区块指纹',
+    whaleAlerts: '链上巨鲸与隐私池大额进出雷达 (≥ 1,000 LTC)',
+    thAlertType: '资金流向',
+    thVolume: '金额',
+    thDest: '接收方 / 隐私池',
+    thTxid: '交易单号',
+    alertMap: {
+      WHALE_TRANSFER: '主网巨鲸大额转账',
+      MWEB_SHIELD_PEGIN: '转入 MWEB 隐私池',
+      MWEB_UNSHIELD_PEGOUT: '从 MWEB 隐私池转出'
+    },
+    mainnetArchiveTitle: '2023 真实莱特币主网历史里程碑区块核验档案（真块实测通过）',
+    mainnetArchiveNote: '直接读取并校验 2023 年莱特币主网真实原始区块，工作量证明、隐私池锁仓与早期铭文数据 100% 还原无误：',
+    arCardTitle: '真实主网区块',
+    arVerified: '100% 校验通过',
+    // Tab 2: MWEB + Risk Shield
+    shieldTitle: '🛡️ 交易所与跨链桥专用：隐私池 (MWEB) 异常转出与防增发风控报警台',
+    shieldDesc: '针对 2026 年隐私层安全事件专门研发：独立核对每一块隐私池进出总账，一旦发现异常超大额转出立刻给交易所发熔断预警。',
+    shStatus: '当前全网风控评级',
+    shConf: '建议交易所入账确认数',
+    shConfVal: n => `${n} 个区块确认`,
+    shIntegrity: '隐私账本哈希校验通过率',
+    shAlertsTitle: '最近大额隐私池转出预警记录与自动推送消息预览',
+    mwebTitle: 'MWEB 隐私资金池总锁仓与单块进出走势',
+    mwebChart1: '隐私池锁仓总量变化曲线 (LTC)',
+    mwebChart2: '单块净流入 / 净流出柱状图 (绿=转入隐私 / 橙=转出到公开地址)',
+    thNetFlow: '单块净变化',
+    thPegInOut: '公开转入 / 转出',
+    thBlake3: '隐私池账本校验指纹',
+    // Tab 3: Halving & Institutions
+    halvingTitle: h => `2027 第四次减半倒计时（目标区块 #${h.toLocaleString()}）`,
+    epochDone: p => `本轮周期已走完 ${p}%`,
+    halvingSummary: (utc, d1, d2, circ, pct) =>
+      `预计减半时间：${utc} · 每天新挖出的莱特币将从 ${d1} 枚砍半到 ${d2} 枚 · 目前已挖出总量的 ${pct}%（${circ} LTC）`,
+    simLabel: '输入任意区块高度测算未来产出：',
+    simBtn: '立即测算',
+    simReset: '恢复当前进度',
+    thEpoch: '减半轮次',
+    thRange: '区块范围',
+    thYear: '年份',
+    thSubsidy: '每块奖励',
+    etfTitle: '华尔街现货 ETF、上市公司囤币财库与实物铜 RWA 最新进展',
+    etfNote: '涵盖美股 LTCC 现货 ETF、上市公司 93 万枚囤币财库、华尔街 Canton 机构链 cLTC 及基金会刚签约的实物铜代币 CuTT：',
+    thCategory: '类别',
+    thEntity: '机构 / 项目名称',
+    thHighlight: '核心看点与规模',
+    thStatus: '进展',
+    // Tab 4: L2 & First-is-First Checker
+    checkerTitle: '🔍 链上域名 (.ltc / .lite / .lits) 与纯数字靓号 (1–6位) 首发真伪查重器',
+    checkerDesc: '按“先到先得、全网第一个刻下才算数”的铁律，一秒查出某个域名或数字还能不能抢注，或者现在归谁所有：',
+    checkerPlaceholder: '输入想查的域名 (如 888.ltc / 777.ltc) 或纯数字 (如 12345 / 999999)...',
+    checkerBtn: '立即查重',
+    chkAvail: '太好了！尚未被注册 · 现在可抢先铭刻',
+    chkTaken: '已被抢先注册 · 后续同名跟风单均属无效',
+    chkOwner: '当前唯一合法持有人',
+    chkMeta: (serial, h, dups) => `首发编号 #${serial} · 登记在区块 #${h} · 已自动拦截 ${dups} 笔他人重名废单`,
+    premiumBadge: '稀有靓号',
+    l2Title: 'LitVM 智能合约二层网络与主流生态钱包一览',
+    ltc20Title: 'LTC-20 代币总表',
+    snsTitle: '首发有效域名名录 (.ltc / .lite / .lits)',
+    numTitle: '纯数字靓号俱乐部名录',
+    // Tab 5: yLTC Earn Vaults
+    earnTitle: '💰 yLTC 存币生息金库（让躺着吃灰的莱特币每年稳拿收益）',
+    earnDesc: '不用卖掉手里的莱特币，通过非托管智能合约自动参与二层借贷、上市公司同款期权收租及大宗商品做市分红，随时可取回本息：',
+    viewSolBtn: '查看底层智能合约源码 (.sol)',
+    earnSimTitle: '生息收益计算器与非托管存入指令生成',
+    lblPickVault: '选择生息金库：',
+    lblDepAmt: '存入数量 (LTC)：',
+    lblDays: '存入天数：',
+    calcEarnBtn: '计算到期收益',
+    earnResultTitle: (ltc, usd, endLtc) => `预计净赚利息：+${ltc} LTC（约 $${usd} 美元）· 到期本息合计：${endLtc} LTC`,
+    earnCalldataHint: '下方为发往金库智能合约 (YLTCVault.sol) 的标准存入指令数据，在二层钱包确认即可生效，随时可全额赎回：',
+    // Tab 6: PayFi Checkout & MWEB Swap
+    payfiProfileTitle: '💳 链上域名专属收款主页生成器（把您的 .ltc / .lite 域名变成收银台）',
+    payfiProfileDesc: '持有首发 .ltc / .lite 域名或纯数字靓号，不仅拥有好记的专属收款网址，还能享受最高省 67% 的跨链换币VIP费率折扣！',
+    lblHandle: '输入您的域名、纯数字或收款地址：',
+    genCardBtn: '生成专属收款名片',
+    payfiSwapTitle: '🔄 隐私莱特币 ⇄ 干净合规稳定币 (USDC) 闪兑收银台',
+    payfiSwapDesc: '解决“所有交易所和商家都拒收 MWEB 隐私币直充”的最大痛点：买家付莱特币或隐私币，40 秒左右自动换成干净的 USDC 到账！',
+    lblPayFrom: '买家付款方式：',
+    lblSettleTo: '卖家希望收到的干净币种：',
+    lblPayAmt: '付款金额 (LTC)：',
+    quoteBtn: '全网多通道比价换算',
+    bestRouteTag: '最优到手通道',
+    // Tab 7: Silver & Copper Perps
+    perpsTitle: '📈 LitVM 数字白银与实物大宗商品（LTC / 白银 / 实物铜）链上合约台',
+    perpsDesc: '紧抓 2027 莱特币减半行情与基金会“实物铜代币 CuTT”新战略：直接用二层莱特币 (zkLTC) 做本金，一站交易莱特币、白银与实物铜涨跌！',
+    perpSimTitle: '合约开单沙盘与强平线安全测算器',
+    lblMarket: '选择交易品种：',
+    lblSide: '开单方向：',
+    sideLong: '看涨做多 (Long)',
+    sideShort: '看跌套保 (Short)',
+    lblMargin: '投入本金 (zkLTC)：',
+    lblLev: '放大倍数 (杠杆)：',
+    calcPerpBtn: '测算强平价与盈亏',
+    // Tab 8: Developers & B2B
+    devTitle: '⚡ 开放数据接口实时调试台（全部 16 类接口点一下直接看实时返回）',
+    devDesc: '为外部钱包、交易所风控部门、支付收银台与智能合约提供毫秒级安全数据服务：',
+    runApiBtn: '发送实时请求',
+    tiersTitle: '平台四大赚钱与商业变现引擎汇总',
+    tiers: [
+      ['① 存币生息金库分成 (yLTC)', '最高估值主业', '吸引全网闲置 LTC 存入二层金库，收取收益部分的 10%–15% 业绩提成，并可申请官方孵化与发行高估值协议代币。'],
+      ['② 隐私换稳定币收银抽成 (PayFi)', '旱涝保收现金流', '帮隐私持币者和跨境商户自动把 LTC 换成干净合规的 USDC，每笔抽 0.10%–0.30% 服务费，同时激活 .ltc 域名商业价值。'],
+      ['③ 白银与实物铜合约手续费', '减半周期爆发点', '填补二层网络合约交易所空白，赚取 2027 减半周期与白银/实物铜波动的高频开平仓手续费（0.05%–0.06%）。'],
+      ['④ 交易所隐私风控与钱包防误烧订阅', '零风险企业年费', '向交易所、跨链桥和钱包厂商提供隐私池异常熔断报警与老铭文防误烧软件接口，按年收取稳定美金服务费。']
+    ]
   },
   en: {
     langToggle: '中文',
-    netPill: 'Litecoin Mainnet Architecture',
-    tagline: 'Next-Gen Litecoin Explorer · MWEB Privacy Analytics · 2027 Halving & ETFs · LitVM L2 & Safe UTXO',
-    readonly: '● Read-Only Non-Custodial · Zero Key Exposure',
-    heroTitle: 'Full-Stack Litecoin Intelligence & Safe Asset Engine',
-    heroDesc: 'Inspect L1 ledger, MWEB shielded supply, First-is-First SNS domains (.ltc / .lite / .lits), Number Clubs & UTXO burn-protection',
-    placeholder: 'Search Litecoin address (ltc1 / L / M / legacy 3), domain (888.ltc), number (12345), #block height, or txid...',
+    walletBtn: '🔗 Connect Wallet / Multi-Scan',
+    walletConnected: n => `🟢 Connected (${n} Addrs)`,
+    netPill: 'Explorer Base + DeFi & PayFi Suite',
+    tagline: 'Litecoin Ledger · MWEB Risk Shield · Domain PayFi & USDC Router · yLTC Yield Vaults · Silver & Copper Perps',
+    readonly: '● Zero Key Exposure · Non-Custodial',
+    heroTitle: 'Universal Litecoin Portfolio, Dust LTC Reclaimer & Multi-Address Scanner',
+    heroDesc: 'Enter one or multiple addresses (comma-separated), SNS domain (888.ltc), pure number (12345), or #block height',
+    placeholder: 'Search single or multiple addresses (comma-separated), domain (888.ltc), number (12345), or #height...',
     searchBtn: 'Inspect',
-    trySample: 'Live Demo Samples:',
-    chipOg: '888.ltc · OG Portfolio Check',
-    chipWhale: 'whale.ltc · MWEB Whale',
+    trySample: 'Live One-Click Demos:',
+    chipOg: '888.ltc · OG Health Check & Reclaim',
+    chipBundle: '📂 Scan 3-Address Wallet Bundle',
     chipNum: '12345 · Number Club Lookup',
     chipB28: '#28 · Tip Block Inspector',
-    chipB21: '#21 · MWEB Peg-In Block',
-    tab1: '1. Mainnet & Whale Radar',
-    tab2: '2. MWEB Privacy Shield',
-    tab3: '3. 2027 Halving & Wall St ETFs',
-    tab4: '4. LitVM L2 & Cross-Chain',
-    tab5: '5. On-Chain Artifacts & Safety',
-    tab6: '6. Developer Cloud & Open API',
-    footerMain: 'Litesight V1.0 Open Infrastructure · Verifiable Scrypt PoW + LIP-0002 MWEB BLAKE3 + Atomic Reorg Undo-Log + BIP-174 Safe PSBT',
-    footerSub: 'Security Notice: Strictly read-only & non-custodial. Never asks for seed phrases or private keys; never signs or broadcasts mainnet transactions.',
-    // KPIs
+    tab1: '1. Ledger & Whales',
+    tab2: '2. MWEB & Risk Shield',
+    tab3: '3. 2027 Halving & RWA',
+    tab4: '4. L2 & Name Checker',
+    tab5: '5. yLTC Yield Vaults',
+    tab6: '6. PayFi & USDC Swap',
+    tab7: '7. Silver & Copper Perps',
+    tab8: '8. Open API & B2B Cloud',
+    footerMain: 'Litesight V2.0 Open Infrastructure · Mainnet PoW + MWEB Risk Shield + Safe PSBT + PayFi Router + yLTC ERC-4626 + Commodity Perps',
+    footerSub: 'Security Guarantee: Strictly non-custodial. Never asks for seed phrases or private keys; all transactions require local wallet approval.',
     kHeight: 'Indexed Tip Height',
-    kHeightSub: n => `${n} verified on-chain txs`,
-    kMweb: 'MWEB Shielded Pool Locked',
-    kMwebSub: st => `LIP-0002 Status: ${st}`,
-    kHalving: '2027 Halving #4 Countdown',
+    kHeightSub: n => `${n} verified txs`,
+    kMweb: 'MWEB Shielded Pool',
+    kMwebSub: () => 'Risk Shield Online · 100% BLAKE3 Verified',
+    kHalving: '2027 Halving Countdown',
     kHalvingVal: d => `${d} Days`,
     kHalvingSub: b => `${b.toLocaleString()} blocks to #3,360,000`,
     kInflation: 'Subsidy & Inflation Drop',
-    kInflationSub: (a, b) => `Annual inflation ${a}% → ${b}%`,
-    kArtifacts: 'Canonical On-Chain Artifacts',
-    kArtifactsSub: (t, d, n) => `${t} LTC-20 · ${d} Domains · ${n} Numbers`,
-    // Tab 1
+    kInflationSub: (a, b) => `Inflation ${a}% → ${b}% / yr`,
+    kArtifacts: 'Canonical On-Chain Assets',
+    kArtifactsSub: (t, d, n) => `${t} Tokens · ${d} Domains · ${n} Numbers`,
+    bundleTitle: n => `📂 Multi-Path Wallet Bundle Report (${n} Addresses Combined)`,
+    bundleHint: 'Scans all derivation paths (ltc1p / ltc1q / M / L) under one wallet so no domains or trapped LTC are missed:',
+    closeBtn: 'Close',
+    thAddrTag: 'Query / Address',
+    thTotalLtc: 'Total LTC',
+    thPlainLtc: 'Clean Spendable',
+    thProtCnt: 'Protected Assets',
+    thDustLtc: 'Reclaimable LTC',
+    thAction: 'Action',
+    inspectOneBtn: 'Inspect & Reclaim',
+    addrReport: 'Single-Address Portfolio & Burn-Shield Report',
+    ogBadge: 'Early OG Wallet',
+    totalBal: (ltc, cnt) => `Total: ${ltc} LTC (${cnt} Live UTXOs)`,
+    resolvedSns: (dom, addr, dups) => `First-is-First Domain: ${dom} → ${addr} (Blocked duplicates: ${dups})`,
+    resolvedNum: (num, club, addr, dups) => `First-is-First Number: #${num} (${club}) → ${addr} (Blocked duplicates: ${dups})`,
+    safeLtc: '1. Clean Spendable LTC (100% Safe)',
+    safeLtcSub: n => `${n} plain UTXOs (zero inscriptions attached)`,
+    safeSendOpenBtn: 'Safe Send',
+    goEarnBtn: '💰 Earn Yield (yLTC)',
+    lockedLtc: '2. Protected Valuable Assets (Burn-Locked)',
+    lockedLtcSub: n => `${n} canonical domain / number / token UTXOs locked`,
+    lockedTag: 'Burn-Shield Active',
+    goPayfiBtn: dom => `💳 Open ${dom} Checkout`,
+    reclaimLtc: '3. Reclaimable Trapped LTC in Dead Inscriptions',
+    reclaimLtcSub: n => `${n} duplicate / spent-mint UTXOs ready to sweep`,
+    reclaimOpenBtn: '⚡ Reclaim Trapped LTC',
+    noDustTag: 'No trapped dust LTC',
+    lblLtc20: 'LTC-20 Balances:',
+    lblDomains: 'Canonical Domains:',
+    lblNumbers: 'Canonical Numbers:',
+    noneText: 'None',
+    thOutpoint: 'UTXO Outpoint',
+    thValue: 'Value',
+    thSafety: 'Safety Class',
+    thAttached: 'Attached Asset',
+    safetyLabels: {
+      PLAIN_SPENDABLE: 'CLEAN SPENDABLE',
+      PROTECTED_ASSET: 'PROTECTED ASSET',
+      RECLAIMABLE_DUST: 'RECLAIMABLE LTC'
+    },
+    psbtReclaimTitle: '⚡ Non-Custodial Dust LTC Reclamation Builder (BIP-174 PSBT)',
+    psbtReclaimNote: 'Automatically locks all 16 valuable domains/numbers (0 touched) and sweeps only dead/duplicate UTXOs back to your own wallet.',
+    psbtSendTitle: '🛡️ Burn-Protected Safe Send Builder',
+    psbtSendNote: 'Spends strictly clean UTXOs. Recipient accepts .ltc / .lite domains or standard Litecoin addresses.',
+    lblFeerate: 'Miner Fee Rate:',
+    lblRecip: 'Recipient Domain or Address:',
+    lblAmount: 'Amount (LTC):',
+    genPsbtBtn: 'Build Unsigned PSBT',
+    signInWalletBtn: '🖊️ Sign Locally in Browser Wallet',
+    walletSignTip: 'No browser wallet extension detected (e.g. Litescribe / OKX). Copy the Base64 PSBT above to sign offline in your wallet.',
+    psbtSummaryReclaim: (cnt, locked, gross, fee, net) =>
+      `Swept ${cnt} dead UTXOs (${locked} valuable UTXOs untouched) · Gross ${gross} LTC · Fee ${fee} LTC · Net Reclaimed: ${net} LTC`,
+    psbtSummarySend: (used, locked, amt, fee, chg, recip) =>
+      `Selected ${used} clean UTXOs (${locked} protected UTXOs untouched) · Send ${amt} LTC to ${recip} · Fee ${fee} LTC · Change ${chg} LTC`,
+    copyBtn: 'Copy',
+    copiedBtn: 'Copied ✓',
     recentBlocks: 'Recent Verified Blocks (Click Height to Inspect)',
     thHeight: 'Height',
     thTxs: 'Txs',
-    thOutLtc: 'Total Output',
-    thMwebLocked: 'MWEB Shield',
+    thOutLtc: 'Output LTC',
+    thMwebLocked: 'MWEB Pool',
     thArtifacts: 'Artifacts',
     thHash: 'Block Hash',
     whaleAlerts: 'Whale Transfers & MWEB Shield Flow Radar (≥ 1,000 LTC)',
     thAlertType: 'Flow Type',
     thVolume: 'Volume',
     thDest: 'Destination / Pool',
-    thTxid: 'Transaction',
-    noWhales: 'No whale alerts in current window',
+    thTxid: 'Txid',
     alertMap: {
       WHALE_TRANSFER: 'L1 Whale Transfer',
       MWEB_SHIELD_PEGIN: 'MWEB Shield Peg-In',
       MWEB_UNSHIELD_PEGOUT: 'MWEB Unshield Peg-Out'
     },
-    mainnetArchiveTitle: 'Verified Historical Litecoin Mainnet Landmark Blocks (Scrypt PoW + Witness + MWEB)',
-    mainnetArchiveNote: 'Decoded directly from raw 2023 Litecoin mainnet binary blocks with full Scrypt PoW, SegWit Merkle & HogEx MWEB supply verification:',
-    arCardTitle: 'Mainnet Milestone',
-    arBlockHeight: 'Mainnet Block Height',
-    arTxCount: 'Total Transactions',
-    arSize: 'Raw Block Size',
-    arMweb: 'MWEB Shielded Supply',
-    arInscriptions: 'Decoded Envelopes',
-    arPow: 'Scrypt PoW & Merkle',
+    mainnetArchiveTitle: 'Verified 2023 Real Litecoin Mainnet Landmark Blocks (Scrypt PoW + SegWit + MWEB)',
+    mainnetArchiveNote: 'Directly decoded and verified from authentic 2023 Litecoin mainnet raw blocks:',
+    arCardTitle: 'Mainnet Block',
     arVerified: '100% Verified',
-    // Tab 2
-    mwebTitle: 'MWEB Extension Block Consensus Analytics (LIP-0002 HogEx + Pure BLAKE3 Verified)',
-    mwebLockedBadge: v => `Current Shielded Pool: ${v} LTC`,
-    mwebKpi1: 'Current MWEB Shielded Supply',
-    mwebKpi2: 'Window Cumulative Peg-In / Peg-Out',
-    mwebKpi3: 'Latest BLAKE3 MWEB Header Commitment',
-    mwebChart1: 'MWEB Shielded Pool Total Supply Trajectory (LTC)',
-    mwebChart2: 'Per-Block Net Shield Flow (Green = Peg-In Shielding / Amber = Peg-Out Unshielding)',
-    thMwebSupply: 'Shielded Supply',
+    shieldTitle: '🛡️ Exchange & Bridge MWEB Anomaly Risk Shield & Circuit-Breaker Feed',
+    shieldDesc: 'Built after the 2026 MWEB exploit lessons: independently audits HogEx + BLAKE3 supply conservation and alerts on peg-out spikes.',
+    shStatus: 'Current Risk Rating',
+    shConf: 'Recommended CEX Confirmations',
+    shConfVal: n => `${n} Confirmations`,
+    shIntegrity: 'BLAKE3 Commitment Pass Rate',
+    shAlertsTitle: 'Flagged Large Peg-Out Events & Live B2B Webhook Payload',
+    mwebTitle: 'MWEB Shielded Pool Supply & Net Flow Charts',
+    mwebChart1: 'Total Shielded Supply Trajectory (LTC)',
+    mwebChart2: 'Per-Block Net Flow (Green = Shielding / Amber = Unshielding)',
     thNetFlow: 'Net Flow',
-    thPegInOut: 'Peg-In / Peg-Out',
-    thBlake3: 'BLAKE3 MWEB Header Hash',
-    // Tab 3
-    halvingTitle: h => `Litecoin Halving #4 Countdown Dashboard (Target Block #${h.toLocaleString()})`,
+    thPegInOut: 'Peg-In / Out',
+    thBlake3: 'BLAKE3 Header Commitment',
+    halvingTitle: h => `2027 Halving #4 Countdown (Target Block #${h.toLocaleString()})`,
     epochDone: p => `${p}% Epoch Complete`,
     halvingSummary: (utc, d1, d2, circ, pct) =>
-      `Estimated UTC: ${utc} · Daily issuance drops from ${d1} LTC to ${d2} LTC · Circulating supply: ${circ} LTC (${pct}% of 84,000,000 LTC max)`,
-    simLabel: 'Block Height Simulator:',
-    simBtn: 'Simulate Height',
-    simReset: 'Reset to Current Reference',
+      `Estimated UTC: ${utc} · Daily issuance drops from ${d1} to ${d2} LTC · Mined: ${circ} LTC (${pct}% of 84M max)`,
+    simLabel: 'Simulate Block Height:',
+    simBtn: 'Simulate',
+    simReset: 'Reset',
     thEpoch: 'Epoch',
     thRange: 'Block Range',
     thYear: 'Year',
     thSubsidy: 'Block Subsidy',
-    etfTitle: 'Wall Street Spot ETFs & Public Corporate Litecoin Treasuries',
-    etfNote: 'Provenance: Curated from public regulatory filings and corporate treasury disclosures (reference snapshot 2026-12-23).',
+    etfTitle: 'Wall Street Spot ETFs, Corporate Treasuries & Physical Copper RWA (CuTT)',
+    etfNote: 'Tracking NASDAQ LTCC Spot ETF, Lite Strategy (~930k LTC), Canton Network cLTC, and Toto Finance Physical Copper (CuTT):',
     thCategory: 'Category',
-    thEntity: 'Fund / Public Entity',
-    thHighlight: 'Key Milestone & Holdings',
+    thEntity: 'Entity / Asset',
+    thHighlight: 'Key Milestone & Scale',
     thStatus: 'Status',
-    // Tab 4
-    l2Title: 'LitVM ZK Smart-Contract Layer-2 & Cross-Chain Liquidity Hub (cbLTC / Charms)',
-    thProto: 'Protocol / Network',
-    thStack: 'Architecture Stack',
-    thOverview: 'Ecosystem Role & Value Proposition',
-    thStage: 'Stage',
-    walletTitle: 'Litecoin Ecosystem Wallets Matrix (MWEB / Payments / Artifacts)',
-    thWallet: 'Wallet',
-    thCap: 'Core Capabilities',
-    l2ArchTitle: 'Litecoin 2026–2027 Four-Layer Architecture',
-    l2ArchBoxes: [
-      ['Layer 1: Sound Money Settlement', '13+ years 100% uptime Scrypt PoW · Sub-cent fees · 2.5-min blocks · Global retail payments'],
-      ['Privacy Layer: Native MWEB Shield', 'LIP-0002 confidential amounts · Transaction cut-through · Auditable HogEx + BLAKE3 total supply'],
-      ['Smart Layer: LitVM & Cross-Chain DeFi', 'zkLTC EVM+ZK Layer-2 + Coinbase Base cbLTC lending and liquidity interoperability'],
-      ['Artifact Layer: First-is-First & Safe UTXO', 'LTC-20 tokens · .ltc/.lite/.lits domains · Number Clubs · Burn-protected non-custodial PSBTs']
-    ],
-    // Tab 5
-    checkerTitle: 'First-is-First Domain (.ltc / .lite / .lits) & Pure-Number (1D–6D) Availability Checker',
-    checkerDesc: 'Enforces strict First-is-First consensus rules to verify canonical #1 owners and flag invalid duplicate inscriptions:',
-    checkerPlaceholder: 'Enter domain (e.g. 888.ltc / 777.ltc / pay.lite) or 1–6 digit number (e.g. 12345 / 999999)...',
-    checkerBtn: 'Check Availability',
+    checkerTitle: '🔍 First-is-First Domain (.ltc / .lite / .lits) & Pure-Number (1D–6D) Checker',
+    checkerDesc: 'Instantly check whether a domain or pure number is available to mint or verify its canonical #1 owner:',
+    checkerPlaceholder: 'Enter domain (888.ltc / 777.ltc) or 1–6 digit number (12345 / 999999)...',
+    checkerBtn: 'Check Now',
     chkAvail: 'AVAILABLE · Unregistered on-chain',
-    chkTaken: 'REGISTERED · Canonical #1 Claimed (Later duplicates blocked)',
+    chkTaken: 'REGISTERED · Canonical #1 Claimed (Duplicates blocked)',
     chkOwner: 'Canonical Owner',
-    chkMeta: (serial, h, dups) => `Canonical Serial #${serial} · Block #${h} · Blocked Invalid Duplicates: ${dups}`,
-    ltc20Title: 'LTC-20 Fungible Tokens Directory (Multi-Ruleset Verified)',
-    thTicker: 'Ticker',
-    thProgress: 'Minted / Max Supply',
-    thHolders: 'Holders',
-    thDeployBlk: 'Deploy Block',
-    snsTitle: 'First-is-First On-Chain Domains (.ltc / .lite / .lits)',
-    thDomain: 'Domain',
-    thSerial: 'Serial',
-    thOwner: 'Canonical Owner',
-    numTitle: 'First-is-First Pure-Number Clubs (1D–6D Digits)',
-    thNumber: 'Number',
-    thClub: 'Club & Pattern Trait',
+    chkMeta: (serial, h, dups) => `Serial #${serial} · Block #${h} · Blocked Invalid Duplicates: ${dups}`,
     premiumBadge: 'Premium',
-    // Tab 6
-    devTitle: 'Litesight Interactive Open API Playground (Read-Only REST `/v1/*`)',
-    devDesc: 'Low-latency read-only state endpoints and UTXO burn-protection shield for wallets, exchanges, LitVM dApps, and funds:',
-    runApiBtn: 'Execute Live GET',
-    copyBtn: 'Copy',
-    copiedBtn: 'Copied ✓',
-    tiersTitle: 'Infrastructure Commercialization Tiers (B2B API & Safety SDK)',
+    l2Title: 'LitVM ZK Smart-Contract Layer-2 & Ecosystem Wallets',
+    ltc20Title: 'LTC-20 Tokens Directory',
+    snsTitle: 'Canonical Domains (.ltc / .lite / .lits)',
+    numTitle: 'Pure-Number Clubs (1D–6D)',
+    earnTitle: '💰 yLTC Omnichain Non-Custodial Yield Vaults (ERC-4626)',
+    earnDesc: 'Put idle LTC to work across LitVM Lithium lending, corporate covered-call overlays, and Silver/Copper LP fee sharing:',
+    viewSolBtn: 'View Smart Contract Source (.sol)',
+    earnSimTitle: 'Yield Calculator & ERC-4626 Deposit Calldata Builder',
+    lblPickVault: 'Select Yield Vault:',
+    lblDepAmt: 'Deposit Amount (LTC):',
+    lblDays: 'Duration (Days):',
+    calcEarnBtn: 'Simulate Yield',
+    earnResultTitle: (ltc, usd, endLtc) => `Projected Net Yield: +${ltc} LTC (~$${usd} USD) · Ending Balance: ${endLtc} LTC`,
+    earnCalldataHint: 'Standard ERC-4626 deposit(uint256,address) calldata for YLTCVault.sol (redeemable anytime):',
+    payfiProfileTitle: '💳 .ltc / .lite Domain Checkout Card Generator',
+    payfiProfileDesc: 'Canonical .ltc / .lite domain & number holders get a human-readable checkout link plus up to 67% VIP routing fee discount!',
+    lblHandle: 'Domain, Number, or Litecoin Address:',
+    genCardBtn: 'Generate Checkout Card',
+    payfiSwapTitle: '🔄 MWEB Privacy LTC ⇄ Clean Merchant USDC Settlement Router',
+    payfiSwapDesc: 'Solves CEX/merchant MWEB deposit blocks: payer sends MWEB or L1 LTC; merchant receives clean USDC on Base/Arb/Tron in ~42s.',
+    lblPayFrom: 'Payer Source:',
+    lblSettleTo: 'Merchant Receives:',
+    lblPayAmt: 'Payment Amount (LTC):',
+    quoteBtn: 'Compare Intent Routes',
+    bestRouteTag: 'Best Net Route',
+    perpsTitle: '📈 LitVM Digital Silver & Physical Copper (LTC / XAG / CuTT) Perp DEX',
+    perpsDesc: 'Trade 2027 Halving LTC, Spot Silver (XAG), and COMEX Physical Copper (CuTT) perpetuals using native zkLTC margin:',
+    perpSimTitle: 'Position Sandbox & Liquidation Price Calculator',
+    lblMarket: 'Select Market:',
+    lblSide: 'Direction:',
+    sideLong: 'Long (Bullish)',
+    sideShort: 'Short (Hedge)',
+    lblMargin: 'Margin Collateral (zkLTC):',
+    lblLev: 'Leverage:',
+    calcPerpBtn: 'Calculate Liquidation & PnL',
+    devTitle: '⚡ Interactive Open API Playground (All 16 Read-Only & Non-Custodial Endpoints)',
+    devDesc: 'Low-latency data feeds and non-custodial transaction builders for wallets, CEX risk teams, merchants, and LitVM dApps:',
+    runApiBtn: 'Execute GET',
+    tiersTitle: 'Four Core Commercialization & Revenue Engines',
     tiers: [
-      ['Public Explorer & Community Tier', 'Free Public Access', 'Full access to L1 blocks, txs, MWEB supply, 2027 Halving metrics, and address health checks to drive global organic traffic.'],
-      ['Wallet Burn-Shield & Safe PSBT SDK', 'Pro B2B Subscription', 'Real-time UTXO artifact tagging, accidental-burn prevention, and non-custodial Dust LTC Reclamation PSBT builder for wallets.'],
-      ['Institutional Feeds & LitVM State Oracle', 'Enterprise SLA', 'Real-time Whale/MWEB flow webhooks, ETF custody proof-of-reserve audits, and L1 asset state proofs for LitVM smart contracts.']
-    ],
-    // Address Drawer & PSBT
-    addrReport: 'Universal On-Chain Portfolio & Safe UTXO Health Check',
-    closeDrawer: 'Close Drawer',
-    ogBadge: 'Early OG Address',
-    totalBal: (ltc, cnt) => `Total Balance: ${ltc} LTC (${cnt} Live UTXOs)`,
-    resolvedSns: (dom, addr, dups) => `First-is-First SNS Resolved: ${dom} → ${addr} (Blocked invalid duplicates: ${dups})`,
-    resolvedNum: (num, club, addr, dups) => `First-is-First Number Club Resolved: #${num} (${club}) → ${addr} (Blocked duplicates: ${dups})`,
-    safeLtc: '1. Plain Spendable LTC (100% Safe)',
-    safeLtcSub: n => `${n} clean UTXOs (zero attached inscriptions)`,
-    safeSendOpenBtn: 'Build Safe-Send PSBT',
-    lockedLtc: '2. Protected Valuable Asset UTXOs (Burn-Locked)',
-    lockedLtcSub: n => `${n} valuable domain / number / LTC-20 UTXOs locked`,
-    lockedTag: 'Burn-Shield Active · Excluded from plain spends',
-    reclaimLtc: '3. Reclaimable Trapped LTC in Dead / Duplicate Inscriptions',
-    reclaimLtcSub: n => `${n} spent-mint / duplicate / filler UTXOs reclaimable`,
-    reclaimOpenBtn: '⚡ Reclaim Trapped Dust LTC (Build PSBT)',
-    noDustTag: 'No trapped dust LTC detected',
-    lblLtc20: 'LTC-20 Balances:',
-    lblDomains: 'Canonical First-is-First Domains:',
-    lblNumbers: 'Canonical First-is-First Numbers:',
-    noneText: 'None',
-    thOutpoint: 'UTXO Outpoint',
-    thValue: 'Value',
-    thSafety: 'Burn-Shield Classification',
-    thAttached: 'Attached Artifact & Status',
-    safetyLabels: {
-      PLAIN_SPENDABLE: 'PLAIN SPENDABLE',
-      PROTECTED_ASSET: 'PROTECTED ASSET',
-      RECLAIMABLE_DUST: 'RECLAIMABLE DUST'
-    },
-    psbtReclaimTitle: '⚡ Non-Custodial Dust LTC Reclamation Studio (BIP-174 Unsigned PSBT)',
-    psbtReclaimNote: 'Cryptographically excludes all Protected Valuable Assets (0 touched), sweeping only dead/duplicate/credited-mint UTXOs back to your own address.',
-    psbtSendTitle: '🛡️ Burn-Protected Safe Send Builder (Plain UTXOs Only)',
-    psbtSendNote: 'Selects strictly clean plain-LTC UTXOs. Recipient accepts either a .ltc / .lite domain or any Litecoin address.',
-    lblFeerate: 'Fee Rate (lit/vB):',
-    lblRecip: 'Recipient Address or SNS Domain:',
-    lblAmount: 'Amount (LTC):',
-    genPsbtBtn: 'Generate Unsigned PSBT',
-    psbtSummaryReclaim: (cnt, locked, gross, fee, net) =>
-      `Swept ${cnt} reclaimable UTXOs (${locked} valuable protected UTXOs untouched) · Gross ${gross} LTC · Fee ${fee} LTC · Net Reclaimed: ${net} LTC`,
-    psbtSummarySend: (used, locked, amt, fee, chg, recip) =>
-      `Selected ${used} clean UTXOs (${locked} protected UTXOs untouched) · Send ${amt} LTC to ${recip} · Fee ${fee} LTC · Change ${chg} LTC`,
-    psbtSecurityHint: 'Non-Custodial Guarantee: Standards-compliant unsigned BIP-174 PSBT (Base64). Import into your hardware or self-custody wallet to verify and sign offline.',
-    // Modal
-    modalBlockTitle: h => `Block Deep Inspector · Block #${h}`,
-    modalTxTitle: 'Transaction Deep Inspector',
-    lblParent: 'Parent Block Hash',
-    lblTime: 'Block Timestamp',
-    lblSize: 'Raw Size',
-    lblStateDigest: 'Deterministic State Digest (SHA-256)',
-    lblBlockTxs: 'Block Transactions',
-    lblBlockIns: 'Inscriptions Revealed in Block',
-    lblOutputs: 'Transaction Outputs (UTXOs & Spend State)',
-    thIndex: 'Idx',
-    thRole: 'Type',
-    thInOut: 'In / Out',
-    thFee: 'Miner Fee',
-    thAddress: 'Address',
-    thScript: 'Script',
-    thSpendState: 'Status',
-    stLive: 'UNSPENT (LIVE)',
-    stSpent: h => `SPENT @ #${h}`
+      ['1. yLTC Yield Vault Performance Fees', 'Highest Valuation Ceiling', 'Captures idle LTC TVL across LitVM & Base, earning 10%–15% yield performance fees with protocol governance upside.'],
+      ['2. PayFi MWEB-to-USDC Routing Fees', 'Cycle-Proof Cashflow', 'Bridges MWEB privacy holders to compliant USDC merchants for 0.10%–0.30% per swap while giving .ltc domains real utility.'],
+      ['3. Silver & Copper Perp Trading Fees', '2027 Halving Volume Engine', 'Fills the LitVM Perp DEX white space across LTC, Silver (XAG), and Physical Copper (CuTT) at 0.05%–0.06% taker fees.'],
+      ['4. CEX MWEB Risk Shield & Wallet SDK', 'Zero-Risk Enterprise SaaS', 'Recurring B2B API subscriptions for exchanges, bridges, and wallets preventing MWEB exploits and accidental UTXO burns.']
+    ]
   }
 };
 
@@ -420,14 +415,25 @@ let lang = 'zh';
 const state = {
   overview: null,
   mweb: null,
+  shieldAudit: null,
   halving: null,
   eco: null,
   artifacts: null,
   archive: null,
+  earnVaults: null,
+  earnSim: null,
+  payfiProfile: null,
+  payfiQuote: null,
+  perpMarkets: null,
+  perpSim: null,
+  contracts: null,
   address: null,
+  bundle: null,
+  walletConnectedCount: 0,
   psbtMode: null,
   psbtResult: null,
   psbtError: '',
+  walletSignMsg: '',
   checkerResult: null,
   checkerError: '',
   apiPath: '/v1/overview',
@@ -441,20 +447,27 @@ function esc(v) {
   }[c]));
 }
 
+function shortHash(h, n = 12) {
+  if (!h || h.length <= n * 2) return h || '';
+  return `${h.slice(0, n)}...${h.slice(-8)}`;
+}
+
 function fmtTime(ts) {
   if (!ts) return '-';
   return new Date(Number(ts) * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
-function shortHash(h, n = 14) {
-  if (!h || h.length <= n * 2) return h || '';
-  return `${h.slice(0, n)}...${h.slice(-8)}`;
+function switchTab(tabName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tabName));
 }
 
 function applyStaticLabels() {
   const t = I18N[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.getElementById('langBtn').textContent = t.langToggle;
+  document.getElementById('walletBtn').textContent = state.walletConnectedCount > 0
+    ? t.walletConnected(state.walletConnectedCount) : t.walletBtn;
   document.getElementById('t-netpill').textContent = t.netPill;
   document.getElementById('t-tagline').textContent = t.tagline;
   document.getElementById('t-readonly').textContent = t.readonly;
@@ -464,16 +477,17 @@ function applyStaticLabels() {
   document.getElementById('searchBtn').textContent = t.searchBtn;
   document.getElementById('t-try').textContent = t.trySample;
   document.getElementById('chip-og').textContent = t.chipOg;
-  document.getElementById('chip-whale').textContent = t.chipWhale;
+  document.getElementById('chip-bundle').textContent = t.chipBundle;
   document.getElementById('chip-num').textContent = t.chipNum;
   document.getElementById('chip-b28').textContent = t.chipB28;
-  document.getElementById('chip-b21').textContent = t.chipB21;
   document.getElementById('tab-overview').textContent = t.tab1;
   document.getElementById('tab-mweb').textContent = t.tab2;
   document.getElementById('tab-halving').textContent = t.tab3;
-  document.getElementById('tab-l2').textContent = t.tab4;
-  document.getElementById('tab-artifacts').textContent = t.tab5;
-  document.getElementById('tab-developers').textContent = t.tab6;
+  document.getElementById('tab-artifacts').textContent = t.tab4;
+  document.getElementById('tab-earn').textContent = t.tab5;
+  document.getElementById('tab-payfi').textContent = t.tab6;
+  document.getElementById('tab-perps').textContent = t.tab7;
+  document.getElementById('tab-developers').textContent = t.tab8;
   document.getElementById('t-footer-main').textContent = t.footerMain;
   document.getElementById('t-footer-sub').textContent = t.footerSub;
   renderAll();
@@ -487,7 +501,7 @@ function renderKPIs() {
   const c = ov.counts;
   const cards = [
     [t.kHeight, `#${ov.tip.height}`, t.kHeightSub(ov.verified_transactions), ov.tip.height],
-    [t.kMweb, `${Number(ov.mweb_locked_ltc).toLocaleString()} LTC`, t.kMwebSub(ov.mweb_status), null],
+    [t.kMweb, `${Number(ov.mweb_locked_ltc).toLocaleString()} LTC`, t.kMwebSub(), null],
     [t.kHalving, t.kHalvingVal(hv.days_remaining), t.kHalvingSub(hv.blocks_remaining), null],
     [t.kInflation, `${hv.subsidy_now_ltc} → ${hv.subsidy_next_ltc} LTC`, t.kInflationSub(hv.annual_inflation_now_pct, hv.annual_inflation_post_pct), null],
     [t.kArtifacts, `${c.inscriptions}`, t.kArtifactsSub(c.ltc20_tokens, c.sns_domains, c.number_clubs), null]
@@ -501,440 +515,44 @@ function renderKPIs() {
   `).join('');
 }
 
-function renderOverview() {
-  if (!state.overview) return;
-  const t = I18N[lang];
-  const ov = state.overview.overview;
-
-  const blocksHtml = ov.recent_blocks.map(b => `<tr>
-    <td><button class="link-btn" data-action="open-block" data-block="${esc(b.height)}" type="button">#${esc(b.height)}</button></td>
-    <td>${esc(b.tx_count)}</td>
-    <td>${esc(b.total_out_ltc)} LTC</td>
-    <td><span class="badge b-info">${esc(Number(b.mweb_supply_ltc).toLocaleString())} LTC</span></td>
-    <td>${b.artifacts_count > 0 ? `<span class="badge b-purple">${esc(b.artifacts_count)}</span>` : '<span class="muted">0</span>'}</td>
-    <td class="mono">${esc(b.hash.slice(0, 14))}...</td>
-  </tr>`).join('');
-
-  const whalesHtml = ov.recent_whales.length ? ov.recent_whales.map(w => {
-    const badgeCls = w.kind === 'MWEB_SHIELD_PEGIN' ? 'b-purple' : (w.kind === 'MWEB_UNSHIELD_PEGOUT' ? 'b-warn' : 'b-ok');
-    const label = t.alertMap[w.kind] || w.kind;
-    const addrCell = w.address && w.address.startsWith('ltc1')
-      ? `<button class="link-btn mono" data-action="inspect" data-query="${esc(w.address)}" type="button">${esc(shortHash(w.address, 10))}</button>`
-      : `<span class="mono">${esc(w.address)}</span>`;
-    return `<tr>
-      <td><button class="link-btn" data-action="open-block" data-block="${esc(w.height)}" type="button">#${esc(w.height)}</button></td>
-      <td><span class="badge ${badgeCls}">${esc(label)}</span></td>
-      <td><strong>${esc(Number(w.amount_ltc).toLocaleString())} LTC</strong></td>
-      <td>${addrCell}</td>
-      <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(w.txid)}" type="button">${esc(w.txid.slice(0, 10))}...</button></td>
-    </tr>`;
-  }).join('') : `<tr><td colspan="5" class="muted">${esc(t.noWhales)}</td></tr>`;
-
-  let archiveSection = '';
-  if (state.archive && state.archive.available && state.archive.blocks.length) {
-    const cards = state.archive.blocks.map(b => `
-      <div class="archive-card">
-        <h4>
-          <span>${esc(t.arCardTitle)} · <strong>$${esc(b.label)}</strong></span>
-          <span class="badge b-ok">${esc(t.arVerified)}</span>
-        </h4>
-        <div class="kv-row"><span class="muted">${esc(t.arBlockHeight)}</span><strong>#${esc(b.height.toLocaleString())}</strong></div>
-        <div class="kv-row"><span class="muted">${esc(t.thHash)}</span><span class="mono">${esc(shortHash(b.hash, 10))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.arTxCount)}</span><span>${esc(b.tx_count)} txs (${esc((b.raw_bytes / 1024).toFixed(1))} KB)</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.arMweb)}</span><span class="badge b-info">${esc(Number(b.mweb_shielded_ltc).toLocaleString())} LTC</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.arInscriptions)}</span><span>${esc(b.inscriptions_total)} (LTC-20: ${esc(b.ltc20_count)})</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.arPow)}</span><span style="color:#34d399;font-weight:700;">Scrypt + SegWit + HogEx ✓</span></div>
-      </div>
-    `).join('');
-    archiveSection = `
-      <div class="card">
-        <h3><span>${esc(t.mainnetArchiveTitle)}</span></h3>
-        <div class="section-note">${esc(t.mainnetArchiveNote)}</div>
-        <div class="three-col">${cards}</div>
-      </div>
-    `;
+function renderBundleDrawer() {
+  const el = document.getElementById('bundleDrawer');
+  if (!state.bundle) {
+    el.classList.add('hidden');
+    return;
   }
-
-  document.getElementById('panel-overview').innerHTML = `
-    <div class="two-col">
-      <div class="card">
-        <h3><span>${esc(t.recentBlocks)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thHeight)}</th><th>${esc(t.thTxs)}</th><th>${esc(t.thOutLtc)}</th><th>${esc(t.thMwebLocked)}</th><th>${esc(t.thArtifacts)}</th><th>${esc(t.thHash)}</th></tr></thead>
-            <tbody>${blocksHtml}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h3><span>${esc(t.whaleAlerts)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thHeight)}</th><th>${esc(t.thAlertType)}</th><th>${esc(t.thVolume)}</th><th>${esc(t.thDest)}</th><th>${esc(t.thTxid)}</th></tr></thead>
-            <tbody>${whalesHtml}</tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    ${archiveSection}
-  `;
-}
-
-function renderMweb() {
-  if (!state.mweb) return;
+  el.classList.remove('hidden');
   const t = I18N[lang];
-  const m = state.mweb;
-  const pts = m.history;
+  const b = state.bundle;
+  const s = b.summary;
 
-  let areaSvg = '';
-  let flowSvg = '';
-  if (pts.length >= 2) {
-    const vals = pts.map(p => Number(p.supply_ltc));
-    const minV = Math.min(...vals);
-    const maxV = Math.max(...vals);
-    const pad = Math.max((maxV - minV) * 0.15, 100);
-    const lo = minV - pad;
-    const hi = maxV + pad;
-    const coords = vals.map((v, i) => {
-      const x = 24 + (i / (vals.length - 1)) * 652;
-      const y = 132 - ((v - lo) / (hi - lo)) * 106;
-      return [x, y];
-    });
-    const linePts = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const areaPts = `24,136 ${linePts} 676,136`;
-
-    areaSvg = `
-      <div class="chart-box">
-        <div class="chart-caption">
-          <span>${esc(t.mwebChart1)}</span>
-          <span class="mono">Min: ${esc(minV.toLocaleString())} LTC · Max: ${esc(maxV.toLocaleString())} LTC</span>
-        </div>
-        <svg viewBox="0 0 700 148" style="width:100%;height:150px;display:block;">
-          <defs>
-            <linearGradient id="mwebGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/>
-              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
-            </linearGradient>
-          </defs>
-          <polygon points="${areaPts}" fill="url(#mwebGrad)"/>
-          <polyline fill="none" stroke="#38bdf8" stroke-width="2.8" points="${linePts}"/>
-        </svg>
-      </div>
-    `;
-
-    const flows = pts.map(p => Number(p.net_flow_ltc));
-    const maxAbs = Math.max(...flows.map(f => Math.abs(f)), 1);
-    const bw = Math.max(8, Math.floor(620 / flows.length) - 4);
-    const bars = flows.map((f, i) => {
-      const x = 28 + (i / flows.length) * 644;
-      const h = Math.max(2, (Math.abs(f) / maxAbs) * 52);
-      const y = f >= 0 ? (68 - h) : 68;
-      const color = f >= 0 ? '#10b981' : '#f59e0b';
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="2" fill="${color}"/>`;
-    }).join('');
-
-    flowSvg = `
-      <div class="chart-box">
-        <div class="chart-caption">
-          <span>${esc(t.mwebChart2)}</span>
-          <span class="mono">+${esc(Number(m.cumulative_peg_in_ltc).toLocaleString())} / -${esc(Number(m.cumulative_peg_out_ltc).toLocaleString())} LTC</span>
-        </div>
-        <svg viewBox="0 0 700 136" style="width:100%;height:136px;display:block;">
-          <line x1="20" y1="68" x2="680" y2="68" stroke="#213154" stroke-width="1"/>
-          ${bars}
-        </svg>
-      </div>
-    `;
-  }
-
-  const rows = [...pts].reverse().map(p => {
-    const nf = Number(p.net_flow_ltc);
-    const nfBadge = nf > 0 ? `<span class="badge b-ok">+${esc(nf.toLocaleString())} LTC</span>`
-      : (nf < 0 ? `<span class="badge b-warn">${esc(nf.toLocaleString())} LTC</span>` : `<span class="muted">0 LTC</span>`);
-    return `<tr>
-      <td><button class="link-btn" data-action="open-block" data-block="${esc(p.height)}" type="button">#${esc(p.height)}</button></td>
-      <td><strong>${esc(Number(p.supply_ltc).toLocaleString())} LTC</strong></td>
-      <td>${nfBadge}</td>
-      <td class="mono">+${esc(p.peg_in_ltc)} / -${esc(p.peg_out_ltc)} LTC</td>
-      <td class="mono">${esc(shortHash(p.mweb_header_hash || '', 14))}</td>
-    </tr>`;
-  }).join('');
-
-  document.getElementById('panel-mweb').innerHTML = `
-    <div class="three-col" style="margin-bottom:14px;">
-      <div class="kpi"><div class="k">${esc(t.mwebKpi1)}</div><div class="v">${esc(Number(m.current_shielded_ltc).toLocaleString())} LTC</div><div class="s">Blocks: ${esc(m.mweb_blocks_indexed)} MWEB Verified</div></div>
-      <div class="kpi"><div class="k">${esc(t.mwebKpi2)}</div><div class="v">+${esc(Number(m.cumulative_peg_in_ltc).toLocaleString())} / -${esc(Number(m.cumulative_peg_out_ltc).toLocaleString())}</div><div class="s">Transparent ↔ MWEB HogEx</div></div>
-      <div class="kpi"><div class="k">${esc(t.mwebKpi3)}</div><div class="v mono" style="font-size:14px;margin-top:9px;">${esc(shortHash(m.current_mweb_header_hash || '', 14))}</div><div class="s">BLAKE3-256 Consensus Hash</div></div>
-    </div>
-    <div class="card">
-      <h3>
-        <span>${esc(t.mwebTitle)}</span>
-        <span class="badge b-ok">${esc(t.mwebLockedBadge(Number(m.current_shielded_ltc).toLocaleString()))}</span>
-      </h3>
-      <div class="two-col">${areaSvg}${flowSvg}</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>${esc(t.thHeight)}</th><th>${esc(t.thMwebSupply)}</th><th>${esc(t.thNetFlow)}</th><th>${esc(t.thPegInOut)}</th><th>${esc(t.thBlake3)}</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-function renderHalving() {
-  if (!state.halving || !state.eco) return;
-  const t = I18N[lang];
-  const h = state.halving;
-
-  const sched = h.schedule.map(s => {
-    const isCur = s.epoch === h.current_epoch;
-    return `<tr style="${isCur ? 'background:rgba(56,189,248,0.09);' : ''}">
-      <td><strong>Epoch #${esc(s.epoch)}</strong> ${isCur ? '<span class="badge b-info">Current</span>' : ''}</td>
-      <td class="mono">${esc(s.height_range)}</td>
-      <td>${esc(s.year)}</td>
-      <td><strong>${esc(s.subsidy_ltc)} LTC</strong></td>
-    </tr>`;
-  }).join('');
-
-  const inst = state.eco.institutional.map(i => `<tr>
-    <td><span class="badge b-info">${esc(i.category)}</span></td>
-    <td><strong>${esc(i.name)}</strong><div class="mono muted">${esc(i.ticker)}</div></td>
-    <td>${esc(lang === 'zh' ? i.highlight_zh : i.highlight_en)}</td>
-    <td><span class="badge b-ok">${esc(i.status)}</span></td>
+  const rows = b.accounts.map(a => `<tr>
+    <td><strong>${esc(a.queried)}</strong><div class="mono muted">${esc(a.address)}</div></td>
+    <td><strong>${esc(a.total_ltc)} LTC</strong></td>
+    <td style="color:#10b981;font-weight:700;">${esc(a.plain_spendable_ltc)} LTC</td>
+    <td><span class="badge b-info">${esc(a.protected_utxo_count)} (${esc(a.domains_count)} dom / ${esc(a.numbers_count)} num)</span></td>
+    <td>${a.reclaimable_utxo_count > 0 ? `<span class="badge b-warn">${esc(a.reclaimable_dust_ltc)} LTC (${esc(a.reclaimable_utxo_count)})</span>` : '<span class="muted">0</span>'}</td>
+    <td><button class="amber-btn" data-action="inspect" data-query="${esc(a.address)}" type="button">${esc(t.inspectOneBtn)}</button></td>
   </tr>`).join('');
 
-  document.getElementById('panel-halving').innerHTML = `
-    <div class="two-col">
-      <div class="card">
-        <h3>
-          <span>${esc(t.halvingTitle(h.target_halving_height))}</span>
-          <span class="badge b-warn">${esc(t.epochDone(h.epoch_progress_pct))}</span>
-        </h3>
-        <div class="progress-track"><div class="progress-fill" style="width:${esc(h.epoch_progress_pct)}%"></div></div>
-        <p style="font-size:13px;color:var(--muted);margin:10px 0 14px;">
-          ${esc(t.halvingSummary(h.estimated_halving_utc, Number(h.daily_issuance_now_ltc).toLocaleString(), Number(h.daily_issuance_post_ltc).toLocaleString(), Number(h.circulating_supply_ltc).toLocaleString(), h.circulating_pct_of_max))}
-        </p>
-        <div class="psbt-controls" style="margin-bottom:14px;">
-          <span class="muted" style="font-size:12px;">${esc(t.simLabel)}</span>
-          <input id="simHeightInput" type="number" min="1" max="6000000" value="${esc(h.current_height)}" style="width:140px;">
-          <button class="ghost-btn" data-action="sim-halving" type="button">${esc(t.simBtn)}</button>
-          <button class="ghost-btn" data-action="reset-halving" type="button">${esc(t.simReset)}</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thEpoch)}</th><th>${esc(t.thRange)}</th><th>${esc(t.thYear)}</th><th>${esc(t.thSubsidy)}</th></tr></thead>
-            <tbody>${sched}</tbody>
-          </table>
-        </div>
+  el.innerHTML = `
+    <div class="drawer-topbar">
+      <div>
+        <strong style="font-size:15px;color:#38bdf8;">${esc(t.bundleTitle(b.address_count))}</strong>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${esc(t.bundleHint)}</div>
       </div>
-      <div class="card">
-        <h3><span>${esc(t.etfTitle)}</span></h3>
-        <div class="section-note">${esc(t.etfNote)}</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thCategory)}</th><th>${esc(t.thEntity)}</th><th>${esc(t.thHighlight)}</th><th>${esc(t.thStatus)}</th></tr></thead>
-            <tbody>${inst}</tbody>
-          </table>
-        </div>
-      </div>
+      <button class="ghost-btn" data-action="close-bundle" type="button">${esc(t.closeBtn)}</button>
     </div>
-  `;
-}
-
-function renderL2() {
-  if (!state.eco) return;
-  const t = I18N[lang];
-
-  const archCards = t.l2ArchBoxes.map(([title, desc]) => `
-    <div class="archive-card">
-      <h4 style="color:var(--accent);">${esc(title)}</h4>
-      <div style="font-size:12px;color:var(--muted);">${esc(desc)}</div>
+    <div class="safety-boxes">
+      <div class="sbox safe"><div class="muted" style="font-size:12px;">${esc(t.thPlainLtc)}</div><div class="sbox-val" style="color:#10b981;">${esc(s.plain_spendable_ltc)} LTC</div><div class="muted" style="font-size:12px;">Total: ${esc(s.total_ltc)} LTC (${esc(s.utxo_count)} UTXOs)</div></div>
+      <div class="sbox lock"><div class="muted" style="font-size:12px;">${esc(t.thProtCnt)}</div><div class="sbox-val" style="color:#38bdf8;">${esc(s.domains_total)} Domains · ${esc(s.numbers_total)} Numbers</div><div class="muted" style="font-size:12px;">${esc(s.protected_utxo_count)} Protected UTXOs</div></div>
+      <div class="sbox dust"><div class="muted" style="font-size:12px;">${esc(t.thDustLtc)}</div><div class="sbox-val" style="color:#f59e0b;">${esc(s.reclaimable_dust_ltc)} LTC</div><div class="muted" style="font-size:12px;">${esc(s.reclaimable_utxo_count)} Reclaimable Dead UTXOs</div></div>
     </div>
-  `).join('');
-
-  const l2rows = state.eco.layer2_and_crosschain.map(x => `<tr>
-    <td><strong>${esc(x.name)}</strong></td>
-    <td class="mono">${esc(x.architecture)}</td>
-    <td>${esc(lang === 'zh' ? x.highlight_zh : x.highlight_en)}</td>
-    <td><span class="badge b-purple">${esc(x.status)}</span></td>
-  </tr>`).join('');
-
-  const wrows = state.eco.wallets.map(w => `<tr>
-    <td><strong>${esc(w.name)}</strong></td>
-    <td>${esc(lang === 'zh' ? w.focus_zh : w.focus_en)}</td>
-  </tr>`).join('');
-
-  document.getElementById('panel-l2').innerHTML = `
-    <div class="card">
-      <h3><span>${esc(t.l2ArchTitle)}</span></h3>
-      <div class="two-col">${archCards}</div>
-    </div>
-    <div class="two-col">
-      <div class="card">
-        <h3><span>${esc(t.l2Title)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thProto)}</th><th>${esc(t.thStack)}</th><th>${esc(t.thOverview)}</th><th>${esc(t.thStage)}</th></tr></thead>
-            <tbody>${l2rows}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h3><span>${esc(t.walletTitle)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thWallet)}</th><th>${esc(t.thCap)}</th></tr></thead>
-            <tbody>${wrows}</tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function renderArtifacts() {
-  if (!state.artifacts) return;
-  const t = I18N[lang];
-  const a = state.artifacts;
-
-  let chkHtml = '';
-  if (state.checkerError) {
-    chkHtml = `<div class="error-msg">${esc(state.checkerError)}</div>`;
-  } else if (state.checkerResult) {
-    const cr = state.checkerResult;
-    if (cr.available) {
-      chkHtml = `<div class="checker-result">
-        <div><span class="badge b-ok">${esc(t.chkAvail)}</span> <strong style="margin-left:8px;font-size:15px;">${esc(cr.query)}</strong>
-        ${cr.is_premium ? `<span class="badge b-warn" style="margin-left:6px;">${esc(t.premiumBadge)}</span>` : ''}
-        ${cr.club ? `<span class="badge b-info" style="margin-left:6px;">${esc(cr.club)} · ${esc(cr.pattern)}</span>` : ''}</div>
-      </div>`;
-    } else {
-      const r = cr.record;
-      chkHtml = `<div class="checker-result">
-        <div><span class="badge b-warn">${esc(t.chkTaken)}</span> <strong style="margin-left:8px;font-size:15px;">${esc(cr.query)}</strong>
-        ${cr.is_premium ? `<span class="badge b-purple" style="margin-left:6px;">${esc(t.premiumBadge)}</span>` : ''}</div>
-        <div style="margin-top:8px;font-size:13px;">
-          ${esc(t.chkOwner)}: <button class="link-btn mono" data-action="inspect" data-query="${esc(r.owner)}" type="button">${esc(r.owner)}</button>
-        </div>
-        <div class="muted" style="margin-top:4px;font-size:12px;">${esc(t.chkMeta(r.serial, r.registered_height, r.invalid_duplicates_blocked))}</div>
-      </div>`;
-    }
-  }
-
-  const tokRows = a.ltc20_tokens.map(tk => {
-    const pct = Number(tk.maximum) > 0 ? Math.min(100, (Number(tk.minted) / Number(tk.maximum)) * 100) : 0;
-    return `<tr>
-      <td><strong>${esc(tk.ticker.toUpperCase())}</strong></td>
-      <td>${esc(Number(tk.minted).toLocaleString())} / ${esc(Number(tk.maximum).toLocaleString())}
-        <span class="mini-bar"><span style="width:${pct.toFixed(1)}%"></span></span>
-      </td>
-      <td>${esc(tk.holders)}</td>
-      <td><button class="link-btn" data-action="open-block" data-block="${esc(tk.deploy_height)}" type="button">#${esc(tk.deploy_height)}</button></td>
-    </tr>`;
-  }).join('');
-
-  const domRows = a.sns_domains.map(d => `<tr>
-    <td><button class="link-btn" data-action="inspect" data-query="${esc(d.domain)}" type="button">${esc(d.domain)}</button>
-      ${d.premium ? `<span class="badge b-warn">${esc(t.premiumBadge)}</span>` : ''}</td>
-    <td>#${esc(d.serial)}</td>
-    <td><button class="link-btn mono" data-action="inspect" data-query="${esc(d.owner)}" type="button">${esc(shortHash(d.owner, 11))}</button></td>
-  </tr>`).join('');
-
-  const numRows = a.number_clubs.map(n => `<tr>
-    <td><button class="link-btn" data-action="inspect" data-query="${esc(n.number)}" type="button">#${esc(n.number)}</button></td>
-    <td>${esc(n.club)} · <span class="badge ${n.premium ? 'b-warn' : 'b-info'}">${esc(n.pattern)}</span></td>
-    <td><button class="link-btn mono" data-action="inspect" data-query="${esc(n.owner)}" type="button">${esc(shortHash(n.owner, 11))}</button></td>
-  </tr>`).join('');
-
-  document.getElementById('panel-artifacts').innerHTML = `
-    <div class="card">
-      <h3><span>${esc(t.checkerTitle)}</span></h3>
-      <div class="section-note">${esc(t.checkerDesc)}</div>
-      <div class="search-bar">
-        <input id="checkerInput" class="inline-input" type="text" value="${esc(state.checkerResult ? state.checkerResult.query : '')}" placeholder="${esc(t.checkerPlaceholder)}">
-        <button class="primary-btn" data-action="run-checker" type="button">${esc(t.checkerBtn)}</button>
-      </div>
-      <div class="quick-samples">
-        <button class="chip" data-action="quick-check" data-check="888.ltc" type="button">888.ltc</button>
-        <button class="chip" data-action="quick-check" data-check="777.ltc" type="button">777.ltc</button>
-        <button class="chip" data-action="quick-check" data-check="12345" type="button">12345</button>
-        <button class="chip" data-action="quick-check" data-check="999999" type="button">999999</button>
-      </div>
-      ${chkHtml}
-    </div>
-    <div class="two-col">
-      <div class="card">
-        <h3><span>${esc(t.ltc20Title)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thTicker)}</th><th>${esc(t.thProgress)}</th><th>${esc(t.thHolders)}</th><th>${esc(t.thDeployBlk)}</th></tr></thead>
-            <tbody>${tokRows}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h3><span>${esc(t.snsTitle)}</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>${esc(t.thDomain)}</th><th>${esc(t.thSerial)}</th><th>${esc(t.thOwner)}</th></tr></thead>
-            <tbody>${domRows}</tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <h3><span>${esc(t.numTitle)}</span></h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>${esc(t.thNumber)}</th><th>${esc(t.thClub)}</th><th>${esc(t.thOwner)}</th></tr></thead>
-          <tbody>${numRows}</tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-function renderDevelopers() {
-  const t = I18N[lang];
-  const presets = [
-    '/v1/overview',
-    '/v1/mweb',
-    '/v1/halving',
-    '/v1/mainnet-archive',
-    '/v1/address?q=888.ltc',
-    '/v1/check-artifact?q=12345',
-    '/v1/psbt/reclaim?address=888.ltc&feerate=2',
-    '/v1/block?q=28'
-  ];
-  const chips = presets.map(p =>
-    `<button class="chip mono" data-action="api-preset" data-endpoint="${esc(p)}" type="button">GET ${esc(p)}</button>`
-  ).join('');
-
-  const tierCards = t.tiers.map(([name, tag, desc]) => `
-    <div class="archive-card">
-      <h4><span>${esc(name)}</span><span class="badge b-info">${esc(tag)}</span></h4>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(desc)}</div>
-    </div>
-  `).join('');
-
-  document.getElementById('panel-developers').innerHTML = `
-    <div class="card">
-      <h3>
-        <span>${esc(t.devTitle)}</span>
-        ${state.apiMs ? `<span class="badge b-ok">HTTP 200 · ${esc(state.apiMs)} ms</span>` : ''}
-      </h3>
-      <div class="section-note">${esc(t.devDesc)}</div>
-      <div class="search-bar">
-        <input id="apiPathInput" class="inline-input mono" type="text" value="${esc(state.apiPath)}">
-        <button class="primary-btn" data-action="run-api" type="button">${esc(t.runApiBtn)}</button>
-      </div>
-      <div class="quick-samples" style="margin-bottom:12px;">${chips}</div>
-      <pre class="code-box">${esc(state.apiOutput || '// Click any GET endpoint chip above to inspect live JSON output')}</pre>
-    </div>
-    <div class="card">
-      <h3><span>${esc(t.tiersTitle)}</span></h3>
-      <div class="three-col">${tierCards}</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>${esc(t.thAddrTag)}</th><th>${esc(t.thTotalLtc)}</th><th>${esc(t.thPlainLtc)}</th><th>${esc(t.thProtCnt)}</th><th>${esc(t.thDustLtc)}</th><th>${esc(t.thAction)}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
     </div>
   `;
 }
@@ -953,16 +571,19 @@ function renderPsbtStudio() {
       ? t.psbtSummaryReclaim(r.reclaimed_utxo_count, r.protected_utxos_locked_count, r.gross_trapped_ltc, r.miner_fee_ltc, r.net_reclaimed_ltc)
       : t.psbtSummarySend(r.selected_plain_utxos, r.protected_utxos_untouched, r.amount_ltc, r.miner_fee_ltc, r.change_ltc, r.recipient_queried);
     resultBox = `
-      <div style="margin-top:10px;padding:11px 13px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);font-size:12px;">
-        <div style="color:#34d399;font-weight:700;margin-bottom:4px;">${esc(summary)}</div>
+      <div class="highlight-banner" style="margin-top:10px;margin-bottom:8px;">
+        <div style="color:#34d399;font-weight:700;margin-bottom:3px;">${esc(summary)}</div>
         <div class="mono muted">unsigned_txid: ${esc(r.unsigned_txid)} · ${esc(r.psbt_bytes)} bytes (~${esc(r.estimated_vsize)} vB)</div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 6px;">
         <span class="mono muted">BIP-174 PSBT (Base64)</span>
-        <button class="ghost-btn" data-action="copy-text" data-copy="${esc(r.psbt_base64)}" type="button">${esc(t.copyBtn)}</button>
+        <div style="display:flex;gap:8px;">
+          <button class="emerald-btn" data-action="wallet-sign-psbt" data-psbthex="${esc(r.psbt_hex)}" type="button">${esc(t.signInWalletBtn)}</button>
+          <button class="ghost-btn" data-action="copy-text" data-copy="${esc(r.psbt_base64)}" type="button">${esc(t.copyBtn)}</button>
+        </div>
       </div>
+      ${state.walletSignMsg ? `<div class="warn-banner">${esc(state.walletSignMsg)}</div>` : ''}
       <div class="code-box">${esc(r.psbt_base64)}</div>
-      <div class="muted" style="font-size:11px;margin-top:6px;">${esc(t.psbtSecurityHint)}</div>
     `;
   }
 
@@ -974,9 +595,9 @@ function renderPsbtStudio() {
         <div class="psbt-controls">
           <label class="muted" style="font-size:12px;">${esc(t.lblFeerate)}</label>
           <select id="psbtFeeSelect">
-            <option value="1">1 lit/vB (Economy)</option>
-            <option value="2" selected>2 lit/vB (Standard)</option>
-            <option value="5">5 lit/vB (Priority)</option>
+            <option value="1">1 lit/vB</option>
+            <option value="2" selected>2 lit/vB</option>
+            <option value="5">5 lit/vB</option>
           </select>
           <button class="amber-btn" data-action="exec-reclaim-psbt" data-address="${esc(addr)}" type="button">${esc(t.genPsbtBtn)}</button>
         </div>
@@ -991,9 +612,9 @@ function renderPsbtStudio() {
       <div class="muted" style="font-size:12px;margin-top:3px;">${esc(t.psbtSendNote)}</div>
       <div class="psbt-controls">
         <label class="muted" style="font-size:12px;">${esc(t.lblRecip)}</label>
-        <input id="psbtRecipInput" type="text" value="whale.ltc" style="min-width:180px;">
+        <input id="psbtRecipInput" type="text" value="whale.ltc" style="min-width:170px;">
         <label class="muted" style="font-size:12px;">${esc(t.lblAmount)}</label>
-        <input id="psbtAmtInput" type="text" value="1.5" style="width:95px;">
+        <input id="psbtAmtInput" type="text" value="1.5" style="width:90px;">
         <label class="muted" style="font-size:12px;">${esc(t.lblFeerate)}</label>
         <select id="psbtSendFeeSelect">
           <option value="1">1 lit/vB</option>
@@ -1027,8 +648,10 @@ function renderAddressDrawer() {
     banner = `<div style="margin-bottom:10px;"><span class="badge b-purple">${esc(t.resolvedNum(rn.number, rn.club, d.address, rn.invalid_duplicates_blocked))}</span></div>`;
   }
 
+  const firstDom = d.artifacts.canonical_domains[0]?.domain || null;
+
   const tokList = d.artifacts.ltc20_balances.map(b =>
-    `<span class="badge b-info" style="margin:2px 6px 2px 0;">${esc(b.ticker.toUpperCase())}: ${esc(b.available)} avail / ${esc(b.transferable)} reserved</span>`
+    `<span class="badge b-info" style="margin:2px 6px 2px 0;">${esc(b.ticker.toUpperCase())}: ${esc(b.available)} / ${esc(b.transferable)}</span>`
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
   const domList = d.artifacts.canonical_domains.map(x =>
@@ -1039,7 +662,7 @@ function renderAddressDrawer() {
     `<span class="badge b-warn" style="margin:2px 6px 2px 0;">#${esc(x.number)} (${esc(x.pattern)})</span>`
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
-  const utxoRows = d.utxos.slice(0, 18).map(u => {
+  const utxoRows = d.utxos.slice(0, 14).map(u => {
     const [txid, vout] = u.outpoint.split(':');
     const cls = u.safety === 'PLAIN_SPENDABLE' ? 'b-ok' : (u.safety === 'PROTECTED_ASSET' ? 'b-info' : 'b-warn');
     const desc = u.inscriptions.map(i => `${i.kind}:${i.label || ''} (${i.status})`).join(', ') || 'Plain Native LTC';
@@ -1060,7 +683,7 @@ function renderAddressDrawer() {
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <strong>${esc(t.totalBal(n.total_ltc, n.utxo_count))}</strong>
-        <button class="ghost-btn" data-action="close-drawer" type="button">${esc(t.closeDrawer)}</button>
+        <button class="ghost-btn" data-action="close-drawer" type="button">${esc(t.closeBtn)}</button>
       </div>
     </div>
 
@@ -1071,7 +694,10 @@ function renderAddressDrawer() {
           <div class="sbox-val" style="color:#10b981;">${esc(n.plain_spendable_ltc)} LTC</div>
           <div class="muted" style="font-size:12px;">${esc(t.safeLtcSub(n.plain_utxo_count))}</div>
         </div>
-        ${n.plain_utxo_count > 0 ? `<div><button class="emerald-btn" data-action="open-psbt-send" type="button">${esc(t.safeSendOpenBtn)}</button></div>` : ''}
+        ${n.plain_utxo_count > 0 ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="emerald-btn" data-action="open-psbt-send" type="button">${esc(t.safeSendOpenBtn)}</button>
+          <button class="ghost-btn" data-action="jump-earn" data-amount="${esc(n.plain_spendable_ltc)}" type="button">${esc(t.goEarnBtn)}</button>
+        </div>` : ''}
       </div>
       <div class="sbox lock">
         <div>
@@ -1079,7 +705,10 @@ function renderAddressDrawer() {
           <div class="sbox-val" style="color:#38bdf8;">${esc(n.protected_asset_ltc)} LTC</div>
           <div class="muted" style="font-size:12px;">${esc(t.lockedLtcSub(n.protected_utxo_count))}</div>
         </div>
-        <div><span class="badge b-info">${esc(t.lockedTag)}</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="badge b-info">${esc(t.lockedTag)}</span>
+          ${firstDom ? `<button class="ghost-btn" style="padding:5px 10px;font-size:12px;" data-action="jump-payfi" data-handle="${esc(firstDom)}" type="button">${esc(t.goPayfiBtn(firstDom))}</button>` : ''}
+        </div>
       </div>
       <div class="sbox dust">
         <div>
@@ -1110,15 +739,465 @@ function renderAddressDrawer() {
   `;
 }
 
+function renderOverview() {
+  if (!state.overview) return;
+  const t = I18N[lang];
+  const ov = state.overview.overview;
+
+  const blocksHtml = ov.recent_blocks.map(b => `<tr>
+    <td><button class="link-btn" data-action="open-block" data-block="${esc(b.height)}" type="button">#${esc(b.height)}</button></td>
+    <td>${esc(b.tx_count)}</td>
+    <td>${esc(b.total_out_ltc)} LTC</td>
+    <td><span class="badge b-info">${esc(Number(b.mweb_supply_ltc).toLocaleString())} LTC</span></td>
+    <td>${b.artifacts_count > 0 ? `<span class="badge b-purple">${esc(b.artifacts_count)}</span>` : '<span class="muted">0</span>'}</td>
+    <td class="mono">${esc(b.hash.slice(0, 14))}...</td>
+  </tr>`).join('');
+
+  const whalesHtml = ov.recent_whales.map(w => {
+    const badgeCls = w.kind === 'MWEB_SHIELD_PEGIN' ? 'b-purple' : (w.kind === 'MWEB_UNSHIELD_PEGOUT' ? 'b-warn' : 'b-ok');
+    const addrCell = w.address && w.address.startsWith('ltc1')
+      ? `<button class="link-btn mono" data-action="inspect" data-query="${esc(w.address)}" type="button">${esc(shortHash(w.address, 10))}</button>`
+      : `<span class="mono">${esc(w.address)}</span>`;
+    return `<tr>
+      <td><button class="link-btn" data-action="open-block" data-block="${esc(w.height)}" type="button">#${esc(w.height)}</button></td>
+      <td><span class="badge ${badgeCls}">${esc(t.alertMap[w.kind] || w.kind)}</span></td>
+      <td><strong>${esc(Number(w.amount_ltc).toLocaleString())} LTC</strong></td>
+      <td>${addrCell}</td>
+      <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(w.txid)}" type="button">${esc(w.txid.slice(0, 10))}...</button></td>
+    </tr>`;
+  }).join('');
+
+  let archiveSection = '';
+  if (state.archive && state.archive.available && state.archive.blocks.length) {
+    const cards = state.archive.blocks.map(b => `
+      <div class="archive-card">
+        <h4><span>${esc(t.arCardTitle)} · <strong>$${esc(b.label)}</strong></span><span class="badge b-ok">${esc(t.arVerified)}</span></h4>
+        <div class="kv-row"><span class="muted">${esc(t.thHeight)}</span><strong>#${esc(b.height.toLocaleString())}</strong></div>
+        <div class="kv-row"><span class="muted">${esc(t.thTxs)}</span><span>${esc(b.tx_count)} (${esc((b.raw_bytes / 1024).toFixed(1))} KB)</span></div>
+        <div class="kv-row"><span class="muted">${esc(t.thMwebLocked)}</span><span class="badge b-info">${esc(Number(b.mweb_shielded_ltc).toLocaleString())} LTC</span></div>
+        <div class="kv-row"><span class="muted">${esc(t.thArtifacts)}</span><span>${esc(b.inscriptions_total)} (LTC-20: ${esc(b.ltc20_count)})</span></div>
+      </div>
+    `).join('');
+    archiveSection = `<div class="card"><h3><span>${esc(t.mainnetArchiveTitle)}</span></h3><div class="section-note">${esc(t.mainnetArchiveNote)}</div><div class="three-col">${cards}</div></div>`;
+  }
+
+  document.getElementById('panel-overview').innerHTML = `
+    <div class="two-col">
+      <div class="card">
+        <h3><span>${esc(t.recentBlocks)}</span></h3>
+        <div class="table-wrap"><table><thead><tr><th>${esc(t.thHeight)}</th><th>${esc(t.thTxs)}</th><th>${esc(t.thOutLtc)}</th><th>${esc(t.thMwebLocked)}</th><th>${esc(t.thArtifacts)}</th><th>${esc(t.thHash)}</th></tr></thead><tbody>${blocksHtml}</tbody></table></div>
+      </div>
+      <div class="card">
+        <h3><span>${esc(t.whaleAlerts)}</span></h3>
+        <div class="table-wrap"><table><thead><tr><th>${esc(t.thHeight)}</th><th>${esc(t.thAlertType)}</th><th>${esc(t.thVolume)}</th><th>${esc(t.thDest)}</th><th>${esc(t.thTxid)}</th></tr></thead><tbody>${whalesHtml}</tbody></table></div>
+      </div>
+    </div>
+    ${archiveSection}
+  `;
+}
+
+function renderMweb() {
+  if (!state.mweb || !state.shieldAudit) return;
+  const t = I18N[lang];
+  const m = state.mweb;
+  const sh = state.shieldAudit;
+  const pts = m.history;
+
+  const riskBadge = sh.risk_level === 'NORMAL'
+    ? '<span class="badge b-ok">NORMAL (6 Confs)</span>'
+    : (sh.risk_level === 'ELEVATED_WATCH' ? '<span class="badge b-warn">ELEVATED WATCH</span>' : '<span class="badge b-bad">CIRCUIT BREAKER</span>');
+
+  const alertRows = sh.alerts.map(a => `<tr>
+    <td><button class="link-btn" data-action="open-block" data-block="${esc(a.height)}" type="button">#${esc(a.height)}</button></td>
+    <td><span class="badge ${a.severity === 'CRITICAL' ? 'b-bad' : 'b-warn'}">${esc(a.severity)}</span></td>
+    <td><strong>${esc(Number(a.amount_ltc).toLocaleString())} LTC</strong></td>
+    <td>${esc(lang === 'zh' ? a.note_zh : a.note_en)}</td>
+  </tr>`).join('');
+
+  let areaSvg = '';
+  let flowSvg = '';
+  if (pts.length >= 2) {
+    const vals = pts.map(p => Number(p.supply_ltc));
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+    const pad = Math.max((maxV - minV) * 0.15, 100);
+    const lo = minV - pad;
+    const hi = maxV + pad;
+    const linePts = vals.map((v, i) => {
+      const x = 24 + (i / (vals.length - 1)) * 652;
+      const y = 128 - ((v - lo) / (hi - lo)) * 102;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    areaSvg = `
+      <div class="chart-box">
+        <div class="chart-caption"><span>${esc(t.mwebChart1)}</span><span class="mono">${esc(minV.toLocaleString())} → ${esc(maxV.toLocaleString())} LTC</span></div>
+        <svg viewBox="0 0 700 142" style="width:100%;height:142px;display:block;">
+          <polygon points="24,132 ${linePts} 676,132" fill="rgba(56,189,248,0.18)"/>
+          <polyline fill="none" stroke="#38bdf8" stroke-width="2.8" points="${linePts}"/>
+        </svg>
+      </div>`;
+
+    const flows = pts.map(p => Number(p.net_flow_ltc));
+    const maxAbs = Math.max(...flows.map(f => Math.abs(f)), 1);
+    const bw = Math.max(8, Math.floor(620 / flows.length) - 4);
+    const bars = flows.map((f, i) => {
+      const x = 28 + (i / flows.length) * 644;
+      const h = Math.max(2, (Math.abs(f) / maxAbs) * 50);
+      const y = f >= 0 ? (66 - h) : 66;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="2" fill="${f >= 0 ? '#10b981' : '#f59e0b'}"/>`;
+    }).join('');
+    flowSvg = `
+      <div class="chart-box">
+        <div class="chart-caption"><span>${esc(t.mwebChart2)}</span><span class="mono">+${esc(m.cumulative_peg_in_ltc)} / -${esc(m.cumulative_peg_out_ltc)} LTC</span></div>
+        <svg viewBox="0 0 700 132" style="width:100%;height:132px;display:block;"><line x1="20" y1="66" x2="680" y2="66" stroke="#213154"/>${bars}</svg>
+      </div>`;
+  }
+
+  document.getElementById('panel-mweb').innerHTML = `
+    <div class="card">
+      <h3><span>${esc(t.shieldTitle)}</span>${riskBadge}</h3>
+      <div class="section-note">${esc(t.shieldDesc)}</div>
+      <div class="three-col" style="margin-bottom:14px;">
+        <div class="archive-card"><div class="muted" style="font-size:12px;">${esc(t.shStatus)}</div><div style="font-size:18px;font-weight:800;margin-top:4px;color:#fbbf24;">${esc(sh.risk_level)}</div></div>
+        <div class="archive-card"><div class="muted" style="font-size:12px;">${esc(t.shConf)}</div><div style="font-size:18px;font-weight:800;margin-top:4px;color:#38bdf8;">${esc(t.shConfVal(sh.recommended_cex_confirmations))}</div></div>
+        <div class="archive-card"><div class="muted" style="font-size:12px;">${esc(t.shIntegrity)}</div><div style="font-size:18px;font-weight:800;margin-top:4px;color:#10b981;">${esc(sh.integrity_rate_pct)}% (${esc(sh.blake3_commitments_passed)}/${esc(sh.blake3_commitments_audited)})</div></div>
+      </div>
+      <div class="two-col">
+        <div class="table-wrap"><table><thead><tr><th>${esc(t.thHeight)}</th><th>Level</th><th>${esc(t.thVolume)}</th><th>${esc(t.shAlertsTitle)}</th></tr></thead><tbody>${alertRows}</tbody></table></div>
+        <div><div class="mono muted" style="margin-bottom:4px;">B2B Exchange Risk Webhook JSON:</div><pre class="code-box" style="margin:0;">${esc(JSON.stringify(sh.webhook_sample, null, 2))}</pre></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span>${esc(t.mwebTitle)}</span><span class="badge b-ok">${esc(Number(m.current_shielded_ltc).toLocaleString())} LTC</span></h3>
+      <div class="two-col">${areaSvg}${flowSvg}</div>
+    </div>
+  `;
+}
+
+function renderHalving() {
+  if (!state.halving || !state.eco) return;
+  const t = I18N[lang];
+  const h = state.halving;
+
+  const sched = h.schedule.map(s => `<tr style="${s.epoch === h.current_epoch ? 'background:rgba(56,189,248,0.09);' : ''}">
+    <td><strong>Epoch #${esc(s.epoch)}</strong></td><td class="mono">${esc(s.height_range)}</td><td>${esc(s.year)}</td><td><strong>${esc(s.subsidy_ltc)} LTC</strong></td>
+  </tr>`).join('');
+
+  const inst = state.eco.institutional.map(i => `<tr>
+    <td><span class="badge b-info">${esc(i.category)}</span></td>
+    <td><strong>${esc(i.name)}</strong><div class="mono muted">${esc(i.ticker)}</div></td>
+    <td>${esc(lang === 'zh' ? i.highlight_zh : i.highlight_en)}</td>
+    <td><span class="badge b-ok">${esc(i.status)}</span></td>
+  </tr>`).join('');
+
+  document.getElementById('panel-halving').innerHTML = `
+    <div class="two-col">
+      <div class="card">
+        <h3><span>${esc(t.halvingTitle(h.target_halving_height))}</span><span class="badge b-warn">${esc(t.epochDone(h.epoch_progress_pct))}</span></h3>
+        <div class="progress-track"><div class="progress-fill" style="width:${esc(h.epoch_progress_pct)}%"></div></div>
+        <p class="muted" style="font-size:13px;">${esc(t.halvingSummary(h.estimated_halving_utc, Number(h.daily_issuance_now_ltc).toLocaleString(), Number(h.daily_issuance_post_ltc).toLocaleString(), Number(h.circulating_supply_ltc).toLocaleString(), h.circulating_pct_of_max))}</p>
+        <div class="psbt-controls">
+          <span class="muted" style="font-size:12px;">${esc(t.simLabel)}</span>
+          <input id="simHeightInput" type="number" min="1" max="6000000" value="${esc(h.current_height)}" style="width:135px;">
+          <button class="ghost-btn" data-action="sim-halving" type="button">${esc(t.simBtn)}</button>
+          <button class="ghost-btn" data-action="reset-halving" type="button">${esc(t.simReset)}</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>${esc(t.thEpoch)}</th><th>${esc(t.thRange)}</th><th>${esc(t.thYear)}</th><th>${esc(t.thSubsidy)}</th></tr></thead><tbody>${sched}</tbody></table></div>
+      </div>
+      <div class="card">
+        <h3><span>${esc(t.etfTitle)}</span></h3>
+        <div class="section-note">${esc(t.etfNote)}</div>
+        <div class="table-wrap"><table><thead><tr><th>${esc(t.thCategory)}</th><th>${esc(t.thEntity)}</th><th>${esc(t.thHighlight)}</th><th>${esc(t.thStatus)}</th></tr></thead><tbody>${inst}</tbody></table></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderArtifacts() {
+  if (!state.artifacts || !state.eco) return;
+  const t = I18N[lang];
+  const a = state.artifacts;
+
+  let chkHtml = '';
+  if (state.checkerError) {
+    chkHtml = `<div class="error-msg">${esc(state.checkerError)}</div>`;
+  } else if (state.checkerResult) {
+    const cr = state.checkerResult;
+    if (cr.available) {
+      chkHtml = `<div class="checker-result"><span class="badge b-ok">${esc(t.chkAvail)}</span> <strong style="margin-left:8px;">${esc(cr.query)}</strong> ${cr.is_premium ? `<span class="badge b-warn">${esc(t.premiumBadge)}</span>` : ''}</div>`;
+    } else {
+      const r = cr.record;
+      chkHtml = `<div class="checker-result">
+        <div><span class="badge b-warn">${esc(t.chkTaken)}</span> <strong style="margin-left:8px;">${esc(cr.query)}</strong></div>
+        <div style="margin-top:6px;font-size:13px;">${esc(t.chkOwner)}: <button class="link-btn mono" data-action="inspect" data-query="${esc(r.owner)}" type="button">${esc(r.owner)}</button></div>
+        <div class="muted" style="margin-top:4px;font-size:12px;">${esc(t.chkMeta(r.serial, r.registered_height, r.invalid_duplicates_blocked))}</div>
+      </div>`;
+    }
+  }
+
+  const l2rows = state.eco.layer2_and_crosschain.map(x => `<tr>
+    <td><strong>${esc(x.name)}</strong></td><td class="mono">${esc(x.architecture)}</td><td>${esc(lang === 'zh' ? x.highlight_zh : x.highlight_en)}</td><td><span class="badge b-purple">${esc(x.status)}</span></td>
+  </tr>`).join('');
+
+  const domRows = a.sns_domains.map(d => `<tr>
+    <td><button class="link-btn" data-action="inspect" data-query="${esc(d.domain)}" type="button">${esc(d.domain)}</button> ${d.premium ? `<span class="badge b-warn">${esc(t.premiumBadge)}</span>` : ''}</td>
+    <td>#${esc(d.serial)}</td>
+    <td><button class="link-btn mono" data-action="jump-payfi" data-handle="${esc(d.domain)}" type="button">💳 PayFi</button></td>
+  </tr>`).join('');
+
+  const numRows = a.number_clubs.map(n => `<tr>
+    <td><button class="link-btn" data-action="inspect" data-query="${esc(n.number)}" type="button">#${esc(n.number)}</button></td>
+    <td>${esc(n.club)} · <span class="badge ${n.premium ? 'b-warn' : 'b-info'}">${esc(n.pattern)}</span></td>
+    <td><button class="link-btn mono" data-action="inspect" data-query="${esc(n.owner)}" type="button">${esc(shortHash(n.owner, 10))}</button></td>
+  </tr>`).join('');
+
+  document.getElementById('panel-artifacts').innerHTML = `
+    <div class="card">
+      <h3><span>${esc(t.checkerTitle)}</span></h3>
+      <div class="section-note">${esc(t.checkerDesc)}</div>
+      <div class="search-bar">
+        <input id="checkerInput" class="inline-input" type="text" value="${esc(state.checkerResult ? state.checkerResult.query : '')}" placeholder="${esc(t.checkerPlaceholder)}">
+        <button class="primary-btn" data-action="run-checker" type="button">${esc(t.checkerBtn)}</button>
+      </div>
+      <div class="quick-samples">
+        <button class="chip" data-action="quick-check" data-check="888.ltc" type="button">888.ltc</button>
+        <button class="chip" data-action="quick-check" data-check="777.ltc" type="button">777.ltc</button>
+        <button class="chip" data-action="quick-check" data-check="12345" type="button">12345</button>
+        <button class="chip" data-action="quick-check" data-check="999999" type="button">999999</button>
+      </div>
+      ${chkHtml}
+    </div>
+    <div class="card">
+      <h3><span>${esc(t.l2Title)}</span></h3>
+      <div class="table-wrap"><table><thead><tr><th>Protocol</th><th>Stack</th><th>Overview</th><th>Status</th></tr></thead><tbody>${l2rows}</tbody></table></div>
+    </div>
+    <div class="two-col">
+      <div class="card"><h3><span>${esc(t.snsTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Domain</th><th>Serial</th><th>PayFi</th></tr></thead><tbody>${domRows}</tbody></table></div></div>
+      <div class="card"><h3><span>${esc(t.numTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Number</th><th>Trait</th><th>Owner</th></tr></thead><tbody>${numRows}</tbody></table></div></div>
+    </div>
+  `;
+}
+
+function renderEarn() {
+  if (!state.earnVaults || !state.earnSim) return;
+  const t = I18N[lang];
+  const vaults = state.earnVaults.vaults;
+  const sim = state.earnSim;
+
+  const cards = vaults.map(v => `
+    <div class="archive-card" style="border-color:${sim.vault.id === v.id ? '#10b981' : 'var(--border)'};">
+      <h4><span>${esc(lang === 'zh' ? v.name_zh : v.name_en)}</span><span class="badge b-ok">${esc(v.net_apy_pct)}% APY</span></h4>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(lang === 'zh' ? v.strategy_zh : v.strategy_en)}</div>
+      <div class="kv-row"><span class="muted">Network</span><span>${esc(v.network)} (${esc(v.underlying)})</span></div>
+      <div class="kv-row"><span class="muted">TVL</span><span>${esc(v.current_tvl_ltc)} / ${esc(v.tvl_cap_ltc)} LTC</span></div>
+      <div class="kv-row"><span class="muted">Risk</span><span>${esc(lang === 'zh' ? v.risk_tier_zh : v.risk_tier_en)}</span></div>
+    </div>
+  `).join('');
+
+  const opts = vaults.map(v =>
+    `<option value="${esc(v.id)}" ${sim.vault.id === v.id ? 'selected' : ''}>${esc(lang === 'zh' ? v.name_zh : v.name_en)} (${esc(v.net_apy_pct)}% APY)</option>`
+  ).join('');
+
+  document.getElementById('panel-earn').innerHTML = `
+    <div class="card">
+      <h3>
+        <span>${esc(t.earnTitle)}</span>
+        <button class="ghost-btn" data-action="view-contract" data-contract="YLTCVault.sol" type="button">${esc(t.viewSolBtn)}</button>
+      </h3>
+      <div class="section-note">${esc(t.earnDesc)}</div>
+      <div class="three-col">${cards}</div>
+    </div>
+    <div class="card">
+      <h3><span>${esc(t.earnSimTitle)}</span></h3>
+      <div class="form-grid">
+        <div class="field-box"><label>${esc(t.lblPickVault)}</label><select id="earnVaultSelect">${opts}</select></div>
+        <div class="field-box"><label>${esc(t.lblDepAmt)}</label><input id="earnAmtInput" type="text" value="${esc(sim.input.deposit_ltc)}"></div>
+        <div class="field-box"><label>${esc(t.lblDays)}</label><select id="earnDaysSelect">
+          <option value="30" ${sim.input.horizon_days === 30 ? 'selected' : ''}>30 Days</option>
+          <option value="90" ${sim.input.horizon_days === 90 ? 'selected' : ''}>90 Days</option>
+          <option value="180" ${sim.input.horizon_days === 180 ? 'selected' : ''}>180 Days (2027 Halving)</option>
+          <option value="365" ${sim.input.horizon_days === 365 ? 'selected' : ''}>365 Days (1 Year)</option>
+        </select></div>
+      </div>
+      <button class="emerald-btn" data-action="run-earn-sim" type="button">${esc(t.calcEarnBtn)}</button>
+      <div class="highlight-banner" style="margin-top:14px;">
+        <div style="font-size:15px;font-weight:800;color:#34d399;">${esc(t.earnResultTitle(sim.projection.earned_ltc, sim.projection.earned_usd, sim.projection.ending_balance_ltc))}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px;">Vault Contract: <span class="mono">${esc(sim.evm_tx_preview.to)}</span> · Mint: <strong>${esc(sim.projection.yltc_shares_minted)} yLTC</strong></div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:6px;">${esc(t.earnCalldataHint)}</div>
+      <div class="code-box">${esc(sim.evm_tx_preview.calldata)}</div>
+    </div>
+  `;
+}
+
+function renderPayfi() {
+  if (!state.payfiProfile || !state.payfiQuote) return;
+  const t = I18N[lang];
+  const pf = state.payfiProfile;
+  const qt = state.payfiQuote;
+
+  const routeRows = qt.all_routes.map((r, idx) => `<tr>
+    <td><strong>${esc(r.provider)}</strong> ${idx === 0 ? `<span class="badge b-ok">${esc(t.bestRouteTag)}</span>` : ''}</td>
+    <td><strong style="color:#34d399;">${esc(r.estimated_receive)} ${esc(r.receive_symbol)}</strong> (${esc(r.receive_network)})</td>
+    <td>~${esc(r.eta_seconds)}s</td>
+    <td style="font-size:12px;" class="muted">${esc(lang === 'zh' ? r.mechanism_zh : r.mechanism_en)}</td>
+  </tr>`).join('');
+
+  const stepsHtml = (lang === 'zh' ? qt.execution_steps_zh : qt.execution_steps_en)
+    .map(s => `<div style="margin-bottom:4px;">• ${esc(s)}</div>`).join('');
+
+  document.getElementById('panel-payfi').innerHTML = `
+    <div class="two-col">
+      <div class="card">
+        <h3><span>${esc(t.payfiProfileTitle)}</span><span class="badge b-warn">VIP -${esc(pf.fee_discount_pct)}% Fee</span></h3>
+        <div class="section-note">${esc(t.payfiProfileDesc)}</div>
+        <div class="search-bar" style="margin-bottom:14px;">
+          <input id="payfiHandleInput" class="inline-input" type="text" value="${esc(pf.handle)}">
+          <button class="primary-btn" data-action="run-payfi-profile" type="button">${esc(t.genCardBtn)}</button>
+        </div>
+        <div class="archive-card" style="border-color:#38bdf8;">
+          <h4><span style="font-size:16px;">💳 ${esc(pf.handle)}</span><span class="badge b-ok">${esc(pf.vip_tier)}</span></h4>
+          <div class="kv-row"><span class="muted">Checkout Link</span><span class="mono" style="color:#38bdf8;">${esc(pf.checkout_url)}</span></div>
+          <div class="kv-row"><span class="muted">Owner L1 Address</span><span class="mono">${esc(shortHash(pf.owner_address, 12))}</span></div>
+          <div class="kv-row"><span class="muted">Router Service Fee</span><strong>${esc(pf.router_fee_pct)} (Saved ${esc(pf.fee_discount_pct)}%)</strong></div>
+          <div class="kv-row"><span class="muted">Accepted Coins</span><span>LTC · MWEB Privacy · cbLTC · zkLTC</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>${esc(t.payfiSwapTitle)}</span></h3>
+        <div class="section-note">${esc(t.payfiSwapDesc)}</div>
+        <div class="form-grid">
+          <div class="field-box"><label>${esc(t.lblPayFrom)}</label><select id="payfiSrcSelect">
+            <option value="LTC_MWEB" ${qt.input.source_mode === 'LTC_MWEB' ? 'selected' : ''}>${lang === 'zh' ? 'MWEB 隐私币防冻转出' : 'MWEB Privacy LTC (Unshield)'}</option>
+            <option value="LTC_MAINNET" ${qt.input.source_mode === 'LTC_MAINNET' ? 'selected' : ''}>${lang === 'zh' ? '主网普通 LTC' : 'Mainnet Transparent LTC'}</option>
+            <option value="CBLTC_BASE" ${qt.input.source_mode === 'CBLTC_BASE' ? 'selected' : ''}>${lang === 'zh' ? 'Base 链 cbLTC' : 'Base L2 cbLTC'}</option>
+          </select></div>
+          <div class="field-box"><label>${esc(t.lblSettleTo)}</label><select id="payfiDstSelect">
+            <option value="USDC_BASE" ${(qt.x402_payment_intent?.settle_asset || 'USDC_BASE') === 'USDC_BASE' ? 'selected' : ''}>${lang === 'zh' ? 'USDC (Base 合规稳定币)' : 'Clean USDC (Base L2)'}</option>
+            <option value="USDC_ARB" ${qt.x402_payment_intent?.settle_asset === 'USDC_ARB' ? 'selected' : ''}>USDC (Arbitrum)</option>
+            <option value="USDC_TRON" ${qt.x402_payment_intent?.settle_asset === 'USDC_TRON' ? 'selected' : ''}>USDT/USDC (Tron)</option>
+            <option value="ZKLTC_LITVM" ${qt.x402_payment_intent?.settle_asset === 'ZKLTC_LITVM' ? 'selected' : ''}>${lang === 'zh' ? 'zkLTC (LitVM 二层)' : 'zkLTC (LitVM L2)'}</option>
+          </select></div>
+          <div class="field-box"><label>${esc(t.lblPayAmt)}</label><input id="payfiAmtInput" type="text" value="${esc(qt.input.amount_ltc)}"></div>
+        </div>
+        <button class="amber-btn" data-action="run-payfi-quote" type="button">${esc(t.quoteBtn)}</button>
+        <div class="highlight-banner" style="margin-top:12px;font-size:12px;">${stepsHtml}</div>
+        <div class="table-wrap"><table><thead><tr><th>Solver</th><th>Net Receive</th><th>ETA</th><th>Mechanism</th></tr></thead><tbody>${routeRows}</tbody></table></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPerps() {
+  if (!state.perpMarkets || !state.perpSim) return;
+  const t = I18N[lang];
+  const mkts = state.perpMarkets.markets;
+  const sim = state.perpSim;
+
+  const mktCards = mkts.map(m => `
+    <div class="archive-card" style="border-color:${sim.market.symbol === m.symbol ? '#fbbf24' : 'var(--border)'};">
+      <h4><span>${esc(m.symbol)}</span><span class="badge b-ok">${esc(m.change_24h_pct)}</span></h4>
+      <div style="font-size:20px;font-weight:800;margin:4px 0;">$${esc(m.mark_price_usd)}</div>
+      <div class="muted" style="font-size:12px;">${esc(lang === 'zh' ? m.name_zh : m.name_en)}</div>
+      <div class="kv-row" style="margin-top:6px;"><span class="muted">Max Lev</span><span>${esc(m.max_leverage)}x · OI $${esc(m.open_interest_usd)}</span></div>
+    </div>
+  `).join('');
+
+  const mktOpts = mkts.map(m =>
+    `<option value="${esc(m.symbol)}" ${sim.market.symbol === m.symbol ? 'selected' : ''}>${esc(m.symbol)} · ${esc(lang === 'zh' ? m.name_zh : m.name_en)} ($${esc(m.mark_price_usd)})</option>`
+  ).join('');
+
+  document.getElementById('panel-perps').innerHTML = `
+    <div class="card">
+      <h3>
+        <span>${esc(t.perpsTitle)}</span>
+        <button class="ghost-btn" data-action="view-contract" data-contract="SilverCopperPerpEngine.sol" type="button">${esc(t.viewSolBtn)}</button>
+      </h3>
+      <div class="section-note">${esc(t.perpsDesc)}</div>
+      <div class="four-col">${mktCards}</div>
+    </div>
+    <div class="card">
+      <h3><span>${esc(t.perpSimTitle)}</span></h3>
+      <div class="form-grid">
+        <div class="field-box"><label>${esc(t.lblMarket)}</label><select id="perpSymSelect">${mktOpts}</select></div>
+        <div class="field-box"><label>${esc(t.lblSide)}</label><select id="perpSideSelect">
+          <option value="LONG" ${sim.order.side === 'LONG' ? 'selected' : ''}>${esc(t.sideLong)}</option>
+          <option value="SHORT" ${sim.order.side === 'SHORT' ? 'selected' : ''}>${esc(t.sideShort)}</option>
+        </select></div>
+        <div class="field-box"><label>${esc(t.lblMargin)}</label><input id="perpColInput" type="text" value="${esc(sim.order.collateral_zkltc)}"></div>
+        <div class="field-box"><label>${esc(t.lblLev)}</label><select id="perpLevSelect">
+          <option value="2" ${sim.order.leverage_x === 2 ? 'selected' : ''}>2x</option>
+          <option value="5" ${sim.order.leverage_x === 5 ? 'selected' : ''}>5x</option>
+          <option value="10" ${sim.order.leverage_x === 10 ? 'selected' : ''}>10x</option>
+          <option value="15" ${sim.order.leverage_x === 15 ? 'selected' : ''}>15x</option>
+        </select></div>
+      </div>
+      <button class="amber-btn" data-action="run-perp-sim" type="button">${esc(t.calcPerpBtn)}</button>
+      <div class="three-col" style="margin-top:14px;">
+        <div class="archive-card"><div class="muted" style="font-size:12px;">Position Size</div><div style="font-size:18px;font-weight:800;">$${esc(sim.order.notional_usd)} (${esc(sim.order.notional_zkltc)} zkLTC)</div></div>
+        <div class="archive-card"><div class="muted" style="font-size:12px;">Entry → Liquidation Price</div><div style="font-size:18px;font-weight:800;color:#fbbf24;">$${esc(sim.order.entry_price_usd)} → $${esc(sim.order.liquidation_price_usd)}</div></div>
+        <div class="archive-card"><div class="muted" style="font-size:12px;">±10% Move PnL</div><div style="font-size:15px;font-weight:700;color:#34d399;">+10%: ${esc(sim.scenarios.price_up_10pct_pnl_zkltc)} zkLTC ($${esc(sim.scenarios.price_up_10pct_pnl_usd)})<br>-10%: ${esc(sim.scenarios.price_down_10pct_pnl_zkltc)} zkLTC</div></div>
+      </div>
+      <div class="mono muted" style="margin:10px 0 5px;">SilverCopperPerpEngine.sol · openPosition Calldata (value: ${esc(sim.evm_tx_preview.value_wei_hex)} wei):</div>
+      <div class="code-box">${esc(sim.evm_tx_preview.calldata)}</div>
+    </div>
+  `;
+}
+
+function renderDevelopers() {
+  const t = I18N[lang];
+  const presets = [
+    '/v1/overview',
+    '/v1/bundle?q=888.ltc,whale.ltc,halving.lite',
+    '/v1/shield/audit',
+    '/v1/payfi/quote?merchant=888.ltc&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE',
+    '/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=36.75&days=180',
+    '/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5',
+    '/v1/psbt/reclaim?address=888.ltc&feerate=2',
+    '/v1/contracts'
+  ];
+  const chips = presets.map(p =>
+    `<button class="chip mono" data-action="api-preset" data-endpoint="${esc(p)}" type="button">GET ${esc(p.split('?')[0])}</button>`
+  ).join('');
+
+  const tierCards = t.tiers.map(([name, tag, desc]) => `
+    <div class="archive-card">
+      <h4><span>${esc(name)}</span><span class="badge b-info">${esc(tag)}</span></h4>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(desc)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('panel-developers').innerHTML = `
+    <div class="card">
+      <h3><span>${esc(t.devTitle)}</span>${state.apiMs ? `<span class="badge b-ok">HTTP 200 · ${esc(state.apiMs)} ms</span>` : ''}</h3>
+      <div class="section-note">${esc(t.devDesc)}</div>
+      <div class="search-bar">
+        <input id="apiPathInput" class="inline-input mono" type="text" value="${esc(state.apiPath)}">
+        <button class="primary-btn" data-action="run-api" type="button">${esc(t.runApiBtn)}</button>
+      </div>
+      <div class="quick-samples" style="margin-bottom:12px;">${chips}</div>
+      <pre class="code-box">${esc(state.apiOutput)}</pre>
+    </div>
+    <div class="card">
+      <h3><span>${esc(t.tiersTitle)}</span></h3>
+      <div class="two-col">${tierCards}</div>
+    </div>
+  `;
+}
+
 function renderAll() {
   renderKPIs();
+  renderBundleDrawer();
+  renderAddressDrawer();
   renderOverview();
   renderMweb();
   renderHalving();
-  renderL2();
   renderArtifacts();
+  renderEarn();
+  renderPayfi();
+  renderPerps();
   renderDevelopers();
-  renderAddressDrawer();
 }
 
 function openModal(title, html) {
@@ -1131,105 +1210,98 @@ function closeModal() {
   document.getElementById('inspectorModal').classList.add('hidden');
 }
 
+async function openContractModal(name) {
+  if (!state.contracts) {
+    state.contracts = await fetch('/v1/contracts').then(r => r.json());
+  }
+  const c = state.contracts.contracts.find(x => x.name === name);
+  if (!c) return;
+  openModal(`${c.name} · ${c.standard} (${c.lines} lines)`, `<pre class="code-box" style="max-height:62vh;">${esc(c.source)}</pre>`);
+}
+
 async function openBlockModal(heightOrHash) {
-  const t = I18N[lang];
   const res = await fetch('/v1/block?q=' + encodeURIComponent(heightOrHash));
   const b = await res.json();
   if (!res.ok) return;
-
-  const txRows = b.transactions.map(tx => {
-    const role = tx.is_coinbase ? '<span class="badge b-ok">Coinbase</span>'
-      : (tx.is_hogex ? '<span class="badge b-purple">MWEB HogEx</span>' : '<span class="badge b-info">Standard</span>');
-    return `<tr>
-      <td>#${esc(tx.tx_index)}</td>
-      <td>${role}</td>
-      <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(tx.txid)}" type="button">${esc(shortHash(tx.txid, 14))}</button></td>
-      <td>${esc(tx.vin_count)} / ${esc(tx.vout_count)}</td>
-      <td><strong>${esc(tx.out_ltc)} LTC</strong></td>
-      <td>${esc(tx.fee_ltc)} LTC</td>
-    </tr>`;
-  }).join('');
-
-  const insRows = b.inscriptions.length ? b.inscriptions.map(i => `<tr>
-    <td>#${esc(i.serial)}</td>
-    <td><span class="badge b-purple">${esc(i.kind)}</span></td>
-    <td><strong>${esc(i.label || '-')}</strong></td>
-    <td><span class="badge ${i.status === 'accepted' ? 'b-ok' : 'b-warn'}">${esc(i.status)}</span></td>
-    <td class="mono">${esc(shortHash(i.owner || '-', 12))}</td>
-  </tr>`).join('') : '';
-
-  const html = `
-    <div class="two-col" style="margin-bottom:14px;">
-      <div class="archive-card">
-        <div class="kv-row"><span class="muted">${esc(t.thHash)}</span><span class="mono">${esc(shortHash(b.hash, 13))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.lblParent)}</span><span class="mono">${esc(shortHash(b.parent, 13))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.lblTime)}</span><span>${esc(fmtTime(b.time))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.lblSize)}</span><span>${esc(b.raw_bytes.toLocaleString())} bytes (${esc(b.tx_count)} txs)</span></div>
-      </div>
-      <div class="archive-card">
-        <div class="kv-row"><span class="muted">${esc(t.thMwebLocked)}</span><span class="badge b-info">${esc(Number(b.mweb_supply_ltc).toLocaleString())} LTC (${esc(b.mweb_status)})</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.thPegInOut)}</span><span>+${esc(b.mweb_peg_in_ltc)} / -${esc(b.mweb_peg_out_ltc)} LTC</span></div>
-        <div class="kv-row"><span class="muted">MWEB BLAKE3</span><span class="mono">${esc(shortHash(b.mweb_header_hash || '-', 12))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t.lblStateDigest)}</span><span class="mono">${esc(shortHash(b.block_digest, 12))}</span></div>
-      </div>
+  const txRows = b.transactions.map(tx => `<tr>
+    <td>#${esc(tx.tx_index)}</td>
+    <td>${tx.is_coinbase ? '<span class="badge b-ok">Coinbase</span>' : (tx.is_hogex ? '<span class="badge b-purple">MWEB HogEx</span>' : '<span class="badge b-info">Standard</span>')}</td>
+    <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(tx.txid)}" type="button">${esc(shortHash(tx.txid, 14))}</button></td>
+    <td><strong>${esc(tx.out_ltc)} LTC</strong></td>
+    <td>${esc(tx.fee_ltc)} LTC</td>
+  </tr>`).join('');
+  openModal(`Block #${b.height} (${b.tx_count} txs · MWEB ${Number(b.mweb_supply_ltc).toLocaleString()} LTC)`, `
+    <div class="archive-card" style="margin-bottom:12px;">
+      <div class="kv-row"><span class="muted">Block Hash</span><span class="mono">${esc(b.hash)}</span></div>
+      <div class="kv-row"><span class="muted">Time</span><span>${esc(fmtTime(b.time))}</span></div>
+      <div class="kv-row"><span class="muted">MWEB BLAKE3</span><span class="mono">${esc(b.mweb_header_hash || '-')}</span></div>
     </div>
-    <h4 style="margin:10px 0 8px;">${esc(t.lblBlockTxs)} (${esc(b.transactions.length)})</h4>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>${esc(t.thIndex)}</th><th>${esc(t.thRole)}</th><th>${esc(t.thTxid)}</th><th>${esc(t.thInOut)}</th><th>${esc(t.thOutLtc)}</th><th>${esc(t.thFee)}</th></tr></thead>
-        <tbody>${txRows}</tbody>
-      </table>
-    </div>
-    ${insRows ? `<h4 style="margin:16px 0 8px;">${esc(t.lblBlockIns)} (${esc(b.inscriptions.length)})</h4>
-      <div class="table-wrap"><table><thead><tr><th>Serial</th><th>Kind</th><th>Label</th><th>Status</th><th>Owner</th></tr></thead><tbody>${insRows}</tbody></table></div>` : ''}
-  `;
-  openModal(t.modalBlockTitle(b.height), html);
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Role</th><th>TXID</th><th>Output</th><th>Fee</th></tr></thead><tbody>${txRows}</tbody></table></div>
+  `);
 }
 
 async function openTxModal(txid) {
-  const t = I18N[lang];
   const res = await fetch('/v1/tx?txid=' + encodeURIComponent(txid));
   const tx = await res.json();
   if (!res.ok) return;
-
-  const outRows = tx.outputs.map(o => {
-    const addrBtn = o.address && !o.address.startsWith('OP_') && !o.address.startsWith('mweb_')
-      ? `<button class="link-btn mono" data-action="inspect-from-modal" data-query="${esc(o.address)}" type="button">${esc(o.address)}</button>`
-      : `<span class="mono">${esc(o.address)}</span>`;
-    return `<tr>
-      <td>#${esc(o.vout)}</td>
-      <td><strong>${esc(o.value_ltc)} LTC</strong></td>
-      <td>${addrBtn}</td>
-      <td class="mono">${esc(o.script_kind)}</td>
-      <td>${o.spent_height == null ? `<span class="badge b-ok">${esc(t.stLive)}</span>` : `<span class="badge b-warn">${esc(t.stSpent(o.spent_height))}</span>`}</td>
-    </tr>`;
-  }).join('');
-
-  const html = `
-    <div class="archive-card" style="margin-bottom:14px;">
+  const outRows = tx.outputs.map(o => `<tr>
+    <td>#${esc(o.vout)}</td>
+    <td><strong>${esc(o.value_ltc)} LTC</strong></td>
+    <td class="mono">${esc(o.address)}</td>
+    <td>${o.spent_height == null ? '<span class="badge b-ok">LIVE</span>' : `<span class="badge b-warn">SPENT @ #${esc(o.spent_height)}</span>`}</td>
+  </tr>`).join('');
+  openModal(`Transaction · Block #${tx.height}`, `
+    <div class="archive-card" style="margin-bottom:12px;">
       <div class="kv-row"><span class="muted">TXID</span><span class="mono">${esc(tx.txid)}</span></div>
-      <div class="kv-row"><span class="muted">${esc(t.thHeight)}</span><button class="link-btn" data-action="open-block" data-block="${esc(tx.height)}" type="button">#${esc(tx.height)} (tx #${esc(tx.tx_index)})</button></div>
-      <div class="kv-row"><span class="muted">${esc(t.thOutLtc)} / ${esc(t.thFee)}</span><span><strong>${esc(tx.out_ltc)} LTC</strong> · Fee: ${esc(tx.fee_ltc)} LTC (${esc(tx.size_bytes)} bytes)</span></div>
+      <div class="kv-row"><span class="muted">Output / Fee</span><span><strong>${esc(tx.out_ltc)} LTC</strong> · Fee ${esc(tx.fee_ltc)} LTC</span></div>
     </div>
-    <h4 style="margin:10px 0 8px;">${esc(t.lblOutputs)} (${esc(tx.outputs.length)})</h4>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Vout</th><th>${esc(t.thValue)}</th><th>${esc(t.thAddress)}</th><th>${esc(t.thScript)}</th><th>${esc(t.thSpendState)}</th></tr></thead>
-        <tbody>${outRows}</tbody>
-      </table>
-    </div>
-  `;
-  openModal(t.modalTxTitle, html);
+    <div class="table-wrap"><table><thead><tr><th>Vout</th><th>Value</th><th>Address</th><th>State</th></tr></thead><tbody>${outRows}</tbody></table></div>
+  `);
+}
+
+async function inspectBundle(raw) {
+  const errEl = document.getElementById('searchError');
+  errEl.classList.add('hidden');
+  document.getElementById('searchInput').value = raw;
+  const res = await fetch('/v1/bundle?q=' + encodeURIComponent(raw));
+  const data = await res.json();
+  if (!res.ok) {
+    errEl.textContent = data.error || 'Bundle scan error';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  state.bundle = data;
+  state.walletConnectedCount = data.address_count;
+  document.getElementById('walletBtn').textContent = I18N[lang].walletConnected(data.address_count);
+  renderBundleDrawer();
+}
+
+async function connectBrowserOrDemoWallet() {
+  const provider = window.litescribe || (window.okxwallet && window.okxwallet.litecoin) || null;
+  if (provider && typeof provider.requestAccounts === 'function') {
+    try {
+      const accounts = await provider.requestAccounts();
+      if (accounts && accounts.length) {
+        await inspectBundle(accounts.join(', '));
+        return;
+      }
+    } catch (_) {
+      // Fallback to multi-path showcase bundle if user cancels extension popup
+    }
+  }
+  await inspectBundle('888.ltc, whale.ltc, halving.lite');
 }
 
 async function inspectQuery(q) {
   const errEl = document.getElementById('searchError');
   errEl.classList.add('hidden');
-  errEl.textContent = '';
   const clean = (q || '').trim();
   if (!clean) return;
+  if (clean.includes(',') || clean.includes(';')) {
+    await inspectBundle(clean);
+    return;
+  }
   document.getElementById('searchInput').value = clean;
-
   const res = await fetch('/v1/address?q=' + encodeURIComponent(clean));
   const data = await res.json();
   if (!res.ok) {
@@ -1249,21 +1321,18 @@ async function inspectQuery(q) {
   state.psbtMode = data.native_ltc.reclaimable_utxo_count > 0 ? 'reclaim' : null;
   state.psbtResult = null;
   state.psbtError = '';
+  state.walletSignMsg = '';
   renderAddressDrawer();
 }
 
 async function runReclaimPsbt(address) {
-  const feeEl = document.getElementById('psbtFeeSelect');
-  const rate = feeEl ? feeEl.value : '2';
+  const rate = document.getElementById('psbtFeeSelect')?.value || '2';
   state.psbtError = '';
+  state.walletSignMsg = '';
   const res = await fetch(`/v1/psbt/reclaim?address=${encodeURIComponent(address)}&feerate=${encodeURIComponent(rate)}`);
   const data = await res.json();
-  if (!res.ok) {
-    state.psbtResult = null;
-    state.psbtError = data.error || 'PSBT build error';
-  } else {
-    state.psbtResult = data;
-  }
+  if (!res.ok) state.psbtError = data.error || 'PSBT error';
+  else state.psbtResult = data;
   renderAddressDrawer();
 }
 
@@ -1272,76 +1341,62 @@ async function runSafeSendPsbt(sender) {
   const amt = (document.getElementById('psbtAmtInput')?.value || '').trim();
   const rate = document.getElementById('psbtSendFeeSelect')?.value || '2';
   state.psbtError = '';
-  const url = `/v1/psbt/safe-send?from=${encodeURIComponent(sender)}&to=${encodeURIComponent(to)}&amount_ltc=${encodeURIComponent(amt)}&feerate=${encodeURIComponent(rate)}`;
-  const res = await fetch(url);
+  state.walletSignMsg = '';
+  const res = await fetch(`/v1/psbt/safe-send?from=${encodeURIComponent(sender)}&to=${encodeURIComponent(to)}&amount_ltc=${encodeURIComponent(amt)}&feerate=${encodeURIComponent(rate)}`);
   const data = await res.json();
-  if (!res.ok) {
-    state.psbtResult = null;
-    state.psbtError = data.error || 'PSBT build error';
-  } else {
-    state.psbtResult = data;
-  }
+  if (!res.ok) state.psbtError = data.error || 'PSBT error';
+  else state.psbtResult = data;
   renderAddressDrawer();
 }
 
-async function runArtifactChecker(q) {
-  const clean = (q || '').trim();
-  if (!clean) return;
-  state.checkerError = '';
-  const res = await fetch('/v1/check-artifact?q=' + encodeURIComponent(clean));
-  const data = await res.json();
-  if (!res.ok) {
-    state.checkerResult = null;
-    state.checkerError = data.error || 'Invalid query';
-  } else {
-    state.checkerResult = data;
-  }
-  renderArtifacts();
-}
-
-async function runApiPlayground(path) {
-  const clean = (path || '').trim();
-  if (!clean.startsWith('/v1/')) return;
-  state.apiPath = clean;
-  const t0 = performance.now();
-  const res = await fetch(clean);
-  const data = await res.json();
-  state.apiMs = Math.max(1, Math.round(performance.now() - t0));
-  state.apiOutput = JSON.stringify(data, null, 2);
-  renderDevelopers();
-}
-
 async function init() {
-  const [ov, mw, hv, ec, ar, arch] = await Promise.all([
+  const [ov, mw, sh, hv, ec, ar, arch, ev, es, pf, pq, pm, ps] = await Promise.all([
     fetch('/v1/overview').then(r => r.json()),
     fetch('/v1/mweb').then(r => r.json()),
+    fetch('/v1/shield/audit').then(r => r.json()),
     fetch('/v1/halving').then(r => r.json()),
     fetch('/v1/ecosystem').then(r => r.json()),
     fetch('/v1/artifacts').then(r => r.json()),
-    fetch('/v1/mainnet-archive').then(r => r.json())
+    fetch('/v1/mainnet-archive').then(r => r.json()),
+    fetch('/v1/earn/vaults').then(r => r.json()),
+    fetch('/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=36.75&days=180').then(r => r.json()),
+    fetch('/v1/payfi/profile?handle=888.ltc').then(r => r.json()),
+    fetch('/v1/payfi/quote?merchant=888.ltc&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE').then(r => r.json()),
+    fetch('/v1/perps/markets').then(r => r.json()),
+    fetch('/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5').then(r => r.json())
   ]);
   state.overview = ov;
   state.mweb = mw;
+  state.shieldAudit = sh;
   state.halving = hv;
   state.eco = ec;
   state.artifacts = ar;
   state.archive = arch;
+  state.earnVaults = ev;
+  state.earnSim = es;
+  state.payfiProfile = pf;
+  state.payfiQuote = pq;
+  state.perpMarkets = pm;
+  state.perpSim = ps;
   state.apiOutput = JSON.stringify(ov, null, 2);
   state.apiMs = 2;
   applyStaticLabels();
 }
 
-// Unified CSP-Safe Event Delegation
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const act = btn.dataset.action;
 
-  if (act === 'inspect') {
+  if (act === 'connect-wallet') {
+    await connectBrowserOrDemoWallet();
+  } else if (act === 'inspect') {
     await inspectQuery(btn.dataset.query);
-  } else if (act === 'inspect-from-modal') {
-    closeModal();
-    await inspectQuery(btn.dataset.query);
+  } else if (act === 'inspect-bundle') {
+    await inspectBundle(btn.dataset.query);
+  } else if (act === 'close-bundle') {
+    state.bundle = null;
+    renderBundleDrawer();
   } else if (act === 'close-drawer') {
     state.address = null;
     renderAddressDrawer();
@@ -1349,33 +1404,113 @@ document.addEventListener('click', async e => {
     await openBlockModal(btn.dataset.block);
   } else if (act === 'open-tx') {
     await openTxModal(btn.dataset.txid);
+  } else if (act === 'view-contract') {
+    await openContractModal(btn.dataset.contract);
   } else if (act === 'open-psbt-reclaim') {
     state.psbtMode = 'reclaim';
-    state.psbtResult = null;
-    state.psbtError = '';
     await runReclaimPsbt(state.address.address);
   } else if (act === 'open-psbt-send') {
     state.psbtMode = 'send';
     state.psbtResult = null;
-    state.psbtError = '';
     renderAddressDrawer();
   } else if (act === 'exec-reclaim-psbt') {
     await runReclaimPsbt(btn.dataset.address);
   } else if (act === 'exec-send-psbt') {
     await runSafeSendPsbt(btn.dataset.address);
+  } else if (act === 'wallet-sign-psbt') {
+    const provider = window.litescribe || (window.okxwallet && window.okxwallet.litecoin) || null;
+    if (provider && typeof provider.signPsbt === 'function') {
+      try {
+        const signed = await provider.signPsbt(btn.dataset.psbthex, { autoFinalized: false });
+        state.walletSignMsg = `Signed PSBT locally (${signed.slice(0, 24)}...) — Ready for offline review (Not broadcast).`;
+      } catch (err) {
+        state.walletSignMsg = String(err.message || err);
+      }
+    } else {
+      state.walletSignMsg = I18N[lang].walletSignTip;
+    }
+    renderAddressDrawer();
+  } else if (act === 'jump-earn') {
+    switchTab('earn');
+    const amt = btn.dataset.amount || '36.75';
+    state.earnSim = await fetch(`/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=${encodeURIComponent(amt)}&days=180`).then(r => r.json());
+    renderEarn();
+  } else if (act === 'jump-payfi') {
+    switchTab('payfi');
+    const h = btn.dataset.handle || '888.ltc';
+    const [pf, pq] = await Promise.all([
+      fetch('/v1/payfi/profile?handle=' + encodeURIComponent(h)).then(r => r.json()),
+      fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE`).then(r => r.json())
+    ]);
+    if (!pf.error) state.payfiProfile = pf;
+    if (!pq.error) state.payfiQuote = pq;
+    renderPayfi();
+  } else if (act === 'run-earn-sim') {
+    const vid = document.getElementById('earnVaultSelect')?.value || 'yltc-halving-alpha';
+    const amt = document.getElementById('earnAmtInput')?.value || '36.75';
+    const days = document.getElementById('earnDaysSelect')?.value || '180';
+    const res = await fetch(`/v1/earn/simulate?vault_id=${encodeURIComponent(vid)}&amount_ltc=${encodeURIComponent(amt)}&days=${encodeURIComponent(days)}`);
+    const data = await res.json();
+    if (res.ok) { state.earnSim = data; renderEarn(); }
+  } else if (act === 'run-payfi-profile') {
+    const h = document.getElementById('payfiHandleInput')?.value || '888.ltc';
+    const [pf, pq] = await Promise.all([
+      fetch('/v1/payfi/profile?handle=' + encodeURIComponent(h)).then(r => r.json()),
+      fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE`).then(r => r.json())
+    ]);
+    if (!pf.error) state.payfiProfile = pf;
+    if (!pq.error) state.payfiQuote = pq;
+    renderPayfi();
+  } else if (act === 'run-payfi-quote') {
+    const h = state.payfiProfile?.handle || '888.ltc';
+    const src = document.getElementById('payfiSrcSelect')?.value || 'LTC_MWEB';
+    const dst = document.getElementById('payfiDstSelect')?.value || 'USDC_BASE';
+    const amt = document.getElementById('payfiAmtInput')?.value || '20';
+    const res = await fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=${encodeURIComponent(amt)}&source_mode=${encodeURIComponent(src)}&settle_asset=${encodeURIComponent(dst)}`);
+    const data = await res.json();
+    if (res.ok) { state.payfiQuote = data; renderPayfi(); }
+  } else if (act === 'run-perp-sim') {
+    const sym = document.getElementById('perpSymSelect')?.value || 'CUTT-USD';
+    const side = document.getElementById('perpSideSelect')?.value || 'LONG';
+    const col = document.getElementById('perpColInput')?.value || '10';
+    const lev = document.getElementById('perpLevSelect')?.value || '5';
+    const res = await fetch(`/v1/perps/simulate?symbol=${encodeURIComponent(sym)}&side=${encodeURIComponent(side)}&collateral_ltc=${encodeURIComponent(col)}&leverage=${encodeURIComponent(lev)}`);
+    const data = await res.json();
+    if (res.ok) { state.perpSim = data; renderPerps(); }
   } else if (act === 'copy-text') {
     if (navigator.clipboard && btn.dataset.copy) {
       await navigator.clipboard.writeText(btn.dataset.copy);
       btn.textContent = I18N[lang].copiedBtn;
     }
   } else if (act === 'run-checker') {
-    await runArtifactChecker(document.getElementById('checkerInput')?.value);
+    const q = document.getElementById('checkerInput')?.value || '';
+    const res = await fetch('/v1/check-artifact?q=' + encodeURIComponent(q));
+    const data = await res.json();
+    if (res.ok) { state.checkerResult = data; state.checkerError = ''; }
+    else { state.checkerResult = null; state.checkerError = data.error; }
+    renderArtifacts();
   } else if (act === 'quick-check') {
-    await runArtifactChecker(btn.dataset.check);
+    const res = await fetch('/v1/check-artifact?q=' + encodeURIComponent(btn.dataset.check));
+    state.checkerResult = await res.json();
+    state.checkerError = '';
+    renderArtifacts();
   } else if (act === 'api-preset') {
-    await runApiPlayground(btn.dataset.endpoint);
+    state.apiPath = btn.dataset.endpoint;
+    const t0 = performance.now();
+    const data = await fetch(state.apiPath).then(r => r.json());
+    state.apiMs = Math.max(1, Math.round(performance.now() - t0));
+    state.apiOutput = JSON.stringify(data, null, 2);
+    renderDevelopers();
   } else if (act === 'run-api') {
-    await runApiPlayground(document.getElementById('apiPathInput')?.value);
+    const p = (document.getElementById('apiPathInput')?.value || '').trim();
+    if (p.startsWith('/v1/')) {
+      state.apiPath = p;
+      const t0 = performance.now();
+      const data = await fetch(p).then(r => r.json());
+      state.apiMs = Math.max(1, Math.round(performance.now() - t0));
+      state.apiOutput = JSON.stringify(data, null, 2);
+      renderDevelopers();
+    }
   } else if (act === 'sim-halving') {
     const val = document.getElementById('simHeightInput')?.value || '';
     if (val) {
@@ -1402,14 +1537,6 @@ document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
 document.getElementById('inspectorModal').addEventListener('click', e => {
   if (e.target.id === 'inspectorModal') closeModal();
 });
-
-document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  tab.classList.add('active');
-  const target = tab.dataset.tab;
-  document.querySelectorAll('.tab-panel').forEach(p => {
-    p.classList.toggle('hidden', p.id !== 'panel-' + target);
-  });
-}));
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
 
 init();

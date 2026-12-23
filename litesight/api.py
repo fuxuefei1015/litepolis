@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, macro, psbt, wire
+from . import BRAND_NAME, __version__, artifacts, earn, macro, payfi, perps, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -198,6 +198,70 @@ def route_api(index, path, query):
             return 200, psbt.build_safe_send_psbt(index, sender, recip, amt, feerate_lit_vb=int(rate))
         except (ValueError, ConsensusError) as err:
             return 400, {'error': str(err)}
+
+    if path == '/v1/bundle':
+        q = query.get('q', '').strip()
+        if not q:
+            return 400, {'error': 'comma or space separated addresses/domains required (?q=888.ltc,whale.ltc)'}
+        try:
+            return 200, shield.scan_wallet_bundle(index, q)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/shield/audit':
+        warn_s = query.get('warn_ltc', '2000').strip()
+        crit_s = query.get('crit_ltc', '10000').strip()
+        if not warn_s.isdigit() or not crit_s.isdigit():
+            return 400, {'error': 'warn_ltc and crit_ltc must be integers'}
+        return 200, shield.audit_mweb_risk(index, spike_warn_ltc=int(warn_s), spike_crit_ltc=int(crit_s))
+
+    if path == '/v1/payfi/profile':
+        h = query.get('handle', query.get('q', '888.ltc')).strip()
+        try:
+            return 200, payfi.build_domain_checkout_profile(index, h)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/payfi/quote':
+        merchant = query.get('merchant', '888.ltc').strip()
+        amt = query.get('amount_ltc', '10').strip()
+        src = query.get('source_mode', 'LTC_MWEB').strip()
+        dst = query.get('settle_asset', 'USDC_BASE').strip()
+        try:
+            return 200, payfi.quote_payfi_settlement(
+                index, merchant=merchant, amount_ltc_str=amt, source_mode=src, settle_asset=dst,
+            )
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/earn/vaults':
+        return 200, earn.list_vaults()
+
+    if path == '/v1/earn/simulate':
+        vid = query.get('vault_id', 'yltc-halving-alpha').strip()
+        amt = query.get('amount_ltc', '36.75').strip()
+        days_s = query.get('days', '180').strip()
+        recv = query.get('receiver', '0x1111111111111111111111111111111111111111').strip()
+        try:
+            return 200, earn.simulate_yield(vault_id=vid, amount_ltc_str=amt, days=int(days_s), receiver_evm=recv)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/perps/markets':
+        return 200, perps.list_markets()
+
+    if path == '/v1/perps/simulate':
+        sym = query.get('symbol', 'XAG-USD').strip()
+        side = query.get('side', 'LONG').strip()
+        col = query.get('collateral_ltc', '10').strip()
+        lev = query.get('leverage', '5').strip()
+        try:
+            return 200, perps.simulate_position(symbol=sym, side=side, collateral_ltc_str=col, leverage_x=int(lev))
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/contracts':
+        return 200, earn.read_contracts_bundle()
 
     return 404, {'error': 'API endpoint not found'}
 

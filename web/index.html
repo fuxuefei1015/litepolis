@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Litesight V1.0 · 新一代莱特币全景数据门户与非托管基础设施</title>
+  <title>Litesight V2.0 · 莱特币全生态门户 · 隐私风控 · 域名收银台 · 生息金库与白银铜合约</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -14,71 +14,76 @@
         <div>
           <div class="brand-name">
             LITESIGHT
-            <span class="ver-pill">V1.0 FLAGSHIP</span>
-            <span class="net-pill" id="t-netpill">Litecoin Mainnet Architecture</span>
+            <span class="ver-pill">V2.0 全生态旗舰版</span>
+            <span class="net-pill" id="t-netpill">前店流量底座 + 后厂变现闭环</span>
           </div>
-          <div class="brand-sub" id="t-tagline">新一代莱特币全景数据门户 · MWEB 隐私池透视 · 2027 减半与华尔街机构 · LitVM 二层与安全 UTXO</div>
+          <div class="brand-sub" id="t-tagline">莱特币全景账本 · 隐私池风控报警 · 域名收银台与换稳定币 · yLTC 存币生息 · 白银与实物铜合约</div>
         </div>
       </div>
       <div class="top-actions">
-        <span class="readonly-pill" id="t-readonly">● 纯只读非托管终端 · 零私钥接触</span>
+        <span class="readonly-pill" id="t-readonly">● 零私钥接触 · 资金不托管</span>
+        <button id="walletBtn" class="emerald-btn" data-action="connect-wallet" type="button">🔗 连接钱包 / 多地址盘点</button>
         <button id="langBtn" class="ghost-btn" type="button">English</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Universal Search & Portfolio / PSBT Studio Hero -->
+    <!-- Universal Search & Multi-Address Wallet Bundle Hero -->
     <section class="hero-card">
       <div class="hero-head">
         <div>
-          <h1 class="hero-title" id="t-herotitle">莱特币全栈链上透视与安全资产引擎</h1>
-          <p class="hero-desc" id="t-herodesc">一键穿透 L1 账本、MWEB 隐私锁仓、链上首发域名 (.ltc / .lite / .lits)、纯数字俱乐部与 UTXO 防误烧体检</p>
+          <h1 class="hero-title" id="t-herotitle">莱特币全能查账、老铭文提真币与多地址一键盘点</h1>
+          <p class="hero-desc" id="t-herodesc">输入单个地址、多个地址（用逗号隔开一键合算全家底）、链上域名 (888.ltc)、纯数字 (12345) 或 #区块高度</p>
         </div>
       </div>
 
       <div class="search-bar">
         <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
-               placeholder="输入莱特币地址 (ltc1 / L / M / 旧 3)、域名 (888.ltc)、纯数字 (12345)、#区块高度 或交易哈希...">
-        <button id="searchBtn" class="primary-btn" type="button">全景透视</button>
+               placeholder="输入单个或多个地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...">
+        <button id="searchBtn" class="primary-btn" type="button">立即查账</button>
       </div>
 
       <div class="quick-samples">
-        <span class="muted" id="t-try">一键实测样本：</span>
-        <button class="chip" data-action="inspect" data-query="888.ltc" type="button" id="chip-og">888.ltc · OG 铭文大户体检</button>
-        <button class="chip" data-action="inspect" data-query="whale.ltc" type="button" id="chip-whale">whale.ltc · MWEB 巨鲸</button>
-        <button class="chip" data-action="inspect" data-query="12345" type="button" id="chip-num">12345 · 纯数字俱乐部反查</button>
-        <button class="chip" data-action="inspect" data-query="#28" type="button" id="chip-b28">#28 · 最新区块透视</button>
-        <button class="chip" data-action="inspect" data-query="#21" type="button" id="chip-b21">#21 · MWEB 隐私转入块</button>
+        <span class="muted" id="t-try">点一下直接体验：</span>
+        <button class="chip" data-action="inspect" data-query="888.ltc" type="button" id="chip-og">888.ltc · 老玩家资产体检+提真币</button>
+        <button class="chip" data-action="inspect-bundle" data-query="888.ltc, whale.ltc, halving.lite" type="button" id="chip-bundle">📂 同钱包 3 个地址一键合并盘点</button>
+        <button class="chip" data-action="inspect" data-query="12345" type="button" id="chip-num">12345 · 纯数字靓号反查</button>
+        <button class="chip" data-action="inspect" data-query="#28" type="button" id="chip-b28">#28 · 最新区块明细</button>
       </div>
 
       <div id="searchError" class="error-msg hidden"></div>
+      <div id="bundleDrawer" class="address-drawer hidden"></div>
       <div id="addressDrawer" class="address-drawer hidden"></div>
     </section>
 
     <!-- 5-Card Macro KPI Strip -->
     <section class="kpi-grid" id="kpiStrip"></section>
 
-    <!-- 6-Channel Flagship Navigation Tabs -->
+    <!-- 8-Channel Full-Suite Navigation Tabs -->
     <nav class="tabs" id="mainTabs" role="tablist">
-      <button class="tab active" data-tab="overview" type="button" id="tab-overview">① 主网全景与巨鲸雷达</button>
-      <button class="tab" data-tab="mweb" type="button" id="tab-mweb">② MWEB 隐私池透视</button>
-      <button class="tab" data-tab="halving" type="button" id="tab-halving">③ 2027 减半与华尔街机构</button>
-      <button class="tab" data-tab="l2" type="button" id="tab-l2">④ LitVM 二层与跨链中枢</button>
-      <button class="tab" data-tab="artifacts" type="button" id="tab-artifacts">⑤ 链上原生资产与防误烧</button>
-      <button class="tab" data-tab="developers" type="button" id="tab-developers">⑥ 开发者云与开放 API</button>
+      <button class="tab active" data-tab="overview" type="button" id="tab-overview">① 主网账本与巨鲸</button>
+      <button class="tab" data-tab="mweb" type="button" id="tab-mweb">② 隐私池与风控报警</button>
+      <button class="tab" data-tab="halving" type="button" id="tab-halving">③ 2027 减半与大机构</button>
+      <button class="tab" data-tab="artifacts" type="button" id="tab-artifacts">④ 二层与域名靓号查重</button>
+      <button class="tab tab-hot" data-tab="earn" type="button" id="tab-earn">⑤ 存币生息金库 (yLTC)</button>
+      <button class="tab tab-hot" data-tab="payfi" type="button" id="tab-payfi">⑥ 域名收银台与换 U</button>
+      <button class="tab tab-hot" data-tab="perps" type="button" id="tab-perps">⑦ 白银与实物铜合约</button>
+      <button class="tab" data-tab="developers" type="button" id="tab-developers">⑧ 开放接口与商业服务</button>
     </nav>
 
-    <!-- 6 Tab Panels -->
+    <!-- 8 Tab Panels -->
     <section id="panel-overview" class="tab-panel"></section>
     <section id="panel-mweb" class="tab-panel hidden"></section>
     <section id="panel-halving" class="tab-panel hidden"></section>
-    <section id="panel-l2" class="tab-panel hidden"></section>
     <section id="panel-artifacts" class="tab-panel hidden"></section>
+    <section id="panel-earn" class="tab-panel hidden"></section>
+    <section id="panel-payfi" class="tab-panel hidden"></section>
+    <section id="panel-perps" class="tab-panel hidden"></section>
     <section id="panel-developers" class="tab-panel hidden"></section>
   </main>
 
-  <!-- Block & Transaction Deep Inspector Modal -->
+  <!-- Deep Inspector & Smart Contract Source Modal -->
   <div id="inspectorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -90,8 +95,8 @@
   </div>
 
   <footer class="container footer">
-    <div id="t-footer-main">Litesight V1.0 Open Infrastructure · 100% 独立验证 Scrypt PoW + LIP-0002 MWEB BLAKE3 + 原子级回滚索引 + BIP-174 非托管安全 PSBT</div>
-    <div class="footer-sub" id="t-footer-sub">安全声明：本门户严格遵循纯只读与非托管架构，绝不索取助记词或私钥，绝不代签或广播真实主网交易。</div>
+    <div id="t-footer-main">Litesight V2.0 全生态开放基础设施 · 主网区块核验 + 隐私池异常风控 + 非托管老铭文提币 + 域名闪兑收银台 + yLTC 生息与大宗商品合约</div>
+    <div class="footer-sub" id="t-footer-sub">安全底线：本平台绝不索要助记词或私钥，所有提币与合约操作均在您自己的本地钱包确认签字，平台不托管一分钱资金。</div>
   </footer>
 
   <script src="/app.js"></script>
