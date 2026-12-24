@@ -1,7 +1,7 @@
-"""Litepolis V5.0 — Litecoin 2027 Halving, LitVM L2, Unified Wallet & LTC-20 Ecosystem Super Portal."""
+"""Litepolis V6.0 — "The UniSat of Litecoin": UniScan Explorer, LTC-20 Hub, Marketplace, 5-in-1 Inscriber, InSwap L2 & UTXO Guard."""
 
-__version__ = '5.0.0'
+__version__ = '6.0.0'
 BRAND_NAME = 'Litepolis'
 BRAND_DOMAIN = 'litepolis.com'
-BRAND_TAGLINE_EN = 'Litecoin Ecosystem Super Portal · 2027 Halving · LitVM Layer 2 · Live Wallet · LTC-20 & .ltc'
-BRAND_TAGLINE_ZH = '莱特币全生态总入口 · 2027 减半雷达 · LitVM 二层与空投 · 全能查钱包 · 铭文与老域名'
+BRAND_TAGLINE_EN = 'The UniSat of Litecoin · UniScan 26.8M+ Inscriptions & Runes · LTC-20 · Marketplace · Inscribe · LitVM InSwap'
+BRAND_TAGLINE_ZH = '莱特币版 UniSat 超级工作台 · UniScan 浏览器 · LTC-20 · 双视图集市 · 5合1铭刻 · 二层闪兑 · UTXO 防误烧'

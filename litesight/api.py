@@ -64,15 +64,50 @@ LIVE_HUB = {'hub': live_hub.LiveHub(gateway=PERMAWEB['gateway'])}
 
 
 def route_live(path, query):
-    """`/v1/live/*`: real-time read-only Litecoin L1, LitVM L2, Base cbLTC, wallet & domain endpoints."""
+    """`/v1/live/*`: real-time read-only Litecoin UniSat flagship endpoints."""
     hub = LIVE_HUB['hub']
     try:
         if path == '/v1/live/pulse':
             return 200, hub.pulse()
+        if path == '/v1/live/explorer':
+            page = int(query.get('page', '0') or 0)
+            return 200, hub.explorer_snapshot(page=page)
+        if path == '/v1/live/inscription':
+            return 200, hub.inspect_inscription(query.get('id', ''))
+        if path == '/v1/live/inscription-media':
+            mime, body = hub.fetch_inscription_media(query.get('id', ''))
+            return 200, (mime, body)
+        if path == '/v1/live/block':
+            return 200, hub.inspect_block(query.get('q', ''))
+        if path == '/v1/live/tx':
+            return 200, hub.inspect_tx(query.get('txid', '') or query.get('q', ''))
+        if path == '/v1/live/ltc20':
+            return 200, hub.ltc20_board(
+                filter_mode=query.get('filter', 'all'),
+                search=query.get('q', ''),
+            )
+        if path == '/v1/live/ltc20-detail':
+            return 200, hub.ltc20_token_detail(query.get('tick', 'lite'))
+        if path == '/v1/live/ltc20-preflight':
+            return 200, hub.preflight_ltc20(
+                op=query.get('op', 'mint'),
+                ticker=query.get('tick', 'lite'),
+                amount=query.get('amt', '1000'),
+                repeat_count=int(query.get('repeat', '1') or 1),
+            )
+        if path == '/v1/live/market-collections':
+            return 200, hub.market_collections()
         if path == '/v1/live/litvm':
             return 200, hub.litvm_hub()
+        if path == '/v1/live/inswap-quote':
+            return 200, hub.quote_inswap(
+                pool_id=query.get('pool', 'wlite-zkltc'),
+                side=query.get('side', 'BUY'),
+                amount_str=query.get('amount', '1'),
+                vip=query.get('vip', '0') in ('1', 'true', 'yes'),
+            )
         if path == '/v1/live/inscriptions':
-            return 200, hub.inscriptions_hub()
+            return 200, hub.ltc20_board()
         if path == '/v1/live/domain':
             names = query.get('names', '').strip()
             if not names:
@@ -513,7 +548,11 @@ def make_handler(index, lock):
                 raw_q = parse_qs(parsed.query, keep_blank_values=True)
                 flat_q = {k: v[0] for k, v in raw_q.items() if v}
                 status, payload = route_live(path, flat_q)
-                self._send_json(status, payload)
+                if status == 200 and isinstance(payload, tuple):
+                    mime, body = payload
+                    self._send_bytes(200, mime, body)
+                else:
+                    self._send_json(status, payload)
                 return
 
             if path.startswith('/v1/permaweb/'):
