@@ -272,9 +272,9 @@
             }
           </div>
           <div class="insc-meta">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong class="mono" style="font-size:11.5px;">#${fmtNum(it.number)}</strong>
-              <span class="badge badge-blue" style="font-size:10px;">${esc(it.kind_badge)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;overflow:hidden;">
+              <strong class="mono" style="font-size:11px;white-space:nowrap;">#${fmtNum(it.number)}</strong>
+              <span class="badge badge-blue" style="font-size:9.5px;padding:1px 6px;white-space:nowrap;">${esc(it.kind_badge)}</span>
             </div>
             <div class="dim mono" style="font-size:10.5px;">区块 #${fmtNum(it.height)} · ${fmtBytes(it.content_length)}</div>
           </div>
@@ -1181,6 +1181,7 @@
             .join('')}
         </div>`;
     } else {
+      let cumCards = 0;
       mainListingHtml = `
         <div class="table-wrap">
           <table>
@@ -1190,15 +1191,18 @@
             <tbody>
               ${(det.price_tiers || [])
                 .map(
-                  (tr, idx) => `
+                  (tr) => {
+                    cumCards += tr.cards_count;
+                    return `
                   <tr class="depth-row">
                     <td class="mono up"><strong>${fmtNum(tr.unit_lits)} lits</strong></td>
                     <td><span class="depth-bar" style="width:${Math.max(12, tr.depth_pct * 1.1)}px;"></span></td>
                     <td class="num">${tr.cards_count} 张</td>
                     <td class="num"><strong>${fmtNum(tr.total_amount)} ${esc(tok.display)}</strong></td>
                     <td class="mono">${tr.total_ltc} LTC ($${fmtNum(tr.total_usd, 2)})</td>
-                    <td><button class="btn-secondary btn-sm" data-action="sweep-to-tier" data-count="${idx + 1}" type="button">扫到此档</button></td>
-                  </tr>`
+                    <td><button class="btn-secondary btn-sm" data-action="sweep-to-tier" data-count="${cumCards}" type="button">扫到此档 (${cumCards}张)</button></td>
+                  </tr>`;
+                  }
                 )
                 .join('')}
             </tbody>
@@ -1415,8 +1419,8 @@
       summaryLabel = STATE.pickedFileInfo ? `文件: ${STATE.pickedFileInfo.name}` : '单文件铭刻预估 (20 KB)';
     } else {
       const q = STATE.permaQuote;
-      itemCount = q ? q.total_inscriptions : 4;
-      totalBytes = (STATE.pickedFileInfo && STATE.pickedFileInfo.size) || 1048576;
+      itemCount = q ? Number(q.inscriptions || 1) : 4;
+      totalBytes = q ? Number(q.content_bytes || q.stored_bytes || 1048576) : ((STATE.pickedFileInfo && STATE.pickedFileInfo.size) || 1048576);
       summaryLabel = `永久档案馆分片含备份块 × ${itemCount} 片`;
     }
 
@@ -1571,7 +1575,7 @@
           ${
             q
               ? `<div class="grid-3" style="margin-top:12px;margin-bottom:0;">
-                  <div class="kpi-card"><div class="kpi-head"><span>切分数据片 + 纠错片</span></div><div class="kpi-val num" style="font-size:17px;">${q.data_chunks} + ${q.parity_chunks} 片</div><div class="kpi-sub">共 ${q.total_inscriptions} 张铭文</div></div>
+                  <div class="kpi-card"><div class="kpi-head"><span>切分数据片 + 纠错片</span></div><div class="kpi-val num" style="font-size:17px;">${q.data_chunks} + ${q.parity_chunks} 片</div><div class="kpi-sub">含清单共 ${q.inscriptions} 张铭文</div></div>
                   <div class="kpi-card"><div class="kpi-head"><span>矿工网络总费</span></div><div class="kpi-val mono" style="font-size:17px;">${q.network_fee_ltc} LTC</div><div class="kpi-sub">≈ $${q.network_fee_usd || '--'}</div></div>
                   <div class="kpi-card"><div class="kpi-head"><span>预计确认耗时</span></div><div class="kpi-val num" style="font-size:17px;">~${q.est_minutes} 分钟</div><div class="kpi-sub">约 ${q.est_blocks} 个区块</div></div>
                 </div>`

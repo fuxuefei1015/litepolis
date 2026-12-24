@@ -984,9 +984,15 @@ class LiveHub:
                 else:
                     kind_badge = '纯文本'
             except UnicodeDecodeError:
-                kind_badge = ctype.split('/')[-1][:12] or '二进制'
+                kind_badge = '二进制'
         else:
-            kind_badge = (ctype.split('/')[-1][:12] if ctype else '铭文').upper()
+            sub = (ctype.split('/')[-1] if ctype else '铭文').lower()
+            if 'octet' in sub or 'bin' in sub:
+                kind_badge = '数据铭文'
+            elif 'webp' in sub or 'png' in sub or 'jpeg' in sub or 'gif' in sub:
+                kind_badge = '图片藏品'
+            else:
+                kind_badge = sub[:8].upper()
         return {
             'id': meta.get('id'),
             'number': meta.get('number'),
@@ -1071,16 +1077,23 @@ class LiveHub:
         def _load():
             try:
                 txs = self._http_json(f'{LITECOINSPACE_API}/mempool/recent') or []
-                return [
-                    {
-                        'txid': t.get('txid'),
+                out = []
+                seen = set()
+                for t in txs:
+                    tid = t.get('txid')
+                    if not tid or tid in seen:
+                        continue
+                    seen.add(tid)
+                    out.append({
+                        'txid': tid,
                         'value_ltc': round(int(t.get('value') or 0) / LITS_PER_LTC, 4),
                         'fee_lits': int(t.get('fee') or 0),
                         'vsize': int(t.get('vsize') or 1),
                         'feerate': round(int(t.get('fee') or 0) / max(1, int(t.get('vsize') or 1)), 2),
-                    }
-                    for t in txs[:10]
-                ]
+                    })
+                    if len(out) >= 10:
+                        break
+                return out
             except Exception:
                 return []
         return self._cached('mempool_recent', 25, _load)
