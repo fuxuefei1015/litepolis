@@ -3,93 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Litepolis · 莱特金融城 &amp; LTC-20 头号平台 — 权威验钞查账 · 废铭文提真币 · 防骗买卖集市 · 二层秒买秒卖活水池</title>
+  <title>LITEPOLIS · LTC-20 Explorer &amp; Inscription Marketplace</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <div class="brand">
+      <button class="brand-link" data-action="nav-route" data-route="ltc20_list" type="button">
         <div class="logo-orb">Ł</div>
-        <div>
-          <div class="brand-name">
-            LITEPOLIS
-            <span class="ver-pill" id="t-verpill">V3.0 莱特金融城</span>
-            <span class="net-pill" id="t-netpill">litepolis.com</span>
-          </div>
-          <div class="brand-sub" id="t-tagline">全能查账与废铭文提真币 · 域名收银与隐私币换 U · 存币生息金库 · 白银与实物铜涨跌交易台</div>
-        </div>
+        <span class="brand-wordmark">LITEPOLIS</span>
+        <span class="brand-tag">LTC-20</span>
+      </button>
+
+      <div class="nav-search">
+        <span class="nav-search-icon">⌕</span>
+        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="搜索 LTC-20 代币 (lite)、地址、.ltc 域名或 #区块...">
+        <span class="nav-slash-kbd">/</span>
       </div>
+
+      <nav class="nav-links" id="primaryNav">
+        <button class="nav-item active" data-action="nav-route" data-route="ltc20_list" type="button" id="nav-ltc20">LTC-20</button>
+        <button class="nav-item" data-action="nav-route" data-route="ltc20_detail" type="button" id="nav-market">交易市场</button>
+        <button class="nav-item" data-action="nav-route" data-route="names" type="button" id="nav-names">域名 · 靓号</button>
+        <button class="nav-item" data-action="nav-route" data-route="inscribe" type="button" id="nav-inscribe">铭刻</button>
+        <button class="nav-item" data-action="nav-route" data-route="portfolio" type="button" id="nav-portfolio">我的资产</button>
+
+        <div class="nav-more-wrap">
+          <button class="nav-item" data-action="toggle-more-menu" type="button" id="nav-more">生态工具 ▾</button>
+          <div class="nav-dropdown hidden" id="moreDropdown">
+            <button class="drop-item" data-action="nav-route" data-route="overview" type="button" id="drop-overview">主网区块与巨鲸</button>
+            <button class="drop-item" data-action="nav-route" data-route="mweb" type="button" id="drop-mweb">MWEB 隐私池监控</button>
+            <button class="drop-item" data-action="nav-route" data-route="halving" type="button" id="drop-halving">2027 减半与机构</button>
+            <button class="drop-item" data-action="nav-route" data-route="earn" type="button" id="drop-earn">yLTC 存币生息</button>
+            <button class="drop-item" data-action="nav-route" data-route="payfi" type="button" id="drop-payfi">域名收款与闪兑 U</button>
+            <button class="drop-item" data-action="nav-route" data-route="perps" type="button" id="drop-perps">白银与实物铜交易</button>
+            <button class="drop-item" data-action="nav-route" data-route="developers" type="button" id="drop-dev">开放 API 接口</button>
+          </div>
+        </div>
+      </nav>
+
       <div class="top-actions">
-        <span class="readonly-pill" id="t-readonly">● 零私钥接触 · 资金绝不托管</span>
-        <button id="walletBtn" class="emerald-btn" data-action="connect-wallet" type="button">🔗 连接钱包 / 多抽屉盘点</button>
-        <button id="langBtn" class="ghost-btn" type="button">English</button>
+        <button id="langBtn" class="ghost-btn" type="button">EN</button>
+        <button id="walletBtn" class="wallet-connect-btn" data-action="connect-wallet" type="button">连接钱包</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Hero Stage with 3-Step Flywheel + Universal Search -->
-    <section class="hero-card">
-      <div class="flywheel-strip" id="flywheelStrip"></div>
+  <main class="container page-wrap">
+    <div id="searchError" class="error-msg hidden" style="margin-bottom:16px;"></div>
 
-      <div class="hero-head">
-        <div>
-          <h1 class="hero-title" id="t-herotitle">一秒查清莱特币全家底 · 锁死值钱域名 · 无损取回废铭文里的真币</h1>
-          <p class="hero-desc" id="t-herodesc">支持输入单个地址、多个地址（用逗号隔开一键合算全部抽屉）、链上域名 (888.ltc)、纯数字靓号 (12345) 或 #区块号</p>
-        </div>
-      </div>
+    <!-- Primary LTC-20 Views -->
+    <section id="view-ltc20_list"></section>
+    <section id="view-ltc20_detail" class="hidden"></section>
+    <section id="view-names" class="hidden"></section>
+    <section id="view-inscribe" class="hidden"></section>
+    <section id="view-portfolio" class="hidden"></section>
 
-      <div class="search-bar">
-        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
-               placeholder="输入单个或多个莱特币地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...">
-        <button id="searchBtn" class="primary-btn" type="button">立即免费查账</button>
-      </div>
-
-      <div class="quick-samples">
-        <span class="muted" id="t-try">点一下直接看效果：</span>
-        <button class="chip chip-gold" data-action="goto-ltc20-lite" type="button" id="chip-lite">🔥 $LITE · 权威账本与防骗集市</button>
-        <button class="chip chip-gold" data-action="inspect" data-query="888.ltc" type="button" id="chip-og">✨ 888.ltc · 旧钱包捡回真币实测</button>
-        <button class="chip" data-action="inspect-bundle" data-query="888.ltc, whale.ltc, halving.lite" type="button" id="chip-bundle">📂 同钱包 3 个地址一键合算</button>
-        <button class="chip" data-action="preview-checkout" data-handle="888.ltc" type="button" id="chip-checkout">💳 预览 888.ltc 独立收款网页</button>
-        <button class="chip" data-action="inspect" data-query="12345" type="button" id="chip-num">🔢 12345 · 纯数字靓号反查</button>
-        <button class="chip" data-action="inspect" data-query="#28" type="button" id="chip-b28">📦 #28 · 最新区块账本</button>
-      </div>
-
-      <div id="searchError" class="error-msg hidden"></div>
-      <div id="bundleDrawer" class="address-drawer hidden"></div>
-      <div id="addressDrawer" class="address-drawer hidden"></div>
-    </section>
-
-    <!-- 5-Card Macro KPI Strip -->
-    <section class="kpi-grid" id="kpiStrip"></section>
-
-    <!-- 8-Channel Flagship Navigation Tabs (LTC-20 Explorer & Card Market Front & Center!) -->
-    <nav class="tabs" id="mainTabs" role="tablist">
-      <button class="tab tab-hot active" data-tab="artifacts" type="button" id="tab-artifacts">🔥 ① LTC-20 铭文浏览器与买卡市场</button>
-      <button class="tab" data-tab="overview" type="button" id="tab-overview">② 全网区块与巨鲸</button>
-      <button class="tab" data-tab="mweb" type="button" id="tab-mweb">③ 隐私池与交易所报警</button>
-      <button class="tab" data-tab="halving" type="button" id="tab-halving">④ 2027 减半与大机构</button>
-      <button class="tab tab-hot" data-tab="earn" type="button" id="tab-earn">⑤ 存币生息金库</button>
-      <button class="tab tab-hot" data-tab="payfi" type="button" id="tab-payfi">⑥ 域名收银台与换 U</button>
-      <button class="tab tab-hot" data-tab="perps" type="button" id="tab-perps">⑦ 白银与实物铜交易台</button>
-      <button class="tab tab-growth" data-tab="developers" type="button" id="tab-developers">⑧ 拉新获客与开放接口</button>
-      <button class="tab tab-hot" data-tab="permaweb" type="button" id="tab-permaweb">🐔 ⑨ 老域名复活 · 永久档案馆</button>
-    </nav>
-
-    <!-- 8 Tab Panels -->
-    <section id="panel-artifacts" class="tab-panel"></section>
-    <section id="panel-overview" class="tab-panel hidden"></section>
-    <section id="panel-mweb" class="tab-panel hidden"></section>
-    <section id="panel-halving" class="tab-panel hidden"></section>
-    <section id="panel-earn" class="tab-panel hidden"></section>
-    <section id="panel-payfi" class="tab-panel hidden"></section>
-    <section id="panel-perps" class="tab-panel hidden"></section>
-    <section id="panel-developers" class="tab-panel hidden"></section>
-    <section id="panel-permaweb" class="tab-panel hidden"></section>
+    <!-- Secondary Ecosystem Views (accessible via "生态工具 ▾") -->
+    <section id="view-overview" class="hidden"></section>
+    <section id="view-mweb" class="hidden"></section>
+    <section id="view-halving" class="hidden"></section>
+    <section id="view-earn" class="hidden"></section>
+    <section id="view-payfi" class="hidden"></section>
+    <section id="view-perps" class="hidden"></section>
+    <section id="view-developers" class="hidden"></section>
   </main>
 
-  <!-- Universal Modal (Block/Tx Inspector, Live Checkout Page Preview, Viral Share Poster, Smart Contract Source) -->
   <div id="inspectorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -101,8 +81,8 @@
   </div>
 
   <footer class="container footer">
-    <div id="t-footer-main">Litepolis (litepolis.com) · 莱特金融城全生态基础设施 — 真实区块核验 + 隐私池防黑客报警 + 废铭文无损提币 + 域名换 U 收银台 + 存币生息与白银实物铜交易</div>
-    <div class="footer-sub" id="t-footer-sub">安全承诺：本平台绝不索要助记词或私钥，所有提币、换汇与存币操作均在您自己的本地钱包确认签字，平台绝不托管用户资金。</div>
+    <span id="t-footer-left">LITEPOLIS · 开源对账 LTC-20 浏览器与非托管铭文市场</span>
+    <span id="t-footer-right">零私钥接触 · 点对点原子交割 · 手续费 0.20%</span>
   </footer>
 
   <script src="/app.js"></script>

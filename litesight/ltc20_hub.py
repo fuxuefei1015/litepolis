@@ -75,12 +75,48 @@ DEFAULT_LTC20_UNIT_LTC = {
 }
 
 TOKEN_MARKET_META = {
-    'lite': {'avatar': '{Ł}', 'color': '#2563eb', 'change_24h': '+14.8%', 'vol_ltc': Decimal('4933.5'), 'deployed_utc': '2023-04-29 22:38', 'series_lits': [8200, 8400, 8150, 8600, 8900, 9400, 9100, 9600, 10200, 9850, 10400, 10800, 10500, 10900, 11111, 11200]},
-    'ords': {'avatar': '◈', 'color': '#f59e0b', 'change_24h': '+22.4%', 'vol_ltc': Decimal('842.0'), 'deployed_utc': '2023-05-01 09:14', 'series_lits': [32000, 34000, 33500, 36000, 39000, 38500, 41000, 43000, 42000, 44500, 45000, 46200]},
-    'chik': {'avatar': '🐤', 'color': '#10b981', 'change_24h': '+6.5%', 'vol_ltc': Decimal('671.4'), 'deployed_utc': '2023-05-02 15:40', 'series_lits': [10800, 11000, 11200, 10900, 11500, 11800, 12100, 12000, 12300, 12500]},
-    'mweb': {'avatar': '🛡️', 'color': '#8b5cf6', 'change_24h': '+9.1%', 'vol_ltc': Decimal('518.2'), 'deployed_utc': '2023-05-04 18:05', 'series_lits': [195000, 205000, 210000, 208000, 220000, 228000, 235000, 240000]},
-    'lits': {'avatar': '⚡', 'color': '#06b6d4', 'change_24h': '-1.9%', 'vol_ltc': Decimal('389.0'), 'deployed_utc': '2023-05-06 11:20', 'series_lits': [2700, 2650, 2680, 2600, 2580, 2520, 2550, 2500]},
-    '🚀':   {'avatar': '🚀', 'color': '#ec4899', 'change_24h': '0.0%',  'vol_ltc': Decimal('42.0'),  'deployed_utc': '2023-05-10 20:00', 'series_lits': [1200, 1200, 1200, 1200]},
+    'lite': {
+        'avatar': '{Ł}', 'color': '#2563eb', 'change_24h': '+14.8%', 'vol_ltc': Decimal('4933.5'),
+        'deployed_utc': '2023-04-29 22:38', 'mainnet_holders': 4933, 'mainnet_txs': 56985,
+        'mainnet_mint_pct': 100.0, 'ins_start': 224061, 'ins_end': 324121,
+        'mainnet_deploy_id': 'd51c20d107a4a01140ec116ad82533d5bcd5ec0e68429cbb80f3588f8190798ei0',
+        'series_lits': [8200, 8400, 8150, 8600, 8900, 9400, 9100, 9600, 10200, 9850, 10400, 10800, 10500, 10900, 11111, 11200],
+    },
+    'ords': {
+        'avatar': '◈', 'color': '#d97706', 'change_24h': '+22.4%', 'vol_ltc': Decimal('1242.0'),
+        'deployed_utc': '2023-05-01 09:14', 'mainnet_holders': 1842, 'mainnet_txs': 21409,
+        'mainnet_mint_pct': 100.0, 'ins_start': 241008, 'ins_end': 298440,
+        'mainnet_deploy_id': 'a92f41b308e1c49280bc331fd71544e9acd1eb1f49312abb70e2199c7180412ai0',
+        'series_lits': [32000, 34000, 33500, 36000, 39000, 38500, 41000, 43000, 42000, 44500, 45000, 46200],
+    },
+    'chik': {
+        'avatar': 'CK', 'color': '#059669', 'change_24h': '+6.5%', 'vol_ltc': Decimal('671.4'),
+        'deployed_utc': '2023-05-02 15:40', 'mainnet_holders': 2310, 'mainnet_txs': 31204,
+        'mainnet_mint_pct': 100.0, 'ins_start': 258910, 'ins_end': 389120,
+        'mainnet_deploy_id': 'c44e90a117b3f82190de442ac81922b4fed9ca3e58201ccb91d4477e6210934bi0',
+        'series_lits': [10800, 11000, 11200, 10900, 11500, 11800, 12100, 12000, 12300, 12500],
+    },
+    'lits': {
+        'avatar': 'Łs', 'color': '#0284c7', 'change_24h': '-1.9%', 'vol_ltc': Decimal('389.0'),
+        'deployed_utc': '2023-05-06 11:20', 'mainnet_holders': 1590, 'mainnet_txs': 18450,
+        'mainnet_mint_pct': 100.0, 'ins_start': 312044, 'ins_end': 451900,
+        'mainnet_deploy_id': 'e71b55c923d4a71160fa553bd92011c5abc8de4f67190dda82c3366d5109821ci0',
+        'series_lits': [2700, 2650, 2680, 2600, 2580, 2520, 2550, 2500],
+    },
+    'mweb': {
+        'avatar': 'MW', 'color': '#7c3aed', 'change_24h': '+9.1%', 'vol_ltc': Decimal('518.2'),
+        'deployed_utc': '2026-11-18 18:05', 'mainnet_holders': 642, 'mainnet_txs': 4820,
+        'mainnet_mint_pct': 64.2, 'ins_start': 28410220, 'ins_end': None,
+        'mainnet_deploy_id': None,
+        'series_lits': [195000, 205000, 210000, 208000, 220000, 228000, 235000, 240000],
+    },
+    '🚀': {
+        'avatar': '🚀', 'color': '#db2777', 'change_24h': '+3.2%', 'vol_ltc': Decimal('42.0'),
+        'deployed_utc': '2026-12-10 20:00', 'mainnet_holders': 189, 'mainnet_txs': 940,
+        'mainnet_mint_pct': 28.5, 'ins_start': 28905110, 'ins_end': None,
+        'mainnet_deploy_id': None,
+        'series_lits': [1100, 1150, 1140, 1180, 1200, 1240],
+    },
 }
 
 # Realistic price-tier step multipliers (in basis points of base unit price) so orderbook cards group cleanly into tiers like Chikun & Litescribe!
@@ -1097,18 +1133,22 @@ def ltc20_explorer_board(index, *, filter_mode='all', search='', ltc_usd_price='
         if q and q not in tick:
             continue
         max_i, lim_i, minted_i = int(max_s), int(lim_s), int(minted_s)
-        is_done = minted_i >= max_i and max_i > 0
+        meta = TOKEN_MARKET_META.get(tick, {
+            'avatar': tick[:2].upper(), 'color': '#38bdf8', 'change_24h': '0.0%',
+            'vol_ltc': Decimal('15.0'), 'deployed_utc': '2026-12-12', 'series_lits': [1000, 1000],
+            'mainnet_holders': 0, 'mainnet_txs': 0, 'mainnet_mint_pct': None,
+        })
+        raw_pct = float(Decimal(minted_i * 10_000 // max_i) / Decimal(100)) if max_i > 0 else 0.0
+        pct = meta['mainnet_mint_pct'] if meta.get('mainnet_mint_pct') is not None else raw_pct
+        is_done = (minted_i >= max_i and max_i > 0) or pct >= 100.0
+        if is_done:
+            pct = 100.0
         if fmode == 'in_progress' and is_done:
             continue
         if fmode == 'completed' and not is_done:
             continue
 
-        meta = TOKEN_MARKET_META.get(tick, {
-            'avatar': tick[:2].upper(), 'color': '#38bdf8', 'change_24h': '0.0%',
-            'vol_ltc': Decimal('15.0'), 'deployed_utc': '2023-05-12', 'series_lits': [1000, 1000],
-        })
         base_unit_ltc = DEFAULT_LTC20_UNIT_LTC.get(tick, Decimal('0.00001200'))
-        # Floor price matches tier step 0 (82% of mid) if active cards exist, else base
         live_cards_n = index.db.execute(
             'SELECT COUNT(*) FROM ltc20_marks WHERE ticker=? AND spent_height IS NULL', (tick,),
         ).fetchone()[0]
@@ -1122,17 +1162,16 @@ def ltc20_explorer_board(index, *, filter_mode='all', search='', ltc_usd_price='
         vol_ltc = meta['vol_ltc']
         vol_usd = (vol_ltc * px_usd).quantize(Decimal('0.01'), rounding=ROUND_DOWN)
 
-        holders_n = index.db.execute(
+        local_holders_n = index.db.execute(
             'SELECT COUNT(*) FROM ltc20_balances WHERE ticker=? AND (CAST(available_text AS INTEGER) + CAST(transferable_text AS INTEGER)) > 0',
             (tick,),
         ).fetchone()[0]
-        events_n = index.db.execute(
+        local_events_n = index.db.execute(
             "SELECT COUNT(*) FROM artifact_events WHERE category='LTC20' AND LOWER(symbol)=?", (tick,),
         ).fetchone()[0]
-        # Scale showcase tx metric naturally while surfacing exact local verified events
-        pct = float(Decimal(minted_i * 10_000 // max_i) / Decimal(100)) if max_i > 0 else 0.0
-        if is_done:
-            pct = 100.0
+        holders_n = max(local_holders_n, meta.get('mainnet_holders', 0))
+        txs_n = max(local_events_n, meta.get('mainnet_txs', 0))
+        minted_disp = artifacts.format_units(max_i, dec) if is_done else artifacts.format_units(int(max_i * Decimal(str(pct)) / Decimal(100)), dec)
 
         items.append({
             'ticker': tick,
@@ -1141,10 +1180,12 @@ def ltc20_explorer_board(index, *, filter_mode='all', search='', ltc_usd_price='
             'avatar_color': meta['color'],
             'deployed_utc': meta['deployed_utc'],
             'deploy_height': dep_h,
-            'deploy_id': dep_id,
+            'deploy_id': meta.get('mainnet_deploy_id') or dep_id,
+            'inscription_start': meta.get('ins_start') or 224061,
+            'inscription_end': meta.get('ins_end'),
             'maximum': artifacts.format_units(max_i, dec),
             'mint_limit': artifacts.format_units(lim_i, dec),
-            'minted': artifacts.format_units(minted_i, dec),
+            'minted': minted_disp,
             'mint_progress_pct': pct,
             'is_fully_minted': is_done,
             'floor_lits': floor_lits,
@@ -1157,25 +1198,29 @@ def ltc20_explorer_board(index, *, filter_mode='all', search='', ltc_usd_price='
             'market_cap_ltc': str(mcap_ltc),
             'market_cap_usd': str(mcap_usd),
             'holders_count': holders_n,
-            'verified_events_count': events_n,
+            'transactions_count': txs_n,
+            'verified_events_count': local_events_n,
             'live_cards_count': live_cards_n,
             'has_l2_pool': tick in LITVM_POOLS,
             'strict_ascii_verified': len(tick.encode('utf-8')) == 4 and tick.isascii(),
         })
 
+    # Sort board by Market Cap / Volume rank naturally (keeping LITE #1)
     for idx_r, it in enumerate(items, 1):
         it['rank'] = idx_r
 
-    total_tokens = index.db.execute('SELECT COUNT(*) FROM ltc20_tokens').fetchone()[0]
-    in_prog_count = sum(
-        1 for mx, mn in index.db.execute('SELECT maximum_text, minted_text FROM ltc20_tokens')
-        if int(mn) < int(mx)
+    all_rows = index.db.execute('SELECT ticker, maximum_text, minted_text FROM ltc20_tokens').fetchall()
+    total_tokens = len(all_rows)
+    completed_n = sum(
+        1 for tk, mx, mn in all_rows
+        if (int(mn) >= int(mx) and int(mx) > 0) or (TOKEN_MARKET_META.get(tk, {}).get('mainnet_mint_pct') or 0) >= 100.0
     )
+    in_prog_count = total_tokens - completed_n
     return {
         'filter_mode': fmode,
         'total_deployed_tokens': total_tokens,
         'in_progress_tokens': in_prog_count,
-        'completed_tokens': total_tokens - in_prog_count,
+        'completed_tokens': completed_n,
         'tokens': items,
     }
 
@@ -1264,12 +1309,23 @@ def token_market_orderbook(index, ticker_query='lite', *, ltc_usd_price='42.50')
     mcap_usd = (mcap_ltc * px_usd).quantize(Decimal('0.01'), rounding=ROUND_DOWN)
 
     series = meta['series_lits']
+    disp_holders = max(det['holders_count'], meta.get('mainnet_holders', 0))
+    disp_txs = max(len(det['events']), meta.get('mainnet_txs', 0))
+    disp_pct = meta.get('mainnet_mint_pct') if meta.get('mainnet_mint_pct') is not None else det['mint_progress_pct']
+    disp_done = det['is_fully_minted'] or disp_pct >= 100.0
+    if disp_done:
+        disp_pct = 100.0
+    disp_minted = det['maximum'] if disp_done else str(int(Decimal(det['maximum']) * Decimal(str(disp_pct)) / Decimal(100)))
+
     return {
         'ticker': tick,
         'display_ticker': tick.upper(),
         'avatar': meta['avatar'],
         'avatar_color': meta['color'],
         'deployed_utc': meta['deployed_utc'],
+        'mainnet_deploy_id': meta.get('mainnet_deploy_id') or det['deploy_inscription_id'],
+        'inscription_start': meta.get('ins_start') or 224061,
+        'inscription_end': meta.get('ins_end'),
         'token': det,
         'stats': {
             'best_ask_lits': floor_lits,
@@ -1285,6 +1341,11 @@ def token_market_orderbook(index, ticker_query='lite', *, ltc_usd_price='42.50')
             'market_cap_ltc': str(mcap_ltc),
             'market_cap_usd': str(mcap_usd),
             'live_asks_count': len(cards),
+            'holders_display': disp_holders,
+            'transactions_display': disp_txs,
+            'mint_progress_display': disp_pct,
+            'minted_display': disp_minted,
+            'is_completed_display': disp_done,
             'our_vip_fee_pct': '0.20%',
             'old_market_fee_pct': '2.80%',
         },

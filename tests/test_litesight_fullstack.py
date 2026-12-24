@@ -212,9 +212,13 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             holder_doms = {h['domain'] for h in lite['holders'] if h['domain']}
             self.assertIn('888.ltc', holder_doms)
 
-            # Explorer Board (In-Progress vs 100% Completed `ords`) & Orderbook Tiers + Multi-Card Batch Sweep PSBT
+            # Explorer Board (In-Progress vs 100% Completed) & Orderbook Tiers + Multi-Card Batch Sweep PSBT
             brd_done = ltc20_hub.ltc20_explorer_board(idx, filter_mode='completed')
-            self.assertEqual([x['ticker'] for x in brd_done['tokens']], ['ords'])
+            done_ticks = [x['ticker'] for x in brd_done['tokens']]
+            self.assertIn('lite', done_ticks)
+            self.assertIn('ords', done_ticks)
+            brd_prog = ltc20_hub.ltc20_explorer_board(idx, filter_mode='in_progress')
+            self.assertIn('mweb', [x['ticker'] for x in brd_prog['tokens']])
             minted_out_guard = ltc20_hub.preflight_inscription_guard(idx, action='MINT_LTC20', target='ords', amount='1000')
             self.assertFalse(minted_out_guard['safe_to_inscribe'])
             self.assertEqual(minted_out_guard['status'], 'BLOCKED_MINTED_OUT')
