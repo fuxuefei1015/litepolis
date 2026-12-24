@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, growth, ltc20_hub, macro, payfi, perps, permavault, psbt, shield, wire
+from . import BRAND_NAME, __version__, artifacts, earn, growth, live_hub, ltc20_hub, macro, payfi, perps, permavault, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -60,6 +60,34 @@ def _load_mainnet_archive():
 
 
 PERMAWEB = {'gateway': permavault.Gateway()}
+LIVE_HUB = {'hub': live_hub.LiveHub(gateway=PERMAWEB['gateway'])}
+
+
+def route_live(path, query):
+    """`/v1/live/*`: real-time read-only Litecoin L1, LitVM L2, Base cbLTC, wallet & domain endpoints."""
+    hub = LIVE_HUB['hub']
+    try:
+        if path == '/v1/live/pulse':
+            return 200, hub.pulse()
+        if path == '/v1/live/litvm':
+            return 200, hub.litvm_hub()
+        if path == '/v1/live/inscriptions':
+            return 200, hub.inscriptions_hub()
+        if path == '/v1/live/domain':
+            names = query.get('names', '').strip()
+            if not names:
+                return 400, {'error': '请输入要查的域名，例如 888.ltc'}
+            return 200, hub.check_domains(names)
+        if path == '/v1/live/wallet':
+            q = query.get('q', '').strip() or query.get('address', '').strip()
+            if not q:
+                return 400, {'error': '请输入莱特币地址、0x 地址或 .ltc 域名'}
+            return 200, hub.scan_wallet(q)
+    except (ValueError, permavault.PermavaultError) as err:
+        return 400, {'error': str(err)}
+    except OSError as err:
+        return 502, {'error': f'外部链上节点暂时连接失败：{err}'}
+    return 404, {'error': 'live endpoint not found'}
 
 
 def route_permaweb(path, query):
@@ -481,6 +509,13 @@ def make_handler(index, lock):
                 self._send_bytes(200, ctype, fpath.read_bytes())
                 return
 
+            if path.startswith('/v1/live/'):
+                raw_q = parse_qs(parsed.query, keep_blank_values=True)
+                flat_q = {k: v[0] for k, v in raw_q.items() if v}
+                status, payload = route_live(path, flat_q)
+                self._send_json(status, payload)
+                return
+
             if path.startswith('/v1/permaweb/'):
                 raw_q = parse_qs(parsed.query, keep_blank_values=True)
                 flat_q = {k: v[0] for k, v in raw_q.items() if v}
@@ -524,6 +559,7 @@ def main():
                    help='ord gateway for /v1/permaweb (names + archive restore); run your own mirror for production')
     a = p.parse_args()
     PERMAWEB['gateway'] = permavault.Gateway(a.gateway)
+    LIVE_HUB['hub'] = live_hub.LiveHub(gateway=PERMAWEB['gateway'])
     if a.host != '127.0.0.1':
         p.error('bind strictly to 127.0.0.1 and expose publicly via Caddy/Nginx read-only TLS proxy')
     lock = threading.Lock()

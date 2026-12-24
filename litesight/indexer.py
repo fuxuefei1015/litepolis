@@ -8,8 +8,8 @@ import sqlite3
 import sys
 import time
 
-if sys.version_info < (3, 11):
-    raise RuntimeError('Litesight requires Python 3.11+')
+if sys.version_info < (3, 9):
+    raise RuntimeError('Litesight requires Python 3.9+')
 
 from . import artifacts, wire
 from .config import (

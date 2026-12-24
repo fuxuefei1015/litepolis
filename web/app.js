@@ -1,1175 +1,1111 @@
-/* LITEPOLIS — Pure Chikun x UniSat Style LTC-20 Explorer & Non-Custodial Marketplace */
-
-let lang = 'zh';
-
-const state = {
-  route: 'ltc20_list',        // 'ltc20_list' | 'ltc20_detail' | 'names' | 'inscribe' | 'portfolio' | secondary views
-  selectedTick: 'lite',
-  boardFilter: 'all',         // 'all' | 'in_progress' | 'completed'
-  boardSearch: '',
-  detailTab: 'activity',      // 'activity' | 'holders' | 'txs' | 'info'
-  obMode: 'tiered',           // 'tiered' (Chikun grouped rows) | 'grid' (Litescribe/UniSat square cards) | 'l2' (instant fractional swap)
-  sweepCount: 0,
-  buyerHandle: 'whale.ltc',
-  walletConnected: false,
-  walletLabel: '',
-
-  // Inscribe studio state
-  insTab: 'mint',             // 'mint' | 'transfer' | 'deploy' | 'domain'
-  preflightResult: null,
-  preflightError: '',
-  verifyResult: null,
-
-  // Domain checker state
-  checkerResult: null,
-  checkerError: '',
-
-  // Portfolio / wallet state
-  address: null,
-  bundle: null,
-  psbtMode: null,
-  psbtResult: null,
-  psbtError: '',
-  walletSignMsg: '',
-
-  // Data caches
-  board: null,
-  orderbook: null,
-  market: null,
-  l2Pools: null,
-  l2Quote: null,
-  vip: null,
-  overview: null,
-  mweb: null,
-  shieldAudit: null,
-  halving: null,
-  eco: null,
-  artifacts: null,
-  archive: null,
-  earnVaults: null,
-  earnSim: null,
-  payfiProfile: null,
-  payfiQuote: null,
-  perpMarkets: null,
-  perpSim: null,
-  growthHub: null,
-  contracts: null,
-  apiPath: '/v1/ltc20/orderbook?tick=lite',
-  apiOutput: '',
-  apiMs: 2
-};
-
-function esc(v) {
-  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
-}
-
-function shortHash(h, n = 8) {
-  if (!h || h.length <= n * 2 + 3) return h || '';
-  return `${h.slice(0, n)}...${h.slice(-6)}`;
-}
-
-function fmtNum(v) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n.toLocaleString() : String(v ?? '');
-}
-
-function fmtTime(ts) {
-  if (!ts) return '-';
-  return new Date(Number(ts) * 1000).toISOString().replace('T', ' ').slice(0, 16);
-}
-
-const ALL_ROUTES = [
-  'ltc20_list', 'ltc20_detail', 'names', 'inscribe', 'portfolio',
-  'overview', 'mweb', 'halving', 'earn', 'payfi', 'perps', 'developers'
-];
-
-function setRoute(r) {
-  state.route = ALL_ROUTES.includes(r) ? r : 'ltc20_list';
-  document.getElementById('moreDropdown')?.classList.add('hidden');
-  ALL_ROUTES.forEach(k => {
-    const el = document.getElementById('view-' + k);
-    if (el) el.classList.toggle('hidden', k !== state.route);
-  });
-  document.getElementById('nav-ltc20')?.classList.toggle('active', state.route === 'ltc20_list');
-  document.getElementById('nav-market')?.classList.toggle('active', state.route === 'ltc20_detail');
-  document.getElementById('nav-names')?.classList.toggle('active', state.route === 'names');
-  document.getElementById('nav-inscribe')?.classList.toggle('active', state.route === 'inscribe');
-  document.getElementById('nav-portfolio')?.classList.toggle('active', state.route === 'portfolio');
-  const isMore = ['overview', 'mweb', 'halving', 'earn', 'payfi', 'perps', 'developers'].includes(state.route);
-  document.getElementById('nav-more')?.classList.toggle('active', isMore);
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  renderCurrentView();
-}
-
-function syncChromeLabels() {
-  const zh = lang === 'zh';
-  document.documentElement.lang = zh ? 'zh-CN' : 'en';
-  document.getElementById('langBtn').textContent = zh ? 'EN' : '中文';
-  document.getElementById('searchInput').placeholder = zh
-    ? '搜索代币 (lite)、地址、.ltc 域名或 #区块...'
-    : 'Search tokens (lite), addresses, .ltc names, blocks...';
-  document.getElementById('nav-ltc20').textContent = 'LTC-20';
-  document.getElementById('nav-market').textContent = zh ? '交易市场' : 'Market';
-  document.getElementById('nav-names').textContent = zh ? '域名 · 靓号' : 'Names';
-  document.getElementById('nav-inscribe').textContent = zh ? '铭刻' : 'Inscribe';
-  document.getElementById('nav-portfolio').textContent = zh ? '我的资产' : 'Portfolio';
-  document.getElementById('nav-more').textContent = zh ? '生态工具 ▾' : 'More ▾';
-
-  document.getElementById('drop-overview').textContent = zh ? '主网区块与巨鲸' : 'Blocks & Whales';
-  document.getElementById('drop-mweb').textContent = zh ? 'MWEB 隐私池监控' : 'MWEB Shield';
-  document.getElementById('drop-halving').textContent = zh ? '2027 减半与机构' : '2027 Halving';
-  document.getElementById('drop-earn').textContent = zh ? 'yLTC 存币生息' : 'yLTC Earn';
-  document.getElementById('drop-payfi').textContent = zh ? '域名收款与闪兑 U' : 'PayFi USDC';
-  document.getElementById('drop-perps').textContent = zh ? '白银与实物铜合约' : 'Silver & Copper';
-  document.getElementById('drop-dev').textContent = zh ? '开放 API 接口' : 'Open API';
-
-  const wBtn = document.getElementById('walletBtn');
-  if (state.walletConnected) {
-    wBtn.textContent = `● ${state.walletLabel}`;
-    wBtn.classList.add('connected');
-  } else {
-    wBtn.textContent = zh ? '连接钱包' : 'Connect Wallet';
-    wBtn.classList.remove('connected');
-  }
-  document.getElementById('t-footer-left').textContent = zh
-    ? 'LITEPOLIS · 开源三规则对账 LTC-20 浏览器与非托管市场'
-    : 'LITEPOLIS · Open-Consensus LTC-20 Explorer & Non-Custodial Market';
-  document.getElementById('t-footer-right').textContent = zh
-    ? '零私钥接触 · 点对点原子交割 · 手续费 0.20%'
-    : 'Non-Custodial · Atomic PSBT Swaps · 0.20% Fee';
-}
-
-/* =========================================================================
-   VIEW 1: LTC-20 EXPLORER LIST (Pure Chikun x Litescribe High-Density Table)
-   ========================================================================= */
-function renderLtc20List() {
-  const el = document.getElementById('view-ltc20_list');
-  if (!el || !state.board) return;
-  const zh = lang === 'zh';
-  const brd = state.board;
-  const f = state.boardFilter;
-  const q = (state.boardSearch || '').trim().toLowerCase();
-
-  const list = brd.tokens.filter(tk => {
-    if (f === 'in_progress' && tk.is_fully_minted) return false;
-    if (f === 'completed' && !tk.is_fully_minted) return false;
-    if (q && !tk.ticker.toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  // Top 3 spotlight cards (clean subtle surface cards)
-  const spotlights = brd.tokens.slice(0, 3).map(tk => `
-    <div class="card clickable-row" style="margin-bottom:0;padding:15px 18px;cursor:pointer;" data-action="open-token-page" data-tick="${esc(tk.ticker)}">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div style="display:flex;align-items:center;gap:11px;">
-          <span class="tok-avatar" style="background:${esc(tk.avatar_color)};">${esc(tk.avatar)}</span>
-          <div>
-            <div style="font-weight:800;font-size:15px;">${esc(tk.ticker)}</div>
-            <div class="muted" style="font-size:12px;">${tk.is_fully_minted ? (zh ? '已铸造 100%' : '100% Minted') : `${tk.mint_progress_pct}% ${zh ? '铸造中' : 'Minting'}`}</div>
-          </div>
-        </div>
-        <div style="text-align:right;">
-          <div class="mono" style="font-weight:700;">Ł ${esc(tk.floor_ltc)}</div>
-          <div class="${tk.is_up ? 'up-txt' : 'down-txt'}" style="font-size:12px;">${esc(tk.change_24h)}</div>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  const rows = list.map(tk => `
-    <tr class="clickable-row" data-action="open-token-page" data-tick="${esc(tk.ticker)}">
-      <td class="muted mono">${esc(tk.rank)}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span class="tok-avatar" style="background:${esc(tk.avatar_color)};">${esc(tk.avatar)}</span>
-          <div>
-            <div style="font-weight:700;font-size:15px;color:#fff;">${esc(tk.ticker)}</div>
-            <div class="sub-num">#${esc(fmtNum(tk.inscription_start))} · ${esc(tk.deployed_utc.slice(0, 10))}</div>
-          </div>
-        </div>
-      </td>
-      <td class="num mono">
-        <div style="font-weight:700;">Ł ${esc(tk.floor_ltc)}</div>
-        <div class="sub-num">$${esc(tk.floor_usd)}</div>
-      </td>
-      <td class="num mono ${tk.is_up ? 'up-txt' : 'down-txt'}">${esc(tk.change_24h)}</td>
-      <td class="num mono">
-        <div>Ł ${esc(fmtNum(tk.volume_ltc))}</div>
-        <div class="sub-num">$${esc(fmtNum(tk.volume_usd))}</div>
-      </td>
-      <td class="num mono">
-        <div>Ł ${esc(fmtNum(tk.market_cap_ltc))}</div>
-        <div class="sub-num">$${esc(fmtNum(tk.market_cap_usd))}</div>
-      </td>
-      <td class="num mono">${esc(fmtNum(tk.holders_count))}</td>
-      <td class="num mono">${esc(fmtNum(tk.transactions_count))}</td>
-      <td class="num">
-        <div class="prog-cell">
-          <div class="prog-label">
-            <span class="muted">${tk.is_fully_minted ? (zh ? '已完成' : 'Done') : (zh ? '铸造中' : 'Minting')}</span>
-            <span style="color:${tk.is_fully_minted ? '#10b981' : '#60a5fa'};">${esc(tk.mint_progress_pct)}%</span>
-          </div>
-          <div class="prog-bar">
-            <div class="prog-fill ${tk.is_fully_minted ? '' : 'minting'}" style="width:${Math.max(5, tk.mint_progress_pct)}%;"></div>
-          </div>
-        </div>
-      </td>
-    </tr>
-  `).join('');
-
-  el.innerHTML = `
-    <div class="three-col" style="margin-bottom:22px;">${spotlights}</div>
-
-    <div class="page-head">
-      <h1 class="page-title">LTC-20</h1>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div class="seg-group">
-          <button class="seg-btn ${f === 'all' ? 'active' : ''}" data-action="board-filter" data-filter="all" type="button">${zh ? `全部 (${brd.total_deployed_tokens})` : `All (${brd.total_deployed_tokens})`}</button>
-          <button class="seg-btn ${f === 'in_progress' ? 'active' : ''}" data-action="board-filter" data-filter="in_progress" type="button">${zh ? `铸造中 (${brd.in_progress_tokens})` : `In-Progress (${brd.in_progress_tokens})`}</button>
-          <button class="seg-btn ${f === 'completed' ? 'active' : ''}" data-action="board-filter" data-filter="completed" type="button">${zh ? `已完成 (${brd.completed_tokens})` : `Completed (${brd.completed_tokens})`}</button>
-        </div>
-        <input id="tickFilterInput" type="text" value="${esc(state.boardSearch)}"
-               placeholder="${zh ? '筛选代号...' : 'Filter tick...'}"
-               style="width:148px;height:36px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:0 12px;color:#fff;font-size:13px;outline:none;">
-      </div>
-    </div>
-
-    <div class="clean-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:48px;">#</th>
-            <th>${zh ? '代号' : 'Tick'}</th>
-            <th class="num">${zh ? '价格' : 'Price'}</th>
-            <th class="num">24h %</th>
-            <th class="num">${zh ? '总成交额' : 'Total Volume'}</th>
-            <th class="num">${zh ? '市值' : 'Market Cap'}</th>
-            <th class="num">${zh ? '持有人' : 'Holders'}</th>
-            <th class="num">${zh ? '交易数' : 'Transactions'}</th>
-            <th class="num">${zh ? '进度' : 'Progress'}</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-  `;
-}
-
-/* =========================================================================
-   VIEW 2: TOKEN DETAIL & BUYING PAGE (1:1 Chikun Split + Litescribe Grid)
-   ========================================================================= */
-function buildCleanPriceSvg(pts) {
-  const arr = (pts && pts.length >= 2) ? pts : [9000, 10000];
-  const w = 580, h = 175, px = 8, py = 18;
-  const lo = Math.min(...arr), hi = Math.max(...arr);
-  const span = Math.max(1, hi - lo);
-  const coords = arr.map((v, i) => [
-    px + (i / (arr.length - 1)) * (w - px * 2),
-    h - py - ((v - lo) / span) * (h - py * 2)
-  ]);
-  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const area = `${coords[0][0].toFixed(1)},${h - 4} ${line} ${coords[coords.length - 1][0].toFixed(1)},${h - 4}`;
-  const end = coords[coords.length - 1];
-  return `
-    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:165px;display:block;">
-      <defs>
-        <linearGradient id="priceFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
-          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
-        </linearGradient>
-      </defs>
-      <polygon points="${area}" fill="url(#priceFill)"/>
-      <polyline points="${line}" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3.8" fill="#60a5fa"/>
-    </svg>
-  `;
-}
-
-function renderLtc20Detail() {
-  const el = document.getElementById('view-ltc20_detail');
-  if (!el || !state.orderbook) return;
-  const zh = lang === 'zh';
-  const ob = state.orderbook;
-  const tk = ob.token;
-  const st = ob.stats;
-  const dtab = state.detailTab;
-  const mode = state.obMode;
-  const maxS = ob.cards.length;
-  const sweepN = Math.min(state.sweepCount || 0, maxS);
-
-  // Left Sub-Tab Body
-  let leftBody = '';
-  if (dtab === 'activity') {
-    const actRows = ob.cards.map(c => `
-      <tr>
-        <td class="mono">LTC-20 ${esc(ob.ticker)} #${esc(c.serial)}</td>
-        <td><span class="badge b-info">${zh ? '挂单' : 'list'}</span></td>
-        <td class="num mono" style="font-weight:700;">${esc(fmtNum(c.amount))}</td>
-        <td class="num mono">
-          <div>Ł ${esc(c.ask_ltc)}</div>
-          <div class="sub-num">${esc(fmtNum(c.unit_lits))} lits/${esc(ob.ticker)}</div>
-        </td>
-        <td class="num mono muted">${esc(c.seller_domain || shortHash(c.seller, 6))}</td>
-      </tr>
-    `).join('');
-    leftBody = `
-      <div class="chart-box">
-        <div class="chart-caption">
-          <span>${zh ? '单价走势 (聪 / 枚)' : 'Unit Price (lits)'}</span>
-          <span class="mono">Low ${esc(fmtNum(st.low_lits))} · High ${esc(fmtNum(st.high_lits))} · Last <strong style="color:#fff;">${esc(fmtNum(st.last_lits))}</strong></span>
-        </div>
-        ${buildCleanPriceSvg(ob.price_series_lits)}
-      </div>
-      <div class="clean-table-wrap">
-        <table>
-          <thead><tr><th>${zh ? '铭文' : 'Inscription'}</th><th>${zh ? '状态' : 'Action'}</th><th class="num">${zh ? '数量' : 'Amount'}</th><th class="num">${zh ? '价格' : 'Price'}</th><th class="num">${zh ? '卖家' : 'Seller'}</th></tr></thead>
-          <tbody>${actRows}</tbody>
-        </table>
-      </div>
-    `;
-  } else if (dtab === 'holders') {
-    const hRows = tk.holders.map(h => `
-      <tr>
-        <td class="muted mono">${esc(h.rank)}</td>
-        <td class="mono">
-          <button class="link-btn mono" data-action="inspect-addr" data-query="${esc(h.domain || h.owner)}" type="button">
-            ${esc(h.domain ? `${h.domain} (${shortHash(h.owner, 6)})` : shortHash(h.owner, 10))}
-          </button>
-        </td>
-        <td class="num mono" style="font-weight:700;">${esc(fmtNum(h.total))}</td>
-        <td class="num mono muted">${esc(h.share_of_minted_pct)}%</td>
-        <td class="num mono muted">${esc(fmtNum(h.transferable))}</td>
-      </tr>
-    `).join('');
-    leftBody = `
-      <div class="clean-table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>${zh ? '地址' : 'Address'}</th><th class="num">${zh ? '总余额' : 'Balance'}</th><th class="num">%</th><th class="num">${zh ? '挂单中' : 'In Cards'}</th></tr></thead>
-          <tbody>${hRows}</tbody>
-        </table>
-      </div>
-    `;
-  } else if (dtab === 'txs') {
-    const txRows = tk.events.map(ev => `
-      <tr>
-        <td class="mono">#${esc(ev.height)}</td>
-        <td><span class="badge ${ev.action === 'transfer' ? 'b-ok' : 'b-info'}">${esc(ev.action)}</span></td>
-        <td class="num mono" style="font-weight:700;">${esc(fmtNum(ev.amount || '-'))}</td>
-        <td class="mono muted">${esc(shortHash(ev.actor || '-', 7))}</td>
-        <td class="num mono"><button class="link-btn mono" data-action="open-tx" data-txid="${esc(ev.txid)}" type="button">${esc(shortHash(ev.txid, 7))}</button></td>
-      </tr>
-    `).join('');
-    leftBody = `
-      <div class="clean-table-wrap">
-        <table>
-          <thead><tr><th>${zh ? '区块' : 'Block'}</th><th>${zh ? '类型' : 'Action'}</th><th class="num">${zh ? '数量' : 'Amount'}</th><th>${zh ? '地址' : 'From'}</th><th class="num">TXID</th></tr></thead>
-          <tbody>${txRows}</tbody>
-        </table>
-      </div>
-    `;
-  } else {
-    // Info tab — exact clean stacked rows like Chikun's Info tab!
-    leftBody = `
-      <div class="info-stack">
-        <div class="info-row-box"><div class="i-lbl">Ticker</div><div class="i-val">${esc(ob.ticker)}</div></div>
-        <div class="info-row-box"><div class="i-lbl">Inscription ID</div><div class="i-val mono">${esc(ob.mainnet_deploy_id)}</div></div>
-        <div class="info-row-box"><div class="i-lbl">Inscription Number</div><div class="i-val mono">${esc(fmtNum(ob.inscription_start))}${ob.inscription_end ? ` → ${esc(fmtNum(ob.inscription_end))}` : ''}</div></div>
-        <div class="info-row-box"><div class="i-lbl">${zh ? '总供应量 (Supply)' : 'Supply'}</div><div class="i-val mono">${esc(fmtNum(tk.maximum))}</div></div>
-        <div class="info-row-box"><div class="i-lbl">${zh ? '已铸造量 (Supply Minted)' : 'Supply Minted'}</div><div class="i-val mono">${esc(fmtNum(st.minted_display))} (${esc(st.mint_progress_display)}%)</div></div>
-        <div class="info-row-box"><div class="i-lbl">${zh ? '单次铸造上限 (Limit Mint)' : 'Limit Mint'}</div><div class="i-val mono">${esc(fmtNum(tk.mint_limit))}</div></div>
-        <div class="info-row-box"><div class="i-lbl">${zh ? '小数精度 (Decimals)' : 'Decimals'}</div><div class="i-val mono">${esc(tk.decimals)}</div></div>
-        <div class="info-row-box"><div class="i-lbl">${zh ? '开源账本校验' : 'Open Consensus Audit'}</div><div class="i-val" style="color:#34d399;">✓ ${esc(zh ? tk.consensus_audit.verdict_zh : tk.consensus_audit.verdict_en)}</div></div>
-      </div>
-    `;
-  }
-
-  // Right Orderbook Body
-  const sweptSlice = ob.cards.slice(0, sweepN);
-  const sweptQty = sweptSlice.reduce((s, c) => s + Number(c.amount), 0);
-  const sweptLtc = sweptSlice.reduce((s, c) => s + Number(c.ask_ltc), 0);
-  const sweptUsd = sweptSlice.reduce((s, c) => s + Number(c.ask_usd), 0);
-
-  let rightOrderbookContent = '';
-  if (mode === 'l2') {
-    const sq = state.l2Quote;
-    rightOrderbookContent = `
-      <div style="padding:4px 2px;">
-        <div class="muted" style="font-size:12.5px;margin-bottom:14px;">
-          ${zh ? '无需凑整张卡片，在 LitVM 二层资金池输入任意零碎 LTC 即可 2 秒闪兑：' : 'Buy or sell any fractional amount instantly via LitVM L2 liquidity pool:'}
-        </div>
-        <div class="field-box" style="margin-bottom:12px;">
-          <label>${zh ? '方向' : 'Direction'}</label>
-          <select id="l2SideSelect">
-            <option value="BUY" ${!sq || sq.side === 'BUY' ? 'selected' : ''}>${zh ? '买入 ' + ob.display_ticker : 'Buy ' + ob.display_ticker}</option>
-            <option value="SELL" ${sq && sq.side === 'SELL' ? 'selected' : ''}>${zh ? '卖出 ' + ob.display_ticker : 'Sell ' + ob.display_ticker}</option>
-          </select>
-        </div>
-        <div class="field-box" style="margin-bottom:14px;">
-          <label>${zh ? '输入数量（买填 LTC / 卖填代币数）' : 'Amount'}</label>
-          <input id="l2AmtInput" type="text" value="${esc(sq && sq.side === 'SELL' ? '5000' : '0.5')}">
-        </div>
-        <button class="primary-btn" style="width:100%;" data-action="run-l2-swap" data-tick="${esc(ob.ticker)}" type="button">${zh ? '实时报价' : 'Quote Instant Swap'}</button>
-        ${sq ? `
-          <div class="info-row-box" style="margin-top:14px;border-color:rgba(59,130,246,0.4);">
-            <div class="i-lbl">${zh ? '预计 2 秒到手' : 'Estimated Output'}</div>
-            <div class="i-val" style="font-size:18px;color:#34d399;">${esc(sq.receive_display)} <span class="muted" style="font-size:12px;">(~$${esc(sq.receive_usd_est)})</span></div>
-            <div class="sub-num" style="margin-top:6px;">${zh ? `费率 ${sq.fee_pct} · 滑点 ${sq.price_impact_pct}%` : `Fee ${sq.fee_pct} · Impact ${sq.price_impact_pct}%`}</div>
-          </div>
-        ` : ''}
-      </div>
-    `;
-  } else if (mode === 'grid') {
-    // Litescribe / UniSat Square Poker Cards
-    rightOrderbookContent = ob.cards.length ? `
-      <div class="ob-scroll">
-        <div class="unisat-grid">
-          ${ob.cards.map((c, idx) => `
-            <div class="u-card ${idx < sweepN ? 'swept' : ''}" data-cardidx="${idx}">
-              <div>
-                <div class="u-top">
-                  <span>${esc(c.display_ticker)}</span>
-                  <span class="mono">#${esc(c.serial)}</span>
-                </div>
-                <div class="u-mid">
-                  <div class="u-qty mono">${esc(fmtNum(c.amount))}</div>
-                  <div class="u-unit mono">${esc(fmtNum(c.unit_lits))} lits/${esc(c.ticker)}</div>
-                  <div class="u-unit-sub mono">$${esc(c.unit_usd)}</div>
-                </div>
-              </div>
-              <div class="u-foot">
-                <div class="u-seller"><span>${zh ? '卖家' : 'Seller'}</span><span class="mono">${esc(c.seller_domain || shortHash(c.seller, 5))}</span></div>
-                <div class="u-total">
-                  <span class="u-ltc mono">Ł ${esc(c.ask_ltc)}</span>
-                  <span class="u-usd mono">$${esc(c.ask_usd)}</span>
-                </div>
-                <button class="u-buy" data-action="buy-card" data-outpoint="${esc(c.outpoint)}" data-ask="${esc(c.ask_ltc)}" data-recbuyer="${esc(c.buyer_suggestion)}" type="button">${zh ? '购买' : 'Buy'}</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    ` : `<div class="muted" style="padding:24px 0;text-align:center;">${zh ? '暂无挂单' : 'No active listings'}</div>`;
-  } else {
-    // Default 'tiered': Exact Chikun Price-Tiered Clean Horizontal Cards
-    rightOrderbookContent = ob.price_tiers.length ? `
-      <div class="ob-scroll">
-        ${ob.price_tiers.map(tier => `
-          <div class="tier-block">
-            <div class="tier-head mono">
-              <span>Ł ${esc(tier.unit_ltc)}</span>
-              <span>$${esc(tier.unit_usd)}</span>
-            </div>
-            ${tier.cards.map(c => `
-              <div class="tier-card ${c.card_index < sweepN ? 'swept' : ''}" data-cardidx="${c.card_index}">
-                <div class="tc-qty mono">${esc(fmtNum(c.amount))}</div>
-                <div class="tc-price mono">
-                  <div class="tc-ltc">Ł ${esc(c.ask_ltc)}</div>
-                  <div class="tc-usd">$${esc(c.ask_usd)}</div>
-                </div>
-                <button class="tc-buy-btn" data-action="buy-card" data-outpoint="${esc(c.outpoint)}" data-ask="${esc(c.ask_ltc)}" data-recbuyer="${esc(c.buyer_suggestion)}" type="button">${zh ? '购买' : 'Buy'}</button>
-              </div>
-            `).join('')}
-          </div>
-        `).join('')}
-      </div>
-    ` : `<div class="muted" style="padding:24px 0;text-align:center;">${zh ? '暂无挂单' : 'No active listings'}</div>`;
-  }
-
-  el.innerHTML = `
-    <button class="back-crumb" data-action="nav-route" data-route="ltc20_list" type="button">← LTC-20</button>
-
-    <div class="market-split">
-      <!-- Left 58%: Token Header + Metrics + Chart/Holders/Txs/Info -->
-      <div>
-        <div class="token-hero">
-          <div class="token-hero-left">
-            <span class="tok-avatar xl" style="background:${esc(ob.avatar_color)};">${esc(ob.avatar)}</span>
-            <div>
-              <h1 class="token-symbol-h1">${esc(ob.display_ticker)}</h1>
-              <div class="muted" style="font-size:12.5px;margin-top:2px;">
-                ${st.is_completed_display ? (zh ? '已全部铸造完成' : '100% Minted') : `${st.mint_progress_display}% ${zh ? '铸造进行中' : 'In-Progress'}`}
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            ${!st.is_completed_display ? `<button class="emerald-btn" data-action="go-inscribe-tick" data-insmode="mint" data-tick="${esc(ob.ticker)}" type="button">${zh ? '去铸造' : 'Mint'}</button>` : ''}
-            <button class="ghost-btn" data-action="go-inscribe-tick" data-insmode="transfer" data-tick="${esc(ob.ticker)}" type="button">${zh ? '上架卖单' : 'List Token'}</button>
-          </div>
-        </div>
-
-        <div class="metrics-row mono">
-          <div class="metric-item"><div class="m-val">Ł ${esc(st.best_ask_ltc)}</div><div class="m-lbl">${zh ? '最低单价' : 'Price'}</div></div>
-          <div class="metric-item"><div class="m-val">Ł ${esc(fmtNum(st.market_cap_ltc))}</div><div class="m-lbl">${zh ? '总市值' : 'Market Cap'}</div></div>
-          <div class="metric-item"><div class="m-val">${esc(fmtNum(tk.maximum))}</div><div class="m-lbl">${zh ? '总供应量' : 'Supply'}</div></div>
-          <div class="metric-item"><div class="m-val">${esc(fmtNum(st.holders_display))}</div><div class="m-lbl">${zh ? '持有人' : 'Holders'}</div></div>
-          <div class="metric-item"><div class="m-val">${esc(fmtNum(st.transactions_display))}</div><div class="m-lbl">${zh ? '交易笔数' : 'Transactions'}</div></div>
-        </div>
-
-        <div class="detail-tabs">
-          <button class="dtab-btn ${dtab === 'activity' ? 'active' : ''}" data-action="set-dtab" data-dtab="activity" type="button">${zh ? '动态' : 'Activity'}</button>
-          <button class="dtab-btn ${dtab === 'holders' ? 'active' : ''}" data-action="set-dtab" data-dtab="holders" type="button">${zh ? '持有人' : 'Holders'}</button>
-          <button class="dtab-btn ${dtab === 'txs' ? 'active' : ''}" data-action="set-dtab" data-dtab="txs" type="button">${zh ? '流转记录' : 'Transactions'}</button>
-          <button class="dtab-btn ${dtab === 'info' ? 'active' : ''}" data-action="set-dtab" data-dtab="info" type="button">${zh ? '信息' : 'Info'}</button>
-        </div>
-
-        ${leftBody}
-      </div>
-
-      <!-- Right 42%: Sweep Slider + Tiered / Grid / L2 Orderbook -->
-      <div class="orderbook-pane">
-        <div class="ob-toolbar">
-          <div class="seg-group">
-            <button class="seg-btn ${mode === 'tiered' ? 'active' : ''}" data-action="set-obmode" data-obmode="tiered" type="button">${zh ? '按单价列表' : 'Orderbook'}</button>
-            <button class="seg-btn ${mode === 'grid' ? 'active' : ''}" data-action="set-obmode" data-obmode="grid" type="button">${zh ? '方块卡片' : 'Cards'}</button>
-            ${ob.ticker in { lite: 1, chik: 1, lits: 1 } ? `<button class="seg-btn ${mode === 'l2' ? 'active' : ''}" data-action="set-obmode" data-obmode="l2" type="button">${zh ? '零碎闪兑' : 'Instant Swap'}</button>` : ''}
-          </div>
-          <span class="muted" style="font-size:12px;">${esc(maxS)} ${zh ? '张在售' : 'Listed'}</span>
-        </div>
-
-        ${mode !== 'l2' && maxS > 0 ? `
-          <div class="sweep-strip">
-            <span class="muted" style="font-size:12px;">${zh ? '扫货' : 'Sweep'}</span>
-            <input id="sweepRangeInput" type="range" min="0" max="${esc(maxS)}" value="${esc(sweepN)}">
-            <span class="sweep-num mono" id="sweepNumLabel">${esc(sweepN)}</span>
-          </div>
-          <div id="sweepCheckoutZone">
-            ${sweepN > 0 ? `
-              <div class="sweep-checkout-bar">
-                <div>
-                  <strong class="mono">${esc(fmtNum(sweptQty))} ${esc(ob.display_ticker)}</strong>
-                  <div class="muted mono" style="font-size:11.5px;">Ł ${sweptLtc.toFixed(4)} (~$${sweptUsd.toFixed(2)})</div>
-                </div>
-                <button class="primary-btn" data-action="exec-sweep" data-tick="${esc(ob.ticker)}" type="button">${zh ? `购买 ${sweepN} 张` : `Buy ${sweepN}`}</button>
-              </div>
-            ` : ''}
-          </div>
-        ` : ''}
-
-        ${rightOrderbookContent}
-      </div>
-    </div>
-  `;
-}
-
-/* =========================================================================
-   VIEW 3: .LTC / .LITE NAMES & NUMBER CLUBS CARD MARKET
-   ========================================================================= */
-function renderNamesView() {
-  const el = document.getElementById('view-names');
-  if (!el || !state.market) return;
-  const zh = lang === 'zh';
-  const items = state.market.listings.filter(x => x.category !== 'LTC20');
-
-  let chkBanner = '';
-  if (state.checkerError) {
-    chkBanner = `<div class="error-msg" style="margin-bottom:16px;">${esc(state.checkerError)}</div>`;
-  } else if (state.checkerResult) {
-    const cr = state.checkerResult;
-    chkBanner = cr.available
-      ? `<div class="highlight-banner"><strong>✓ ${esc(cr.query)}</strong> — ${zh ? '尚未被注册，可立即抢注' : 'Available to register'} <button class="emerald-btn" style="margin-left:10px;padding:4px 11px;" data-action="go-inscribe-domain" data-dom="${esc(cr.query)}" type="button">${zh ? '去铭刻注册' : 'Inscribe Now'}</button></div>`
-      : `<div class="warn-banner"><strong>${esc(cr.query)}</strong> — ${zh ? `已被注册（首发编号 #${cr.record.serial} · 已自动过滤 ${cr.record.invalid_duplicates_blocked} 笔重名废单）` : `Already registered (Serial #${cr.record.serial})`}</div>`;
-  }
-
-  const cards = items.map(it => `
-    <div class="u-card">
-      <div>
-        <div class="u-top">
-          <span>${it.category === 'SNS_DOMAIN' ? '.LTC NAME' : 'NUMBER'}</span>
-          <span style="color:#34d399;">✓ ${zh ? '首发正品' : 'Verified #1'}</span>
-        </div>
-        <div class="u-mid">
-          <div class="u-qty" style="font-size:23px;color:#60a5fa;">${esc(it.title)}</div>
-          <div class="u-unit-sub" style="margin-top:8px;">${esc(zh ? it.subtitle_zh : it.subtitle_en)}</div>
-        </div>
-      </div>
-      <div class="u-foot">
-        <div class="u-seller"><span>${zh ? '持有人' : 'Owner'}</span><span class="mono">${esc(it.seller_domain || shortHash(it.seller, 6))}</span></div>
-        <div class="u-total">
-          <span class="u-ltc mono">Ł ${esc(it.ask_ltc)}</span>
-          <span class="u-usd mono">$${esc(it.ask_usd)}</span>
-        </div>
-        <button class="u-buy" data-action="buy-card" data-outpoint="${esc(it.outpoint)}" data-ask="${esc(it.ask_ltc)}" data-recbuyer="${esc(it.recommended_buyer)}" type="button">${zh ? '购买' : 'Buy'}</button>
-      </div>
-    </div>
-  `).join('');
-
-  el.innerHTML = `
-    <div class="page-head">
-      <h1 class="page-title">${zh ? '.ltc 域名与纯数字靓号' : 'Names & Numbers'}</h1>
-      <div style="display:flex;gap:8px;width:360px;max-width:100%;">
-        <input id="checkerInput" class="inline-input" type="text" value="${esc(state.checkerResult ? state.checkerResult.query : '')}" placeholder="${zh ? '查询域名 (777.ltc) 或数字...' : 'Check 777.ltc or number...'}">
-        <button class="primary-btn" data-action="run-checker" type="button" style="white-space:nowrap;">${zh ? '查重' : 'Check'}</button>
-      </div>
-    </div>
-    ${chkBanner}
-    <div class="unisat-grid">${cards}</div>
-  `;
-}
-
-/* =========================================================================
-   VIEW 4: INSCRIBE & LIST TOKENS STUDIO (Clean Centered UniSat Style)
-   ========================================================================= */
-function renderInscribeView() {
-  const el = document.getElementById('view-inscribe');
-  if (!el) return;
-  const zh = lang === 'zh';
-  const itab = state.insTab;
-  const actionMap = { mint: 'MINT_LTC20', transfer: 'TRANSFER_LTC20', deploy: 'DEPLOY_LTC20', domain: 'REGISTER_DOMAIN' };
-
-  let resHtml = '';
-  if (state.preflightError) {
-    resHtml = `<div class="error-msg">${esc(state.preflightError)}</div>`;
-  } else if (state.preflightResult) {
-    const pf = state.preflightResult;
-    resHtml = pf.safe_to_inscribe ? `
-      <div class="highlight-banner" style="margin-top:16px;margin-bottom:0;">
-        <div style="font-weight:700;color:#34d399;margin-bottom:6px;">✓ ${esc(zh ? pf.reason_zh : pf.reason_en)}</div>
-        <div class="code-box" style="margin-bottom:8px;">${esc(pf.payload_text)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
-          <span class="muted">${zh ? `预计链上网络费: ${pf.estimated_network_fee_ltc} LTC` : `Est. Miner Fee: ${pf.estimated_network_fee_ltc} LTC`}</span>
-          <button class="ghost-btn" data-action="copy-text" data-copy="${esc(pf.payload_text)}" type="button">${zh ? '复制铭文内容' : 'Copy JSON'}</button>
-        </div>
-      </div>
-    ` : `<div class="error-msg" style="margin-top:16px;">✕ ${esc(zh ? pf.reason_zh : pf.reason_en)}</div>`;
-  }
-
-  el.innerHTML = `
-    <div class="inscribe-box">
-      <h2 style="margin:0 0 6px;font-size:21px;font-weight:800;">${zh ? '铭刻 (Inscribe)' : 'Inscribe'}</h2>
-      <div class="muted" style="font-size:13px;margin-bottom:18px;">
-        ${zh ? '刻录前自动校验全网实时余额与重名状态，避免无效手续费损耗。' : 'Real-time consensus check prevents duplicate or minted-out waste.'}
-      </div>
-
-      <div class="seg-group" style="margin-bottom:20px;width:100%;display:grid;grid-template-columns:repeat(4,1fr);">
-        <button class="seg-btn ${itab === 'mint' ? 'active' : ''}" data-action="set-instab" data-instab="mint" type="button">${zh ? '铸造 Mint' : 'Mint'}</button>
-        <button class="seg-btn ${itab === 'transfer' ? 'active' : ''}" data-action="set-instab" data-instab="transfer" type="button">${zh ? '打包卖币' : 'Transfer'}</button>
-        <button class="seg-btn ${itab === 'deploy' ? 'active' : ''}" data-action="set-instab" data-instab="deploy" type="button">${zh ? '部署新币' : 'Deploy'}</button>
-        <button class="seg-btn ${itab === 'domain' ? 'active' : ''}" data-action="set-instab" data-instab="domain" type="button">${zh ? '.ltc 域名' : '.ltc Name'}</button>
-      </div>
-
-      <input type="hidden" id="pfActionSelect" value="${esc(actionMap[itab])}">
-
-      <div class="field-box" style="margin-bottom:14px;">
-        <label>${itab === 'domain' ? (zh ? '域名或纯数字 (例如 dragon.ltc)' : 'Domain or Number') : (zh ? '4 字符代币代号 (Tick)' : '4-Char Ticker')}</label>
-        <input id="pfTargetInput" type="text" value="${esc(itab === 'domain' ? 'dragon.ltc' : (itab === 'mint' ? 'mweb' : (itab === 'deploy' ? 'gold' : state.selectedTick)))}">
-      </div>
-
-      ${itab !== 'domain' ? `
-        <div class="field-box" style="margin-bottom:14px;">
-          <label>${itab === 'deploy' ? (zh ? '总发行上限 (Max Supply)' : 'Max Supply') : (zh ? '数量 (Amount)' : 'Amount')}</label>
-          <input id="pfAmtInput" type="text" value="${esc(itab === 'deploy' ? '21000000' : (itab === 'mint' ? '500' : '1000'))}">
-        </div>
-      ` : ''}
-
-      <button class="primary-btn" style="width:100%;padding:11px;font-size:14px;" data-action="run-preflight" type="button">
-        ${zh ? '下一步 · 校验并生成铭文' : 'Next · Validate & Generate'}
-      </button>
-
-      ${resHtml}
-    </div>
-  `;
-}
-
-/* =========================================================================
-   VIEW 5: PORTFOLIO / MY WALLET (UniSat Portfolio + Trapped LTC Reclaimer)
-   ========================================================================= */
-function renderPortfolioView() {
-  const el = document.getElementById('view-portfolio');
-  if (!el) return;
-  const zh = lang === 'zh';
-  const d = state.address;
-
-  if (!d) {
-    el.innerHTML = `
-      <div class="inscribe-box" style="text-align:center;padding:38px 26px;">
-        <h2 style="margin:0 0 8px;font-size:20px;">${zh ? '查询钱包持仓与可提取废铭文' : 'Wallet Portfolio & Dust LTC Reclaimer'}</h2>
-        <div class="muted" style="font-size:13px;margin-bottom:20px;">${zh ? '输入任意莱特币地址或 .ltc 域名，查看 LTC-20 余额卡片并提取作废旧铭文里的莱特币' : 'Enter any Litecoin address or .ltc domain to view LTC-20 balances and reclaim trapped LTC'}</div>
-        <div class="search-bar" style="max-width:460px;margin:0 auto 14px;">
-          <input id="portQueryInput" type="text" value="888.ltc" placeholder="ltc1q... / 888.ltc">
-          <button class="primary-btn" data-action="load-portfolio" type="button" style="white-space:nowrap;">${zh ? '查看资产' : 'Load'}</button>
-        </div>
-        <div class="quick-samples" style="justify-content:center;">
-          <button class="chip" data-action="inspect-addr" data-query="888.ltc" type="button">888.ltc</button>
-          <button class="chip" data-action="inspect-addr" data-query="whale.ltc" type="button">whale.ltc</button>
-          <button class="chip" data-action="inspect-addr" data-query="halving.lite" type="button">halving.lite</button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  const n = d.native_ltc;
-  const tokCards = d.artifacts.ltc20_balances.map(b => `
-    <div class="u-card">
-      <div>
-        <div class="u-top"><span>LTC-20</span><span class="mono">${esc(b.ticker.toUpperCase())}</span></div>
-        <div class="u-mid" style="padding:14px 0;">
-          <div class="u-qty mono" style="font-size:24px;">${esc(fmtNum(b.total))}</div>
-          <div class="u-unit-sub">${zh ? `可用 ${fmtNum(b.available)} · 待转卡 ${fmtNum(b.transferable)}` : `Avail ${b.available} · Transferable ${b.transferable}`}</div>
-        </div>
-      </div>
-      <div class="u-foot" style="display:flex;gap:6px;">
-        <button class="u-buy" data-action="open-token-page" data-tick="${esc(b.ticker)}" type="button">${zh ? '去市场' : 'Market'}</button>
-        <button class="u-buy" data-action="go-inscribe-tick" data-insmode="transfer" data-tick="${esc(b.ticker)}" type="button">${zh ? '打包卖币' : 'List'}</button>
-      </div>
-    </div>
-  `).join('') || `<div class="muted">${zh ? '该地址暂无 LTC-20 代币' : 'No LTC-20 tokens'}</div>`;
-
-  let psbtBox = '';
-  if (state.psbtError) {
-    psbtBox = `<div class="error-msg">${esc(state.psbtError)}</div>`;
-  } else if (state.psbtResult) {
-    const r = state.psbtResult;
-    psbtBox = `
-      <div class="highlight-banner" style="margin-top:14px;">
-        <div style="font-weight:700;color:#34d399;margin-bottom:6px;">
-          ${zh
-            ? `✓ 已生成免托管提币交易包：合并 ${r.reclaimed_utxo_count} 张失效废单（${r.protected_utxos_locked_count} 个正品铭文已隔离锁死），净取回 ${r.net_reclaimed_ltc} LTC`
-            : `✓ Swept ${r.reclaimed_utxo_count} dead UTXOs (${r.protected_utxos_locked_count} valuable assets untouched) → Net ${r.net_reclaimed_ltc} LTC`}
-        </div>
-        <div class="code-box">${esc(r.psbt_base64)}</div>
-        <div style="margin-top:8px;"><button class="emerald-btn" data-action="copy-text" data-copy="${esc(r.psbt_base64)}" type="button">${zh ? '复制待签名 PSBT' : 'Copy PSBT'}</button></div>
-      </div>
-    `;
-  }
-
-  el.innerHTML = `
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">${esc(d.resolved_domain ? d.resolved_domain.domain : shortHash(d.address, 12))}</h1>
-        <div class="mono muted" style="font-size:12.5px;margin-top:3px;">${esc(d.address)}</div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <input id="portQueryInput" type="text" value="${esc(d.queried)}" style="width:200px;height:36px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 10px;color:#fff;">
-        <button class="ghost-btn" data-action="load-portfolio" type="button">${zh ? '切换地址' : 'Switch'}</button>
-      </div>
-    </div>
-
-    <div class="safety-boxes">
-      <div class="sbox">
-        <div><div class="muted" style="font-size:12px;">${zh ? '可自由花普通余额' : 'Clean Spendable LTC'}</div><div class="sbox-val mono">${esc(n.plain_spendable_ltc)} LTC</div><div class="muted" style="font-size:12px;">${esc(n.plain_utxo_count)} UTXOs</div></div>
-      </div>
-      <div class="sbox">
-        <div><div class="muted" style="font-size:12px;">${zh ? '防误烧已保护铭文/域名' : 'Burn-Locked Assets'}</div><div class="sbox-val mono" style="color:#60a5fa;">${esc(n.protected_utxo_count)} ${zh ? '项' : 'Assets'}</div><div class="muted" style="font-size:12px;">${esc(d.artifacts.canonical_domains.length)} Domains · ${esc(d.artifacts.canonical_numbers.length)} Numbers</div></div>
-      </div>
-      <div class="sbox">
-        <div><div class="muted" style="font-size:12px;">${zh ? '废铭文里可取回的真 LTC' : 'Reclaimable Trapped LTC'}</div><div class="sbox-val mono" style="color:#fbbf24;">${esc(n.reclaimable_dust_ltc)} LTC</div><div class="muted" style="font-size:12px;">${esc(n.reclaimable_utxo_count)} ${zh ? '张作废旧单' : 'Dead UTXOs'}</div></div>
-        ${n.reclaimable_utxo_count > 0 ? `<button class="amber-btn" data-action="reclaim-dust" data-addr="${esc(d.address)}" type="button">${zh ? '一键取回真 LTC' : 'Reclaim LTC'}</button>` : ''}
-      </div>
-    </div>
-    ${psbtBox}
-
-    <h3 style="margin:24px 0 12px;font-size:16px;">${zh ? 'LTC-20 代币资产' : 'LTC-20 Balances'}</h3>
-    <div class="unisat-grid">${tokCards}</div>
-  `;
-}
-
-/* =========================================================================
-   CLEAN CHECKOUT MODAL FOR SINGLE BUY & FLOOR SWEEP
-   ========================================================================= */
-function openBuyCheckoutModal(psbtData) {
-  const zh = lang === 'zh';
-  const isSweep = psbtData.mode === 'NON_CUSTODIAL_BATCH_SWEEP_PSBT';
-  const itemTitle = isSweep
-    ? (zh ? `批量扫货 ${psbtData.swept_cards_count} 张底价卡 (${fmtNum(psbtData.total_tokens_bought)} ${psbtData.display_ticker})` : `Sweep ${psbtData.swept_cards_count} Cards (${psbtData.total_tokens_bought} ${psbtData.display_ticker})`)
-    : psbtData.asset.title;
-  const priceLtc = isSweep ? psbtData.total_ask_ltc : psbtData.ask_price_ltc;
-
-  const html = `
-    <div class="info-stack" style="margin-bottom:16px;">
-      <div class="info-row-box">
-        <div class="i-lbl">${zh ? '购买标的' : 'Asset'}</div>
-        <div class="i-val" style="font-size:18px;color:#60a5fa;">${esc(itemTitle)}</div>
-      </div>
-      <div class="info-row-box">
-        <div class="kv-row"><span>${zh ? '订单价格' : 'Price'}</span><strong class="mono">Ł ${esc(priceLtc)} LTC</strong></div>
-        <div class="kv-row"><span>${zh ? '服务费率' : 'Market Fee'}</span><span style="color:#34d399;">${esc(psbtData.platform_fee_pct)} (VIP -${esc(psbtData.fee_discount_pct)}%)</span></div>
-        <div class="kv-row"><span>${zh ? '链上矿工费' : 'Network Fee'}</span><span class="mono">${esc(psbtData.miner_fee_ltc)} LTC</span></div>
-        <div class="kv-row"><span>${zh ? '买家付款钱包' : 'Buyer Wallet'}</span><span class="mono">${esc(psbtData.buyer_domain || shortHash(psbtData.buyer, 10))} (${zh ? `已保护 ${psbtData.buyer_protected_assets_locked} 项铭文不误烧` : `${psbtData.buyer_protected_assets_locked} assets locked`})</span></div>
-      </div>
-    </div>
-    <div class="muted" style="font-size:12px;margin-bottom:6px;">BIP-174 Unsigned Atomic Swap PSBT</div>
-    <div class="code-box" style="margin-bottom:14px;">${esc(psbtData.psbt_base64)}</div>
-    <div style="display:flex;gap:10px;">
-      <button class="primary-btn" style="flex:1;padding:11px;" data-action="sign-modal-psbt" data-psbthex="${esc(psbtData.psbt_hex)}" type="button">${zh ? '在钱包中签名确认' : 'Sign in Wallet'}</button>
-      <button class="ghost-btn" data-action="copy-text" data-copy="${esc(psbtData.psbt_base64)}" type="button">${zh ? '复制 PSBT' : 'Copy PSBT'}</button>
-    </div>
-    <div id="modalSignFeedback" class="muted" style="font-size:12px;margin-top:10px;"></div>
-  `;
-  openModal(zh ? '确认购买铭文' : 'Confirm Inscription Purchase', html);
-}
-
-/* =========================================================================
-   SECONDARY ECOSYSTEM VIEWS (Cleanly Preserved Under "生态工具 ▾")
-   ========================================================================= */
-function renderSecondaryView() {
-  const r = state.route;
-  const zh = lang === 'zh';
-  if (r === 'overview' && state.overview) {
-    const ov = state.overview.overview;
-    const rows = ov.recent_blocks.map(b => `
-      <tr>
-        <td class="mono">#${esc(b.height)}</td>
-        <td class="mono">${esc(b.tx_count)}</td>
-        <td class="num mono">${esc(b.total_out_ltc)} LTC</td>
-        <td class="num mono">${esc(fmtNum(b.mweb_supply_ltc))} LTC</td>
-        <td class="num mono">${esc(shortHash(b.hash, 10))}</td>
-      </tr>
-    `).join('');
-    document.getElementById('view-overview').innerHTML = `
-      <div class="page-head"><h1 class="page-title">${zh ? '主网最新区块与隐私池账本' : 'Mainnet Blocks & MWEB'}</h1></div>
-      <div class="clean-table-wrap"><table><thead><tr><th>${zh ? '高度' : 'Height'}</th><th>Txs</th><th class="num">${zh ? '区块产出流转' : 'Output'}</th><th class="num">MWEB Pool</th><th class="num">Hash</th></tr></thead><tbody>${rows}</tbody></table></div>
-    `;
-  } else if (r === 'mweb' && state.shieldAudit) {
-    const sh = state.shieldAudit;
-    document.getElementById('view-mweb').innerHTML = `
-      <div class="page-head"><h1 class="page-title">${zh ? 'MWEB 隐私池总账风控审计' : 'MWEB Shield Audit'}</h1></div>
-      <div class="safety-boxes">
-        <div class="sbox"><div class="muted">${zh ? '安全等级' : 'Risk Level'}</div><div class="sbox-val" style="color:#fbbf24;">${esc(sh.risk_level)}</div></div>
-        <div class="sbox"><div class="muted">${zh ? '建议交易所确认数' : 'Recommended Confs'}</div><div class="sbox-val mono">${esc(sh.recommended_cex_confirmations)} Blocks</div></div>
-        <div class="sbox"><div class="muted">${zh ? 'BLAKE3 账本吻合率' : 'Integrity'}</div><div class="sbox-val mono" style="color:#34d399;">${esc(sh.integrity_rate_pct)}%</div></div>
-      </div>
-    `;
-  } else if (r === 'halving' && state.halving && state.eco) {
-    const hv = state.halving;
-    const inst = state.eco.institutional.map(i => `<tr><td>${esc(i.category)}</td><td><strong>${esc(i.entity)}</strong></td><td>${esc(zh ? i.highlight_zh : i.highlight_en)}</td><td><span class="badge b-ok">${esc(i.status)}</span></td></tr>`).join('');
-    document.getElementById('view-halving').innerHTML = `
-      <div class="page-head"><h1 class="page-title">${zh ? `2027 莱特币减半倒计时 (${hv.days_remaining} 天)` : `2027 Halving (${hv.days_remaining} Days)`}</h1></div>
-      <div class="clean-table-wrap"><table><thead><tr><th>Category</th><th>Entity</th><th>Highlight</th><th>Status</th></tr></thead><tbody>${inst}</tbody></table></div>
-    `;
-  } else if (r === 'earn' && state.earnVaults && state.earnSim) {
-    const cards = state.earnVaults.vaults.map(v => `
-      <div class="card" style="margin-bottom:0;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong>${esc(zh ? v.name_zh : v.name_en)}</strong><span class="badge b-ok">${esc(v.net_apy_pct)}% APY</span></div>
-        <div class="muted" style="font-size:12.5px;">${esc(zh ? v.strategy_zh : v.strategy_en)}</div>
-      </div>
-    `).join('');
-    document.getElementById('view-earn').innerHTML = `<div class="page-head"><h1 class="page-title">yLTC Earn</h1></div><div class="three-col">${cards}</div>`;
-  } else if (r === 'payfi' && state.payfiQuote) {
-    const qt = state.payfiQuote;
-    document.getElementById('view-payfi').innerHTML = `
-      <div class="page-head"><h1 class="page-title">${zh ? '.ltc 域名收银与隐私币闪兑 USDC' : '.ltc Domain PayFi Router'}</h1></div>
-      <div class="card">
-        <div class="kv-row"><span>Merchant</span><strong>${esc(qt.merchant.handle)} (VIP -${esc(qt.merchant.fee_discount_pct)}%)</strong></div>
-        <div class="kv-row"><span>Best Route (20 LTC → Clean USDC)</span><strong style="color:#34d399;">${esc(qt.best_route.estimated_receive)} USDC (${esc(qt.best_route.provider)})</strong></div>
-      </div>
-    `;
-  } else if (r === 'perps' && state.perpMarkets) {
-    const rows = state.perpMarkets.markets.map(m => `<tr><td><strong>${esc(m.symbol)}</strong></td><td>${esc(zh ? m.title_zh : m.title_en)}</td><td class="num mono">$${esc(m.mark_price_usd)}</td><td class="num mono">${esc(m.max_leverage_x)}x</td></tr>`).join('');
-    document.getElementById('view-perps').innerHTML = `<div class="page-head"><h1 class="page-title">${zh ? '白银与实物铜链上合约' : 'Silver & Copper Perps'}</h1></div><div class="clean-table-wrap"><table><thead><tr><th>Symbol</th><th>Asset</th><th class="num">Price</th><th class="num">Max Lev</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  } else if (r === 'developers') {
-    const presets = ['/v1/ltc20/board', '/v1/ltc20/orderbook?tick=lite', '/v1/ltc20/sweep-psbt?tick=lite&count=3&buyer=whale.ltc', '/v1/ltc20/token?tick=lite', '/v1/address?q=888.ltc'];
-    document.getElementById('view-developers').innerHTML = `
-      <div class="page-head"><h1 class="page-title">Open API</h1></div>
-      <div class="quick-samples" style="margin-bottom:12px;">${presets.map(p => `<button class="chip mono" data-action="api-preset" data-ep="${esc(p)}" type="button">${esc(p)}</button>`).join('')}</div>
-      <pre class="code-box" style="max-height:480px;">${esc(state.apiOutput)}</pre>
-    `;
-  }
-}
-
-function renderCurrentView() {
-  syncChromeLabels();
-  if (state.route === 'ltc20_list') renderLtc20List();
-  else if (state.route === 'ltc20_detail') renderLtc20Detail();
-  else if (state.route === 'names') renderNamesView();
-  else if (state.route === 'inscribe') renderInscribeView();
-  else if (state.route === 'portfolio') renderPortfolioView();
-  else renderSecondaryView();
-}
-
-function openModal(title, html) {
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('inspectorModal').classList.remove('hidden');
-}
-
-function closeModal() {
-  document.getElementById('inspectorModal').classList.add('hidden');
-}
-
-async function openTxModal(txid) {
-  const res = await fetch('/v1/tx?txid=' + encodeURIComponent(txid));
-  const tx = await res.json();
-  if (!res.ok) return;
-  const rows = tx.outputs.map(o => `<tr><td class="mono">#${esc(o.vout)}</td><td class="mono">${esc(o.value_ltc)} LTC</td><td class="mono">${esc(shortHash(o.address, 12))}</td></tr>`).join('');
-  openModal(`Transaction · Block #${tx.height}`, `<div class="clean-table-wrap"><table><thead><tr><th>Vout</th><th>Value</th><th>Address</th></tr></thead><tbody>${rows}</tbody></table></div>`);
-}
-
-async function loadTokenDetail(tick) {
-  const t = (tick || 'lite').toLowerCase();
-  state.selectedTick = t;
-  state.sweepCount = 0;
-  const res = await fetch('/v1/ltc20/orderbook?tick=' + encodeURIComponent(t));
-  if (res.ok) {
-    state.orderbook = await res.json();
-    if (t in { lite: 1, chik: 1, lits: 1 }) {
-      const qRes = await fetch(`/v1/ltc20/l2-swap?ticker=${encodeURIComponent(t)}&side=BUY&amount=0.5&trader=888.ltc`);
-      if (qRes.ok) state.l2Quote = await qRes.json();
-    }
-    setRoute('ltc20_detail');
-  }
-}
-
-async function handleGlobalSearch(raw) {
-  const errEl = document.getElementById('searchError');
-  errEl.classList.add('hidden');
-  const q = (raw || '').trim();
-  if (!q) return;
-
-  const res = await fetch('/v1/address?q=' + encodeURIComponent(q));
-  const data = await res.json();
-  if (!res.ok) {
-    errEl.textContent = data.error || 'Not found';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  if (data.result_kind === 'LTC20_TOKEN') {
-    await loadTokenDetail(data.token.ticker);
-  } else if (data.result_kind === 'TX') {
-    await openTxModal(data.tx.txid);
-  } else if (data.result_kind === 'BLOCK') {
-    openModal(`Block #${data.block.height}`, `<div class="info-row-box"><div class="i-lbl">Hash</div><div class="i-val mono">${esc(data.block.hash)}</div></div>`);
-  } else {
-    state.address = data;
-    state.psbtResult = null;
-    state.psbtError = '';
-    setRoute('portfolio');
-  }
-}
-
-async function init() {
-  const [brd, ob, mkt, l2p, l2q, ov, sh, hv, ec, ev, es, pq, pm] = await Promise.all([
-    fetch('/v1/ltc20/board').then(r => r.json()),
-    fetch('/v1/ltc20/orderbook?tick=lite').then(r => r.json()),
-    fetch('/v1/ltc20/market').then(r => r.json()),
-    fetch('/v1/ltc20/l2-pools').then(r => r.json()),
-    fetch('/v1/ltc20/l2-swap?ticker=lite&side=BUY&amount=0.5&trader=888.ltc').then(r => r.json()),
-    fetch('/v1/overview').then(r => r.json()),
-    fetch('/v1/shield/audit').then(r => r.json()),
-    fetch('/v1/halving').then(r => r.json()),
-    fetch('/v1/ecosystem').then(r => r.json()),
-    fetch('/v1/earn/vaults').then(r => r.json()),
-    fetch('/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=36.75&days=180').then(r => r.json()),
-    fetch('/v1/payfi/quote?merchant=888.ltc&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE').then(r => r.json()),
-    fetch('/v1/perps/markets').then(r => r.json())
-  ]);
-  state.board = brd;
-  state.orderbook = ob;
-  state.market = mkt;
-  state.l2Pools = l2p;
-  state.l2Quote = l2q;
-  state.overview = ov;
-  state.shieldAudit = sh;
-  state.halving = hv;
-  state.eco = ec;
-  state.earnVaults = ev;
-  state.earnSim = es;
-  state.payfiQuote = pq;
-  state.perpMarkets = pm;
-  state.apiOutput = JSON.stringify(ob, null, 2);
-  renderCurrentView();
-}
-
-/* Event Delegation */
-document.addEventListener('click', async e => {
-  const btn = e.target.closest('[data-action]');
-  if (!btn) {
-    if (!e.target.closest('.nav-more-wrap')) {
-      document.getElementById('moreDropdown')?.classList.add('hidden');
-    }
-    return;
-  }
-  const act = btn.dataset.action;
-
-  if (act === 'nav-route') {
-    setRoute(btn.dataset.route);
-  } else if (act === 'toggle-more-menu') {
-    document.getElementById('moreDropdown')?.classList.toggle('hidden');
-  } else if (act === 'board-filter') {
-    state.boardFilter = btn.dataset.filter;
-    renderLtc20List();
-  } else if (act === 'open-token-page') {
-    closeModal();
-    await loadTokenDetail(btn.dataset.tick);
-  } else if (act === 'set-dtab') {
-    state.detailTab = btn.dataset.dtab;
-    renderLtc20Detail();
-  } else if (act === 'set-obmode') {
-    state.obMode = btn.dataset.obmode;
-    renderLtc20Detail();
-  } else if (act === 'buy-card') {
-    const buyer = state.buyerHandle || btn.dataset.recbuyer || 'whale.ltc';
-    let res = await fetch(`/v1/ltc20/buy-psbt?outpoint=${encodeURIComponent(btn.dataset.outpoint)}&ask_ltc=${encodeURIComponent(btn.dataset.ask)}&buyer=${encodeURIComponent(buyer)}&feerate=2`);
-    if (!res.ok && btn.dataset.recbuyer) {
-      res = await fetch(`/v1/ltc20/buy-psbt?outpoint=${encodeURIComponent(btn.dataset.outpoint)}&ask_ltc=${encodeURIComponent(btn.dataset.ask)}&buyer=${encodeURIComponent(btn.dataset.recbuyer)}&feerate=2`);
-    }
-    const data = await res.json();
-    if (res.ok) openBuyCheckoutModal(data);
-  } else if (act === 'exec-sweep') {
-    const tick = btn.dataset.tick || state.selectedTick;
-    const cnt = Math.max(1, state.sweepCount || 1);
-    const res = await fetch(`/v1/ltc20/sweep-psbt?tick=${encodeURIComponent(tick)}&count=${encodeURIComponent(cnt)}&buyer=${encodeURIComponent(state.buyerHandle)}&feerate=2`);
-    const data = await res.json();
-    if (res.ok) openBuyCheckoutModal(data);
-  } else if (act === 'sign-modal-psbt') {
-    const fb = document.getElementById('modalSignFeedback');
-    const provider = window.litescribe || (window.okxwallet && window.okxwallet.litecoin) || null;
-    if (provider && typeof provider.signPsbt === 'function') {
-      try {
-        const signed = await provider.signPsbt(btn.dataset.psbthex, { autoFinalized: false });
-        if (fb) fb.textContent = `✓ Signed (${signed.slice(0, 20)}...)`;
-      } catch (err) {
-        if (fb) fb.textContent = String(err.message || err);
-      }
-    } else if (fb) {
-      fb.textContent = lang === 'zh'
-        ? '未检测到浏览器插件钱包（Litescribe / OKX），可点击右侧“复制 PSBT”导入本地钱包离线签名。'
-        : 'No extension wallet detected. Copy PSBT to sign locally in your wallet.';
-    }
-  } else if (act === 'run-l2-swap') {
-    const tick = btn.dataset.tick || state.selectedTick || 'lite';
-    const side = document.getElementById('l2SideSelect')?.value || 'BUY';
-    const amt = document.getElementById('l2AmtInput')?.value || '0.5';
-    const res = await fetch(`/v1/ltc20/l2-swap?ticker=${encodeURIComponent(tick)}&side=${encodeURIComponent(side)}&amount=${encodeURIComponent(amt)}&trader=888.ltc`);
-    if (res.ok) { state.l2Quote = await res.json(); renderLtc20Detail(); }
-  } else if (act === 'go-inscribe-tick') {
-    state.insTab = btn.dataset.insmode || 'mint';
-    state.selectedTick = btn.dataset.tick || 'lite';
-    state.preflightResult = null;
-    state.preflightError = '';
-    setRoute('inscribe');
-  } else if (act === 'go-inscribe-domain') {
-    state.insTab = 'domain';
-    state.preflightResult = null;
-    setRoute('inscribe');
-    const inp = document.getElementById('pfTargetInput');
-    if (inp) inp.value = btn.dataset.dom || 'dragon.ltc';
-  } else if (act === 'set-instab') {
-    state.insTab = btn.dataset.instab;
-    state.preflightResult = null;
-    state.preflightError = '';
-    renderInscribeView();
-  } else if (act === 'run-preflight') {
-    const pfa = document.getElementById('pfActionSelect')?.value || 'MINT_LTC20';
-    const pft = document.getElementById('pfTargetInput')?.value || 'lite';
-    const pfm = document.getElementById('pfAmtInput')?.value || '';
-    const url = pfa === 'DEPLOY_LTC20'
-      ? `/v1/ltc20/preflight?action=DEPLOY_LTC20&target=${encodeURIComponent(pft)}&max=${encodeURIComponent(pfm || '21000000')}&lim=1000`
-      : `/v1/ltc20/preflight?action=${encodeURIComponent(pfa)}&target=${encodeURIComponent(pft)}&amount=${encodeURIComponent(pfm)}&sender=888.ltc`;
-    const res = await fetch(url);
-    const data = await res.json();
-    if (res.ok) { state.preflightResult = data; state.preflightError = ''; }
-    else { state.preflightResult = null; state.preflightError = data.error; }
-    renderInscribeView();
-  } else if (act === 'run-checker') {
-    const q = document.getElementById('checkerInput')?.value || '';
-    const res = await fetch('/v1/check-artifact?q=' + encodeURIComponent(q));
-    const data = await res.json();
-    if (res.ok) { state.checkerResult = data; state.checkerError = ''; }
-    else { state.checkerResult = null; state.checkerError = data.error; }
-    renderNamesView();
-  } else if (act === 'connect-wallet') {
-    const provider = window.litescribe || (window.okxwallet && window.okxwallet.litecoin) || null;
-    let addrQuery = '888.ltc';
-    if (provider && typeof provider.requestAccounts === 'function') {
-      try {
-        const accs = await provider.requestAccounts();
-        if (accs && accs.length) addrQuery = accs[0];
-      } catch (_) {}
-    }
-    const res = await fetch('/v1/address?q=' + encodeURIComponent(addrQuery));
-    if (res.ok) {
-      state.address = await res.json();
-      state.walletConnected = true;
-      state.walletLabel = state.address.resolved_domain ? state.address.resolved_domain.domain : shortHash(state.address.address, 5);
-      setRoute('portfolio');
-    }
-  } else if (act === 'load-portfolio') {
-    const q = document.getElementById('portQueryInput')?.value || '888.ltc';
-    await handleGlobalSearch(q);
-  } else if (act === 'inspect-addr') {
-    await handleGlobalSearch(btn.dataset.query);
-  } else if (act === 'reclaim-dust') {
-    const res = await fetch(`/v1/psbt/reclaim?address=${encodeURIComponent(btn.dataset.addr)}&feerate=2`);
-    const data = await res.json();
-    if (res.ok) { state.psbtResult = data; state.psbtError = ''; }
-    else state.psbtError = data.error;
-    renderPortfolioView();
-  } else if (act === 'open-tx') {
-    await openTxModal(btn.dataset.txid);
-  } else if (act === 'copy-text') {
-    if (navigator.clipboard && btn.dataset.copy) {
-      await navigator.clipboard.writeText(btn.dataset.copy);
-      const old = btn.textContent;
-      btn.textContent = lang === 'zh' ? '已复制 ✓' : 'Copied ✓';
-      setTimeout(() => { btn.textContent = old; }, 1400);
-    }
-  } else if (act === 'api-preset') {
-    const data = await fetch(btn.dataset.ep).then(r => r.json());
-    state.apiOutput = JSON.stringify(data, null, 2);
-    renderSecondaryView();
-  }
-});
-
-/* Smooth 60fps Sweep Slider & Search Filter */
-document.addEventListener('input', e => {
-  if (e.target && e.target.id === 'sweepRangeInput') {
-    const n = Number(e.target.value || 0);
-    state.sweepCount = n;
-    const ob = state.orderbook;
-    if (!ob) return;
-    const lbl = document.getElementById('sweepNumLabel');
-    if (lbl) lbl.textContent = String(n);
-    document.querySelectorAll('[data-cardidx]').forEach(el => {
-      el.classList.toggle('swept', Number(el.dataset.cardidx) < n);
+(() => {
+  'use strict';
+
+  const STATE = {
+    lang: 'zh',
+    route: 'overview',
+    pulse: null,
+    litvm: null,
+    inscriptions: null,
+    selectedTicker: 'lite',
+    selectedStrategy: 'lithium_supply',
+    yieldLtcAmount: 100,
+    domainResults: null,
+    walletQuery: '',
+    walletResult: null,
+    connectedEvm: null,
+    completedQuests: JSON.parse(localStorage.getItem('litepolis_quests_v5') || '{}'),
+  };
+
+  const I18N = {
+    zh: {
+      brandSub: '莱特币生态总入口',
+      tabOverview: '总览 · 2027减半',
+      tabLitvm: 'LitVM 二层与生息',
+      tabInscriptions: '铭文与老域名',
+      tabWallet: '全能查钱包',
+      connectWallet: '连接钱包',
+      footerLeft: 'LITEPOLIS · 莱特币 2027 减半、LitVM 二层、全能查账与 LTC-20 一站式入口',
+      footerRight: '100% 纯只读不碰私钥 · 资金永远留在你自己的钱包',
+    },
+    en: {
+      brandSub: 'Litecoin Super Portal',
+      tabOverview: 'Overview · Halving',
+      tabLitvm: 'LitVM L2 & Yield',
+      tabInscriptions: 'LTC-20 & .ltc',
+      tabWallet: 'Wallet Scanner',
+      connectWallet: 'Connect Wallet',
+      footerLeft: 'LITEPOLIS · Litecoin 2027 Halving, LitVM Layer 2, Wallet & LTC-20 Hub',
+      footerRight: '100% Non-Custodial · Read-Only · Your Keys Never Leave Your Wallet',
+    },
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  function fmtNum(n, digits = 0) {
+    if (n === null || n === undefined || Number.isNaN(Number(n))) return '--';
+    return Number(n).toLocaleString('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     });
-    const zone = document.getElementById('sweepCheckoutZone');
-    if (zone) {
-      if (n > 0) {
-        const sl = ob.cards.slice(0, n);
-        const qty = sl.reduce((s, c) => s + Number(c.amount), 0);
-        const ltc = sl.reduce((s, c) => s + Number(c.ask_ltc), 0);
-        const usd = sl.reduce((s, c) => s + Number(c.ask_usd), 0);
-        const zh = lang === 'zh';
-        zone.innerHTML = `
-          <div class="sweep-checkout-bar">
-            <div>
-              <strong class="mono">${esc(fmtNum(qty))} ${esc(ob.display_ticker)}</strong>
-              <div class="muted mono" style="font-size:11.5px;">Ł ${ltc.toFixed(4)} (~$${usd.toFixed(2)})</div>
-            </div>
-            <button class="primary-btn" data-action="exec-sweep" data-tick="${esc(ob.ticker)}" type="button">${zh ? `购买 ${n} 张` : `Buy ${n}`}</button>
-          </div>
-        `;
-      } else {
-        zone.innerHTML = '';
-      }
+  }
+
+  function fmtUsdCompact(n) {
+    const v = Number(n || 0);
+    if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+    if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
+    if (v >= 1e3) return `$${(v / 1e3).toFixed(1)}K`;
+    return `$${v.toFixed(2)}`;
+  }
+
+  function shortAddr(addr) {
+    if (!addr || addr.length < 16) return addr || '--';
+    return `${addr.slice(0, 10)}...${addr.slice(-6)}`;
+  }
+
+  function timeAgo(ts) {
+    if (!ts) return '--';
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(ts));
+    if (diff < 60) return STATE.lang === 'zh' ? `${diff} 秒前` : `${diff}s ago`;
+    if (diff < 3600) return STATE.lang === 'zh' ? `${Math.floor(diff / 60)} 分钟前` : `${Math.floor(diff / 60)}m ago`;
+    return STATE.lang === 'zh' ? `${Math.floor(diff / 3600)} 小时前` : `${Math.floor(diff / 3600)}h ago`;
+  }
+
+  function showToast(msg, kind = 'info') {
+    const el = $('#toastBanner');
+    el.textContent = msg;
+    el.className = `toast ${kind}`;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 5000);
+  }
+
+  function openModal(title, html) {
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = html;
+    $('#modalBackdrop').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    $('#modalBackdrop').classList.add('hidden');
+  }
+
+  async function apiGet(path) {
+    const r = await fetch(path);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || `请求失败 (${r.status})`);
+    return data;
+  }
+
+  function applyStaticI18n() {
+    const dict = I18N[STATE.lang];
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    $('#langToggleBtn').textContent = STATE.lang === 'zh' ? 'EN' : '中文';
+    if (STATE.connectedEvm) {
+      $('#connectWalletBtn').textContent = shortAddr(STATE.connectedEvm);
     }
-  } else if (e.target && e.target.id === 'tickFilterInput') {
-    state.boardSearch = e.target.value || '';
-    renderLtc20List();
-    const inp = document.getElementById('tickFilterInput');
-    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
-});
 
-document.getElementById('langBtn').addEventListener('click', () => {
-  lang = lang === 'zh' ? 'en' : 'zh';
-  renderCurrentView();
-});
-document.getElementById('searchInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') handleGlobalSearch(e.target.value);
-});
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'SELECT') {
-    e.preventDefault();
-    document.getElementById('searchInput')?.focus();
+  function switchRoute(route) {
+    STATE.route = route;
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.route === route);
+    });
+    document.querySelectorAll('.view-section').forEach((sec) => {
+      sec.classList.toggle('hidden', sec.id !== `view-${route}`);
+    });
+    if (route === 'overview') loadOverview();
+    if (route === 'litvm') loadLitvm();
+    if (route === 'inscriptions') loadInscriptions();
+    if (route === 'wallet') renderWalletView();
   }
-});
-document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-document.getElementById('inspectorModal').addEventListener('click', e => {
-  if (e.target.id === 'inspectorModal') closeModal();
-});
 
-init();
+  // =========================================================================
+  // 1. 总览 · 2027 减半
+  // =========================================================================
+  async function loadOverview() {
+    const root = $('#view-overview');
+    if (!STATE.pulse) {
+      root.innerHTML = `<div class="loading-box">正在实时连接莱特币主网、LitVM 二层与 Base 链数据...</div>`;
+    }
+    try {
+      STATE.pulse = await apiGet('/v1/live/pulse');
+      renderOverview();
+    } catch (err) {
+      root.innerHTML = `<div class="card">加载实时行情失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderOverview() {
+    const d = STATE.pulse;
+    if (!d) return;
+    const zh = STATE.lang === 'zh';
+    const h = d.halving;
+    const p = d.price;
+    const net = d.network;
+    const lv = d.litvm;
+    const cb = d.cbltc;
+    const chgCls = p.change_24h_pct >= 0 ? 'up' : 'down';
+    const chgSign = p.change_24h_pct >= 0 ? '+' : '';
+    const etaDate = new Date(h.estimated_timestamp * 1000).toISOString().slice(0, 10);
+
+    const blocksHtml = (net.latest_blocks || [])
+      .map(
+        (b) => `
+        <tr>
+          <td class="mono"><a href="https://litecoinspace.org/block/${esc(b.id)}" target="_blank" rel="noopener">#${fmtNum(b.height)}</a></td>
+          <td>${timeAgo(b.timestamp)}</td>
+          <td class="num">${fmtNum(b.tx_count)} ${zh ? '笔' : 'txs'}</td>
+          <td class="num muted">${(Number(b.size || 0) / 1024).toFixed(1)} KB</td>
+        </tr>`
+      )
+      .join('');
+
+    const catalystsHtml = (d.catalysts || [])
+      .map(
+        (c) => `
+        <div style="padding:12px 0; border-bottom:1px solid rgba(148,163,184,0.1);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong>${esc(zh ? c.name : c.name_en)}</strong>
+            <span class="badge badge-blue">${esc(zh ? c.metric : c.metric_en)}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px;">${esc(zh ? c.detail_zh : c.detail_en)}</div>
+        </div>`
+      )
+      .join('');
+
+    $('#view-overview').innerHTML = `
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-kicker">
+              <span class="badge badge-live"><span class="live-dot"></span>${zh ? '主网实时同步中' : 'Mainnet Live'}</span>
+              <span class="badge badge-amber">${zh ? '2027 第四次减半倒计时' : '2027 4th Halving Countdown'}</span>
+            </div>
+            <h1 class="hero-title">${zh ? '莱特币 2027 减半与二层生态总入口' : 'Litecoin 2027 Halving & LitVM Hub'}</h1>
+            <div class="muted" style="font-size:13.5px;">
+              ${
+                zh
+                  ? `区块高度达到 <strong class="mono">#${fmtNum(h.target_height)}</strong> 时，区块奖励从 <strong>6.25 LTC</strong> 砍半到 <strong>3.125 LTC</strong>（每天新产出从 3,600 枚降到 1,800 枚）。`
+                  : `At block <strong class="mono">#${fmtNum(h.target_height)}</strong>, block reward drops from <strong>6.25</strong> to <strong>3.125 LTC</strong>.`
+              }
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="countdown-big">
+              <span class="countdown-num num">${fmtNum(h.days_remaining)}</span>
+              <span class="countdown-unit">${zh ? '天' : 'Days'}</span>
+              <span class="countdown-num num">${h.hours_remaining}</span>
+              <span class="countdown-unit">${zh ? '小时' : 'Hrs'}</span>
+            </div>
+            <div class="muted mono" style="font-size:12px;">
+              ${zh ? '预计减半日期' : 'Est. Date'}: ${etaDate} · ${zh ? '剩余' : 'Left'} ${fmtNum(h.blocks_remaining)} ${zh ? '区块' : 'blocks'}
+            </div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${h.progress_pct}%;"></div>
+        </div>
+        <div class="hero-meta-row mono">
+          <span>${zh ? '当前真实高度' : 'Current Height'}: #${fmtNum(h.current_height)}</span>
+          <span>${zh ? '本轮减半进度' : 'Cycle Progress'}: ${h.progress_pct}%</span>
+          <span>${zh ? '目标高度' : 'Target'}: #${fmtNum(h.target_height)}</span>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>${zh ? 'LTC 实时币价' : 'LTC Spot Price'}</span>
+            <span class="badge badge-live">${esc(p.source)}</span>
+          </div>
+          <div class="kpi-val num">$${fmtNum(p.usd, 2)} <span class="${chgCls}" style="font-size:14px;font-weight:700;">${chgSign}${p.change_24h_pct}%</span></div>
+          <div class="kpi-sub">${zh ? '总市值' : 'MCap'} ${fmtUsdCompact(p.market_cap_usd)} · 24h ${fmtUsdCompact(p.volume_24h_usd)}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>${zh ? 'LitVM 二层网络' : 'LitVM Layer 2'}</span>
+            <span class="badge ${lv.live ? 'badge-live' : 'badge-amber'}">${lv.live ? (zh ? '实时在线' : 'Online') : 'RPC'}</span>
+          </div>
+          <div class="kpi-val mono">#${fmtNum(lv.block_number)}</div>
+          <div class="kpi-sub">Chain ID ${lv.chain_id} · Gas ${lv.gas_gwei} Gwei · ${zh ? '测试网空投冲刺' : 'Testnet Live'}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>${zh ? 'Base 链 cbLTC 流通量' : 'Base cbLTC Supply'}</span>
+            <span class="badge ${cb.live ? 'badge-live' : 'badge-amber'}">Base</span>
+          </div>
+          <div class="kpi-val num">${fmtNum(cb.supply, 0)} <span style="font-size:13px;color:var(--text-muted);">cbLTC</span></div>
+          <div class="kpi-sub">${zh ? '实时锁仓约' : 'TVL'} ${fmtUsdCompact(cb.tvl_usd)} · ${zh ? '不足总市值 0.1%' : '<0.1% of LTC MCap'}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span>${zh ? '全网算力与手续费' : 'Hashrate & Fee'}</span>
+            <span class="badge badge-live">L1</span>
+          </div>
+          <div class="kpi-val num">${net.hashrate_phs} <span style="font-size:14px;color:var(--text-muted);">PH/s</span></div>
+          <div class="kpi-sub">${zh ? '当前转账约' : 'Tx Fee'} ~$${net.typical_tx_usd} (${net.fastest_fee_lit_vb} lit/vB) · ${zh ? '待确认' : 'Mempool'} ${fmtNum(net.mempool_txs)}</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <button class="action-card" data-jump="litvm" type="button">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="action-title">🚀 ${zh ? '去玩 LitVM 二层 · 薅空投' : 'Explore LitVM L2 & Quests'}</span>
+            <span class="badge badge-amber">${zh ? '最热风口' : 'Hot'}</span>
+          </div>
+          <div class="action-desc">${zh ? '一键把 LitVM 加进钱包，领免费测试币，按步骤走完官方生态打卡并测算存币生息。' : 'Add LitVM to MetaMask in 1 click, claim faucet zkLTC and track ecosystem quests.'}</div>
+        </button>
+
+        <button class="action-card" data-jump="inscriptions" type="button">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="action-title">🏷️ ${zh ? '查 .ltc 老域名 & LTC-20' : '.ltc Domains & LTC-20 Hub'}</span>
+            <span class="badge badge-blue">${zh ? 'VIP 联动' : 'VIP Perks'}</span>
+          </div>
+          <div class="action-desc">${zh ? '实时验证 2023 老域名真假归属，查看 LITE 等热门铭文行情；持有人享全站手续费 5 折。' : 'Check live .ltc/.lite ownership and browse LTC-20 markets with holder VIP boosts.'}</div>
+        </button>
+
+        <button class="action-card" data-jump="wallet" type="button">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="action-title">🔍 ${zh ? '全能查钱包（主网 + 二层 + 域名）' : 'Unified Multi-Layer Wallet Scan'}</span>
+            <span class="badge badge-live">${zh ? '真实链上' : 'Live'}</span>
+          </div>
+          <div class="action-desc">${zh ? '输一个莱特币地址、0x 地址或 888.ltc，一张账单同时看清主网余额、二层资产与有效老域名。' : 'Paste any ltc1..., 0x..., or .ltc name for an instant live portfolio report.'}</div>
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">${zh ? '2027 机构与生态大事件' : 'Institutional & 2027 Catalysts'}</h2>
+            <span class="badge badge-blue">${zh ? '基本面追踪' : 'Macro'}</span>
+          </div>
+          ${catalystsHtml}
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">${zh ? '莱特币主网最新出块' : 'Latest Litecoin Blocks'}</h2>
+            <span class="badge badge-live"><span class="live-dot"></span>litecoinspace.org</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>${zh ? '区块高度' : 'Height'}</th>
+                  <th>${zh ? '出块时间' : 'Time'}</th>
+                  <th>${zh ? '交易数' : 'Txs'}</th>
+                  <th>${zh ? '大小' : 'Size'}</th>
+                </tr>
+              </thead>
+              <tbody>${blocksHtml || `<tr><td colspan="4" class="muted">${zh ? '暂无数据' : 'No data'}</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    rootEventsOverview();
+  }
+
+  function rootEventsOverview() {
+    document.querySelectorAll('#view-overview [data-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => switchRoute(btn.dataset.jump));
+    });
+  }
+
+  // =========================================================================
+  // 2. LitVM 二层与生息
+  // =========================================================================
+  async function loadLitvm() {
+    const root = $('#view-litvm');
+    if (!STATE.litvm) {
+      root.innerHTML = `<div class="loading-box">正在实时检测 LitVM LiteForge 二层节点状态...</div>`;
+    }
+    try {
+      STATE.litvm = await apiGet('/v1/live/litvm');
+      renderLitvm();
+    } catch (err) {
+      root.innerHTML = `<div class="card">加载 LitVM 数据失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderLitvm() {
+    const d = STATE.litvm;
+    if (!d) return;
+    const zh = STATE.lang === 'zh';
+    const lv = d.litvm;
+
+    const doneCount = d.quests.filter((q) => STATE.completedQuests[q.id]).length;
+    const totalPts = d.quests.reduce((acc, q) => acc + (STATE.completedQuests[q.id] ? q.points : 0), 0);
+    const questPct = Math.round((doneCount / d.quests.length) * 100);
+
+    const questsHtml = d.quests
+      .map((q) => {
+        const isDone = !!STATE.completedQuests[q.id];
+        return `
+          <div class="quest-item ${isDone ? 'done' : ''}" data-quest="${esc(q.id)}">
+            <span class="quest-check">${isDone ? '✓' : ''}</span>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${zh ? `第 ${q.step} 步：` : `Step ${q.step}: `}${esc(zh ? q.title_zh : q.title_en)}</strong>
+                <span class="badge ${isDone ? 'badge-live' : 'badge-amber'}">+${q.points} ${zh ? '积分' : 'pts'}</span>
+              </div>
+              <div class="muted" style="font-size:12.5px;margin-top:4px;">${esc(zh ? q.desc_zh : q.desc_en)}</div>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    const appsHtml = d.apps
+      .map(
+        (app) => `
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:15px;">${esc(app.name)}</strong>
+              <span class="badge badge-blue">${esc(zh ? app.category : app.category_en)}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <span class="badge badge-amber">${esc(zh ? app.badge : app.badge_en)}</span>
+              <span class="badge badge-live">${esc(zh ? app.airdrop_weight : app.airdrop_weight_en)}</span>
+            </div>
+            <div class="muted" style="font-size:12.5px;">${esc(zh ? app.summary_zh : app.summary_en)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border);">
+            <span class="dim" style="font-size:11.5px;">${esc(zh ? app.status : app.status_en)}</span>
+            <a class="btn-secondary btn-sm" href="${esc(app.url)}" target="_blank" rel="noopener">${zh ? '访问官网 ↗' : 'Visit ↗'}</a>
+          </div>
+        </div>`
+      )
+      .join('');
+
+    const strat = d.yield_strategies.find((s) => s.id === STATE.selectedStrategy) || d.yield_strategies[0];
+    const amt = Number(STATE.yieldLtcAmount || 0);
+    const estLtcYear = (amt * strat.apr_pct) / 100;
+    const estUsdYear = estLtcYear * d.price_usd;
+
+    const stratsHtml = d.yield_strategies
+      .map(
+        (s) => `
+        <div class="strat-card ${s.id === strat.id ? 'selected' : ''}" data-strat="${esc(s.id)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong>${esc(zh ? s.name_zh : s.name_en)}</strong>
+            <span class="up num" style="font-size:16px;font-weight:800;">${s.apr_pct}% ${zh ? '年化' : 'APR'}</span>
+          </div>
+          <div class="muted" style="font-size:12px;">${esc(zh ? s.risk_zh : s.risk_en)} · ${esc(zh ? s.note_zh : s.note_en)}</div>
+        </div>`
+      )
+      .join('');
+
+    $('#view-litvm').innerHTML = `
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-kicker">
+              <span class="badge ${lv.live ? 'badge-live' : 'badge-amber'}"><span class="live-dot"></span>${lv.live ? (zh ? 'Zeeve 节点实时在线' : 'Zeeve RPC Live') : 'RPC'}</span>
+              <span class="badge badge-blue">Chain ID: ${lv.chain_id} (${lv.symbol})</span>
+              <span class="badge badge-amber">${zh ? '预期 ~51% 社区空投激励' : '~51% Community Allocation'}</span>
+            </div>
+            <h1 class="hero-title">${zh ? 'LitVM 莱特币二层 · 空投打卡与存币生息' : 'LitVM Layer 2 · Quests & Yield'}</h1>
+            <div class="muted" style="font-size:13.5px;">
+              ${zh ? '莱特币首个官方背书智能合约二层网，当前处于主网与发币前夜。把测试网加进钱包、领免费测试币就能零成本交互。' : 'Litecoin’s first official ZK EVM Layer 2 ahead of mainnet & TGE. Add the network and start exploring.'}
+            </div>
+          </div>
+          <div style="text-align:right;" class="mono">
+            <div style="font-size:24px;font-weight:800;">#${fmtNum(lv.block_number)}</div>
+            <div class="muted" style="font-size:12px;">Gas: ${lv.gas_gwei} Gwei · ${lv.latency_ms}ms</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+          <button id="addLitvmNetworkBtn" class="btn-primary" type="button">🦊 ${zh ? '一键添加 LitVM 到钱包' : 'Add LitVM to Wallet'}</button>
+          <a class="btn-secondary" href="${esc(lv.faucet_url)}" target="_blank" rel="noopener">💧 ${zh ? '领免费测试币 zkLTC ↗' : 'Claim Testnet zkLTC ↗'}</a>
+          <a class="btn-secondary" href="${esc(lv.explorer_url)}" target="_blank" rel="noopener">🔎 ${zh ? '二层区块浏览器 ↗' : 'LitVM Explorer ↗'}</a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">${zh ? '防女巫 · 高权重空投通关清单' : 'Airdrop Interaction Checklist'}</h2>
+            <span class="badge badge-live">${doneCount} / ${d.quests.length} · ${totalPts} ${zh ? '分' : 'pts'}</span>
+          </div>
+          <div class="progress-track" style="margin-top:4px;margin-bottom:14px;">
+            <div class="progress-fill" style="width:${questPct}%;"></div>
+          </div>
+          <div class="quest-list">${questsHtml}</div>
+          <div class="dim" style="font-size:12px;margin-top:10px;">${zh ? '提示：勾选进度自动保存在你当前浏览器里，方便你每天回来接着打卡。' : 'Tip: Checklist progress saves locally in your browser.'}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">${zh ? '闲置 LTC 生息收益算一算' : 'LTC Yield Estimator'}</h2>
+            <span class="badge badge-blue">Base cbLTC: ${fmtNum(d.cbltc.supply, 0)}</span>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label class="muted" style="display:block;font-size:12.5px;margin-bottom:6px;">
+              ${zh ? '假设你手里准备拿来生息的莱特币数量（LTC）：' : 'Amount of LTC to deploy:'}
+            </label>
+            <div class="input-row">
+              <input id="yieldLtcInput" class="text-input num" type="number" min="1" max="100000" value="${amt}">
+              <button class="pill-btn" data-amt="10" type="button">10 LTC</button>
+              <button class="pill-btn" data-amt="100" type="button">100 LTC</button>
+              <button class="pill-btn" data-amt="1000" type="button">1,000 LTC</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">${stratsHtml}</div>
+
+          <div style="background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div class="muted" style="font-size:12px;">${zh ? '按当前策略估算，一年大约多赚：' : 'Estimated annual earnings:'}</div>
+              <div class="up num" style="font-size:26px;font-weight:800;">+${fmtNum(estLtcYear, 2)} LTC</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="muted" style="font-size:12px;">${zh ? '按实时币价折合美元' : 'Est. USD value'}</div>
+              <div class="num" style="font-size:20px;font-weight:700;">≈ $${fmtNum(estUsdYear, 0)} / ${zh ? '年' : 'yr'}</div>
+            </div>
+          </div>
+          <div class="dim" style="font-size:11.5px;margin-top:8px;">
+            ${zh ? '说明：以上为参考测算，本站绝不托管你的资金；实际收益以各协议链上实时利率为准。' : 'Estimate only. Non-custodial; actual APY varies on-chain.'}
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:8px;">
+        <h2 class="section-title">${zh ? 'LitVM 重点生态项目导航' : 'LitVM Ecosystem Directory'}</h2>
+        <span class="muted" style="font-size:12.5px;">${zh ? '精选官方战投、核心交易与实物资产 RWA 项目' : 'Curated core protocols on LitVM'}</span>
+      </div>
+      <div class="grid-3">${appsHtml}</div>
+    `;
+
+    $('#addLitvmNetworkBtn').addEventListener('click', () => addLitvmToWallet(lv));
+    document.querySelectorAll('#view-litvm [data-quest]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const qid = el.dataset.quest;
+        STATE.completedQuests[qid] = !STATE.completedQuests[qid];
+        localStorage.setItem('litepolis_quests_v5', JSON.stringify(STATE.completedQuests));
+        renderLitvm();
+      });
+    });
+    document.querySelectorAll('#view-litvm [data-strat]').forEach((el) => {
+      el.addEventListener('click', () => {
+        STATE.selectedStrategy = el.dataset.strat;
+        renderLitvm();
+      });
+    });
+    const yInput = $('#yieldLtcInput');
+    yInput.addEventListener('input', () => {
+      STATE.yieldLtcAmount = Math.max(0, Number(yInput.value || 0));
+      renderLitvm();
+      const refreshed = $('#yieldLtcInput');
+      refreshed.focus();
+      refreshed.setSelectionRange(refreshed.value.length, refreshed.value.length);
+    });
+    document.querySelectorAll('#view-litvm [data-amt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        STATE.yieldLtcAmount = Number(btn.dataset.amt);
+        renderLitvm();
+      });
+    });
+  }
+
+  async function addLitvmToWallet(lv) {
+    if (!window.ethereum) {
+      openModal(
+        '还没检测到浏览器钱包插件',
+        `<p>要一键添加 <strong>${esc(lv.network_name)}</strong>，请先在浏览器里安装 <strong>MetaMask（小狐狸）</strong> 或 <strong>OKX 欧易钱包</strong>。</p>
+         <p class="muted">如果你习惯手动添加，直接复制下面这组参数填进钱包就行：</p>
+         <div class="code-box">网络名称：${esc(lv.network_name)}
+RPC 地址：${esc(lv.rpc_url)}
+链 ID：${lv.chain_id}
+货币符号：${esc(lv.symbol)}
+浏览器：${esc(lv.explorer_url)}</div>`
+      );
+      return;
+    }
+    try {
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [
+          {
+            chainId: lv.chain_id_hex,
+            chainName: lv.network_name,
+            nativeCurrency: { name: lv.symbol, symbol: lv.symbol, decimals: 18 },
+            rpcUrls: [lv.rpc_url],
+            blockExplorerUrls: [lv.explorer_url],
+          },
+        ],
+      });
+      showToast('已成功把 LitVM LiteForge 测试网添加到你的钱包！', 'success');
+    } catch (err) {
+      showToast(`添加网络未完成：${err.message || err}`, 'error');
+    }
+  }
+
+  // =========================================================================
+  // 3. 铭文与老域名
+  // =========================================================================
+  async function loadInscriptions() {
+    const root = $('#view-inscriptions');
+    if (!STATE.inscriptions) {
+      root.innerHTML = `<div class="loading-box">正在加载铭文行情与老域名查验服务...</div>`;
+    }
+    try {
+      STATE.inscriptions = await apiGet('/v1/live/inscriptions');
+      renderInscriptions();
+    } catch (err) {
+      root.innerHTML = `<div class="card">加载铭文模块失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderInscriptions() {
+    const d = STATE.inscriptions;
+    if (!d) return;
+    const zh = STATE.lang === 'zh';
+    const sel = d.tokens.find((t) => t.ticker === STATE.selectedTicker) || d.tokens[0];
+
+    const domainResHtml = renderDomainResultsHtml();
+
+    const rowsHtml = d.tokens
+      .map((t) => {
+        const isSel = t.ticker === sel.ticker;
+        const chgCls = String(t.change_24h).startsWith('-') ? 'down' : 'up';
+        return `
+          <tr class="clickable-row" data-ticker="${esc(t.ticker)}" style="${isSel ? 'background:var(--accent-soft);' : ''}">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="token-avatar" style="background:${esc(t.color)};">${esc(t.avatar)}</span>
+                <div>
+                  <strong style="font-size:14px;">${esc(t.ticker.toUpperCase())}</strong>
+                  <div class="dim" style="font-size:11.5px;">${esc(zh ? t.name_zh : t.name_en)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="mono">${t.ref_price_ltc} LTC<div class="dim" style="font-size:11px;">$${t.ref_price_usd}</div></td>
+            <td class="${chgCls} num" style="font-weight:700;">${esc(t.change_24h)}</td>
+            <td class="num"><span class="mini-bar"><span style="width:${t.minted_pct}%;"></span></span>${t.minted_pct}%</td>
+            <td class="num">${fmtNum(t.holders)}</td>
+            <td class="muted mono">${esc(t.deployed)}</td>
+            <td><button class="btn-secondary btn-sm" type="button">${isSel ? (zh ? '已展开' : 'Open') : (zh ? '看挂单 / 刻录' : 'Trade / Mint')}</button></td>
+          </tr>`;
+      })
+      .join('');
+
+    const listingsHtml = (sel.sample_listings || [])
+      .map(
+        (l) => `
+        <div class="listing-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:15px;">${fmtNum(l.amount)} ${esc(sel.ticker.toUpperCase())}</strong>
+            <span class="dim mono" style="font-size:11px;">${esc(l.id)}</span>
+          </div>
+          <div class="muted mono" style="font-size:12px;">${zh ? '单价' : 'Unit'}: ${l.unit_ltc} LTC</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;">
+            <strong class="num" style="font-size:16px;">${l.total_ltc} LTC</strong>
+            <span class="dim num" style="font-size:12px;">≈ $${fmtNum(l.total_usd, 2)}</span>
+          </div>
+          <button class="btn-primary btn-sm" data-buy-listing="${esc(l.id)}" data-buy-amt="${l.amount}" data-buy-ltc="${l.total_ltc}" type="button">
+            ${zh ? '用钱包购买' : 'Buy with Wallet'}
+          </button>
+        </div>`
+      )
+      .join('');
+
+    $('#view-inscriptions').innerHTML = `
+      <div class="vip-banner">
+        <div>
+          <div style="font-weight:700;font-size:15px;margin-bottom:3px;">
+            👑 ${zh ? '老玩家 VIP 特权联动：LITE 与 .ltc 域名全站通用' : 'Holder VIP Perks: LITE & .ltc Domains'}
+          </div>
+          <div class="muted" style="font-size:12.5px;">
+            ${zh ? '手里有 2023 年攒的 LITE 币或 .ltc / .lite 老域名？验证持仓后，在全站 LitVM 二层活动与跨链中直接享手续费 5 折 + 双倍积分！' : 'Hold LITE or .ltc/.lite names to unlock 50% fee discounts and 2x LitVM quest points.'}
+          </div>
+        </div>
+        <button id="goVerifyVipBtn" class="btn-amber" type="button">${zh ? '马上验证我的老钱包 →' : 'Verify Wallet →'}</button>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <h2 class="section-title">🏷️ ${zh ? '.ltc / .lite 老域名真实查验（链上实时）' : 'Live .ltc / .lite Domain Checker'}</h2>
+          <span class="badge badge-live"><span class="live-dot"></span>index.noshi.cc ${zh ? '真数据' : 'Live'}</span>
+        </div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:12px;">
+          ${zh ? '按「谁先刻、谁有效」规则实时查询莱特币全网记录，支持逗号一次批量查多个域名：' : 'Live first-is-first Litecoin domain verification (comma-separated batch supported):'}
+        </div>
+        <form id="domainCheckForm" class="input-row">
+          <input id="domainInput" class="text-input" type="text" placeholder="例如：888.ltc, 777.ltc, 12345.ltc" value="${esc(STATE._lastDomainInput || '')}">
+          <button class="btn-primary" type="submit">${zh ? '立即验真' : 'Check Live'}</button>
+        </form>
+        <div class="pill-row">
+          <button class="pill-btn" data-quick-domain="888.ltc" type="button">查 888.ltc</button>
+          <button class="pill-btn" data-quick-domain="777.ltc" type="button">查 777.ltc</button>
+          <button class="pill-btn" data-quick-domain="888.ltc, 777.ltc, bitcoin.ltc" type="button">批量查 3 个热门域名</button>
+        </div>
+        <div id="domainResultsBox" style="margin-top:14px;">${domainResHtml}</div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <h2 class="section-title">🪙 ${zh ? 'LTC-20 热门铭文总表' : 'LTC-20 Token Directory'}</h2>
+          <span class="badge badge-amber">${zh ? '参考演示行情 · 接入自有节点后切实时' : 'Reference Mode until Full Node'}</span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-bottom:12px;">${esc(zh ? d.ltc20_notice_zh : d.ltc20_notice_en)}</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>${zh ? '铭文代号' : 'Ticker'}</th>
+                <th>${zh ? '参考单价' : 'Ref Price'}</th>
+                <th>24h</th>
+                <th>${zh ? '铸造进度' : 'Minted'}</th>
+                <th>${zh ? '持有人' : 'Holders'}</th>
+                <th>${zh ? '部署日期' : 'Deployed'}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">${esc(sel.ticker.toUpperCase())} ${zh ? '参考挂单集市' : 'Reference Listings'}</h2>
+            <span class="badge badge-blue">${esc(zh ? sel.vip_perk_zh : sel.vip_perk_en)}</span>
+          </div>
+          <div class="listing-grid">${listingsHtml}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">✍️ ${zh ? 'LTC-20 刻录文本生成助手' : 'LTC-20 Inscription Text Helper'}</h2>
+            <span class="badge badge-live">${zh ? '标准防写错' : 'Safe Format'}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:12px;">
+            ${zh ? '帮你把转账/铸造铭文的格式严格拼好，复制后直接贴进 UniSat / Litescribe 钱包就能刻，防止格式错白花手续费：' : 'Generate canonical LTC-20 JSON text to paste into your wallet inscriber.'}
+          </div>
+          <div class="input-row" style="margin-bottom:10px;">
+            <select id="inscOpSelect" class="select-input" style="flex:0 0 140px;">
+              <option value="transfer">${zh ? '打包转账 (transfer)' : 'Transfer'}</option>
+              <option value="mint">${zh ? '抢打铸造 (mint)' : 'Mint'}</option>
+              <option value="deploy">${zh ? '部署新币 (deploy)' : 'Deploy'}</option>
+            </select>
+            <input id="inscTickInput" class="text-input" style="flex:0 0 110px;" value="${esc(sel.ticker)}" maxlength="8" placeholder="代号">
+            <input id="inscAmtInput" class="text-input num" style="flex:1 1 120px;" value="1000" placeholder="数量">
+          </div>
+          <div id="inscPreviewBox" class="code-box" style="margin-bottom:10px;"></div>
+          <button id="copyInscJsonBtn" class="btn-primary btn-sm" type="button">📋 ${zh ? '一键复制标准刻录文本' : 'Copy JSON'}</button>
+        </div>
+      </div>
+    `;
+
+    $('#goVerifyVipBtn').addEventListener('click', () => switchRoute('wallet'));
+    $('#domainCheckForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runDomainCheck($('#domainInput').value);
+    });
+    document.querySelectorAll('#view-inscriptions [data-quick-domain]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('#domainInput').value = btn.dataset.quickDomain;
+        runDomainCheck(btn.dataset.quickDomain);
+      });
+    });
+    document.querySelectorAll('#view-inscriptions [data-ticker]').forEach((row) => {
+      row.addEventListener('click', () => {
+        STATE.selectedTicker = row.dataset.ticker;
+        renderInscriptions();
+      });
+    });
+    document.querySelectorAll('#view-inscriptions [data-buy-listing]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openModal(
+          `准备购买 ${fmtNum(btn.dataset.buyAmt)} ${sel.ticker.toUpperCase()}`,
+          `<p>这张参考挂单总价 <strong>${esc(btn.dataset.buyLtc)} LTC</strong>（铭文编号 ${esc(btn.dataset.buyListing)}）。</p>
+           <p class="muted">当前运行的是你电脑本地的只读版本，为了保证资金安全不会扣款。</p>
+           <p>等后续租好海外服务器、接上你自己的莱特币全节点账本后，点这里就会直接唤起 <strong>UniSat / 欧易 / Litescribe</strong> 钱包一键点对点成交（资金不经过平台）。</p>`
+        );
+      });
+    });
+
+    const updateInscPreview = () => {
+      const op = $('#inscOpSelect').value;
+      const tick = ($('#inscTickInput').value || 'lite').trim().toLowerCase();
+      const amt = String($('#inscAmtInput').value || '1000').trim();
+      const obj =
+        op === 'deploy'
+          ? { p: 'ltc-20', op: 'deploy', tick, max: '21000000', lim: amt }
+          : { p: 'ltc-20', op, tick, amt };
+      $('#inscPreviewBox').textContent = JSON.stringify(obj);
+    };
+    ['#inscOpSelect', '#inscTickInput', '#inscAmtInput'].forEach((s) => {
+      $(s).addEventListener('input', updateInscPreview);
+      $(s).addEventListener('change', updateInscPreview);
+    });
+    updateInscPreview();
+
+    $('#copyInscJsonBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('#inscPreviewBox').textContent);
+        showToast('已复制标准刻录文本！直接贴进钱包即可刻录。', 'success');
+      } catch {
+        showToast('请手动选中上面的文本复制。', 'info');
+      }
+    });
+
+    wireDomainOwnerButtons();
+  }
+
+  function renderDomainResultsHtml() {
+    if (!STATE.domainResults) return '';
+    const zh = STATE.lang === 'zh';
+    const list = STATE.domainResults.names || [];
+    if (!list.length) return '';
+    const rows = list
+      .map((item) => {
+        if (item.status === 'registered' && item.registration) {
+          const r = item.registration;
+          return `
+            <tr>
+              <td><strong>${esc(item.name)}</strong></td>
+              <td><span class="badge badge-live">✅ ${zh ? '有效头号域名' : 'Registered'}</span></td>
+              <td class="mono">#${fmtNum(r.height)}</td>
+              <td class="mono">#${fmtNum(r.number)}</td>
+              <td class="mono">
+                <button class="btn-ghost btn-sm" data-scan-owner="${esc(r.owner)}" type="button" title="点此查主人全部资产">
+                  ${shortAddr(r.owner)} 🔍
+                </button>
+              </td>
+            </tr>`;
+        }
+        return `
+          <tr>
+            <td><strong>${esc(item.name || item.input)}</strong></td>
+            <td><span class="badge badge-amber">⚪ ${zh ? '暂未注册（可抢注）' : 'Available'}</span></td>
+            <td class="dim">--</td>
+            <td class="dim">--</td>
+            <td class="dim">--</td>
+          </tr>`;
+      })
+      .join('');
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${zh ? '域名' : 'Name'}</th>
+              <th>${zh ? '链上状态' : 'Status'}</th>
+              <th>${zh ? '刻录区块' : 'Block'}</th>
+              <th>${zh ? '铭文序号' : 'Inscription #'}</th>
+              <th>${zh ? '当前持有人（点击查钱包）' : 'Owner'}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  function wireDomainOwnerButtons() {
+    document.querySelectorAll('[data-scan-owner]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        runWalletScan(btn.dataset.scanOwner);
+      });
+    });
+  }
+
+  async function runDomainCheck(raw) {
+    const cleaned = (raw || '').trim();
+    if (!cleaned) {
+      showToast('请先输入要查的域名，比如 888.ltc', 'error');
+      return;
+    }
+    STATE._lastDomainInput = cleaned;
+    const box = $('#domainResultsBox');
+    if (box) box.innerHTML = `<div class="muted" style="padding:12px 0;">正在实时连线莱特币链上索引查验...</div>`;
+    try {
+      STATE.domainResults = await apiGet(`/v1/live/domain?names=${encodeURIComponent(cleaned)}`);
+      if (box) {
+        box.innerHTML = renderDomainResultsHtml();
+        wireDomainOwnerButtons();
+      }
+    } catch (err) {
+      if (box) box.innerHTML = `<div class="toast error">查询失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  // =========================================================================
+  // 4. 全能查钱包
+  // =========================================================================
+  function renderWalletView() {
+    const zh = STATE.lang === 'zh';
+    const root = $('#view-wallet');
+    root.innerHTML = `
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <h2 class="section-title">🔍 ${zh ? '全能查钱包（主网 LTC + LitVM 二层 + Base cbLTC + 老域名）' : 'Unified Litecoin & L2 Wallet Scanner'}</h2>
+          <span class="badge badge-live"><span class="live-dot"></span>${zh ? '100% 实时真数据' : '100% Live Data'}</span>
+        </div>
+        <div class="muted" style="font-size:13px;margin-bottom:12px;">
+          ${zh ? '不需要助记词、不需要密码！直接粘贴任意公开收款地址或 .ltc 域名，系统自动判断是主网还是二层并出总账单：' : 'Read-only! Paste any Litecoin address, 0x EVM address, or .ltc domain:'}
+        </div>
+        <form id="walletScanForm" class="input-row">
+          <input id="walletScanInput" class="text-input mono" type="text"
+                 placeholder="输入 ltc1... / L... / M... / 0x... 或 888.ltc"
+                 value="${esc(STATE.walletQuery)}">
+          <button class="btn-primary" type="submit">${zh ? '立即查账' : 'Scan Live'}</button>
+        </form>
+        <div class="pill-row">
+          <button class="pill-btn" data-sample-wallet="888.ltc" type="button">试查：888.ltc 主人全链资产</button>
+          <button class="pill-btn" data-sample-wallet="777.ltc" type="button">试查：777.ltc 主人全链资产</button>
+          <button class="pill-btn" data-sample-wallet="0x000000000000000000000000000000000000dEaD" type="button">试查：0x 二层/Base 示范地址</button>
+          ${STATE.connectedEvm ? `<button class="pill-btn" data-sample-wallet="${esc(STATE.connectedEvm)}" type="button">查我已连的 0x 钱包</button>` : ''}
+        </div>
+      </div>
+
+      <div id="walletResultBox">${renderWalletResultHtml()}</div>
+    `;
+
+    $('#walletScanForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runWalletScan($('#walletScanInput').value);
+    });
+    document.querySelectorAll('#view-wallet [data-sample-wallet]').forEach((btn) => {
+      btn.addEventListener('click', () => runWalletScan(btn.dataset.sampleWallet));
+    });
+  }
+
+  async function runWalletScan(q) {
+    const cleaned = (q || '').trim();
+    if (!cleaned) {
+      showToast('请先输入地址或 .ltc 域名', 'error');
+      return;
+    }
+    STATE.walletQuery = cleaned;
+    if (STATE.route !== 'wallet') switchRoute('wallet');
+    const inp = $('#walletScanInput');
+    if (inp) inp.value = cleaned;
+    const box = $('#walletResultBox');
+    if (box) {
+      box.innerHTML = `<div class="card loading-box">正在实时查询莱特币主网余额、铭文记录与老域名真伪，请稍候 2～4 秒...</div>`;
+    }
+    try {
+      STATE.walletResult = await apiGet(`/v1/live/wallet?q=${encodeURIComponent(cleaned)}`);
+      if (box) box.innerHTML = renderWalletResultHtml();
+    } catch (err) {
+      STATE.walletResult = null;
+      if (box) box.innerHTML = `<div class="toast error">${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderWalletResultHtml() {
+    const r = STATE.walletResult;
+    if (!r) {
+      return `<div class="card muted" style="text-align:center;padding:34px;">在上方输入任意地址或点一个「试查」按钮，立刻看到真实的莱特币链上资产总账单。</div>`;
+    }
+    const zh = STATE.lang === 'zh';
+
+    if (r.kind === 'domain_unregistered') {
+      return `
+        <div class="card">
+          <h3>⚪ ${esc(r.query)} 尚未被注册</h3>
+          <p class="muted">链上还没有查到这个域名的有效首次刻录记录，目前处于可抢注状态。</p>
+        </div>`;
+    }
+
+    if (r.kind === 'ltc_mainnet') {
+      const b = r.balance;
+      const ord = r.ordinals;
+      const dom = ord.domains || { active: [], duplicate: [] };
+      const vipBadgeCls = r.vip.level === 'gold' ? 'badge-amber' : r.vip.level === 'silver' ? 'badge-blue' : 'badge';
+
+      const activeChips = (dom.active || [])
+        .map((n) => `<span class="domain-chip"><span class="up">✅</span><strong>${esc(n.name)}</strong><span class="dim mono">#${fmtNum(n.inscribed_height)}</span></span>`)
+        .join('');
+      const dupChips = (dom.duplicate || [])
+        .map((n) => `<span class="domain-chip"><span class="down">❌</span><span>${esc(n.name)}</span><span class="dim">重名无效</span></span>`)
+        .join('');
+
+      return `
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="badge badge-live"><span class="live-dot"></span>${zh ? '莱特币主网真实账单' : 'Live Mainnet Report'}</span>
+                <span class="badge ${vipBadgeCls}">👑 ${esc(r.vip.label_zh)}</span>
+              </div>
+              ${
+                r.resolved_from_domain
+                  ? `<div style="font-size:13px;margin-bottom:4px;">由老域名 <strong>${esc(r.resolved_from_domain.name)}</strong> 自动解析持有人（刻于区块 #${fmtNum(r.resolved_from_domain.height)}）</div>`
+                  : ''
+              }
+              <div class="mono" style="font-size:13px;word-break:break-all;">${esc(r.address)}</div>
+            </div>
+            <a class="btn-secondary btn-sm" href="https://litecoinspace.org/address/${esc(r.address)}" target="_blank" rel="noopener">${zh ? '区块浏览器复核 ↗' : 'Verify on Explorer ↗'}</a>
+          </div>
+
+          <div class="grid-4" style="margin-top:16px;margin-bottom:0;">
+            <div class="kpi-card">
+              <div class="kpi-head"><span>${zh ? '主网真 LTC 余额' : 'Confirmed LTC'}</span></div>
+              <div class="kpi-val num">${fmtNum(b.confirmed_ltc, 4)} <span style="font-size:13px;color:var(--text-muted);">LTC</span></div>
+              <div class="kpi-sub">≈ $${fmtNum(b.usd_value, 2)} · 历史总收 ${fmtNum(b.total_received_ltc, 2)} LTC</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head"><span>${zh ? '交易笔数 & 零钱数' : 'Txs & UTXOs'}</span></div>
+              <div class="kpi-val num">${fmtNum(b.tx_count)} <span style="font-size:13px;color:var(--text-muted);">${zh ? '笔' : 'txs'}</span></div>
+              <div class="kpi-sub">${zh ? '当前未花费笔数 (UTXO)' : 'UTXOs'}: ${fmtNum(b.utxo_count)}</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head"><span>${zh ? '链上铭文与符文' : 'Inscriptions & Runes'}</span></div>
+              <div class="kpi-val num">${fmtNum(ord.inscriptions_total)} <span style="font-size:13px;color:var(--text-muted);">${zh ? '张铭文' : 'ins'}</span></div>
+              <div class="kpi-sub">${zh ? '符文种类' : 'Runes'}: ${fmtNum(ord.runes_count)} · ${zh ? '本次抽检' : 'Checked'} ${fmtNum(dom.scanned || 0)} 张</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head"><span>${zh ? '全站 VIP 权益' : 'Platform VIP'}</span></div>
+              <div class="kpi-val" style="font-size:19px;">${esc(r.vip.points_multiplier)} ${zh ? '积分' : 'Pts'}</div>
+              <div class="kpi-sub">${zh ? '手续费减免' : 'Fee Discount'}: ${esc(r.vip.fee_discount)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title">🏷️ ${zh ? '该钱包里的 .ltc / .lite 域名验真结果' : 'Detected .ltc / .lite Domains'}</h3>
+            <span class="muted" style="font-size:12px;">
+              ${dom.truncated ? (zh ? `该地址铭文很多（共 ${ord.inscriptions_total} 张），已快速抽检前 ${dom.scanned} 张` : `Sampled first ${dom.scanned} of ${ord.inscriptions_total} inscriptions`) : ''}
+            </span>
+          </div>
+          ${
+            activeChips || dupChips
+              ? `<div style="display:flex;flex-wrap:wrap;gap:8px;">${activeChips}${dupChips}</div>`
+              : `<div class="muted">${zh ? '在已扫描的铭文里暂未发现纯文本 .ltc / .lite 域名铭文。' : 'No plain-text .ltc/.lite domains found in scanned inscriptions.'}</div>`
+          }
+        </div>
+      `;
+    }
+
+    if (r.kind === 'evm_l2') {
+      const lv = r.litvm;
+      const bs = r.base;
+      return `
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="badge badge-live"><span class="live-dot"></span>${zh ? '二层 + Base 跨链真实账单' : 'Live LitVM & Base Report'}</span>
+                <span class="badge badge-amber">👑 ${esc(r.vip.label_zh)}</span>
+              </div>
+              <div class="mono" style="font-size:13px;word-break:break-all;">${esc(r.address)}</div>
+            </div>
+            <a class="btn-secondary btn-sm" href="${esc(lv.explorer_link)}" target="_blank" rel="noopener">${zh ? '去 LitVM 浏览器看 ↗' : 'LitVM Explorer ↗'}</a>
+          </div>
+
+          <div class="grid-3" style="margin-top:16px;margin-bottom:0;">
+            <div class="kpi-card">
+              <div class="kpi-head"><span>LitVM LiteForge · zkLTC</span><span class="badge ${lv.live ? 'badge-live' : 'badge-amber'}">${lv.live ? '实时' : '离线'}</span></div>
+              <div class="kpi-val num">${fmtNum(lv.zkltc_balance, 4)} <span style="font-size:13px;color:var(--text-muted);">zkLTC</span></div>
+              <div class="kpi-sub">${zh ? '已发起交互笔数' : 'Tx Count'}: ${fmtNum(lv.tx_count)} ${zh ? '笔' : 'txs'}</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head"><span>Base 主网 · cbLTC</span><span class="badge ${bs.live ? 'badge-live' : 'badge-amber'}">${bs.live ? '实时' : '离线'}</span></div>
+              <div class="kpi-val num">${fmtNum(bs.cbltc_balance, 4)} <span style="font-size:13px;color:var(--text-muted);">cbLTC</span></div>
+              <div class="kpi-sub">≈ $${fmtNum(bs.cbltc_usd, 2)} (${zh ? 'Coinbase 官方 1:1 封装' : '1:1 Coinbase Wrapped'})</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head"><span>${zh ? '二层活动权益' : 'L2 Quest Boost'}</span></div>
+              <div class="kpi-val" style="font-size:20px;">${esc(r.vip.points_multiplier)} ${zh ? '积分' : 'Pts'}</div>
+              <div class="kpi-sub">${zh ? '去「LitVM 二层」领测试币可立刻提升活跃度' : 'Claim testnet zkLTC to boost activity'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  // =========================================================================
+  // Global Wallet Connect & Events
+  // =========================================================================
+  async function connectBrowserWallet() {
+    if (!window.ethereum) {
+      openModal(
+        '怎么连接钱包或查自己的币？',
+        `<p>当前浏览器窗口里还没有装 <strong>MetaMask（小狐狸）</strong> 或 <strong>欧易 OKX 钱包</strong> 插件。</p>
+         <p>你完全不用着急装插件——<strong>直接点「全能查钱包」</strong>，把你的莱特币收款地址（<code>ltc1...</code>）或 <code>0x...</code> 地址粘进去就能查出全部真资产，零风险、不碰私钥。</p>`
+      );
+      return;
+    }
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (accounts && accounts[0]) {
+        STATE.connectedEvm = accounts[0];
+        $('#connectWalletBtn').textContent = shortAddr(STATE.connectedEvm);
+        showToast(`已连接钱包 ${shortAddr(STATE.connectedEvm)}，正在为你查询 LitVM 与 Base 资产...`, 'success');
+        runWalletScan(STATE.connectedEvm);
+      }
+    } catch (err) {
+      showToast(`已取消连接钱包：${err.message || err}`, 'info');
+    }
+  }
+
+  function init() {
+    applyStaticI18n();
+
+    document.querySelectorAll('[data-route]').forEach((btn) => {
+      btn.addEventListener('click', () => switchRoute(btn.dataset.route));
+    });
+
+    $('#langToggleBtn').addEventListener('click', () => {
+      STATE.lang = STATE.lang === 'zh' ? 'en' : 'zh';
+      applyStaticI18n();
+      if (STATE.route === 'overview') renderOverview();
+      if (STATE.route === 'litvm') renderLitvm();
+      if (STATE.route === 'inscriptions') renderInscriptions();
+      if (STATE.route === 'wallet') renderWalletView();
+    });
+
+    $('#connectWalletBtn').addEventListener('click', connectBrowserWallet);
+
+    $('#globalSearchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = $('#globalSearchInput').value.trim();
+      if (!q) return;
+      runWalletScan(q);
+    });
+
+    $('#modalCloseBtn').addEventListener('click', closeModal);
+    $('#modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        $('#globalSearchInput').focus();
+      }
+      if (e.key === 'Escape') closeModal();
+    });
+
+    loadOverview();
+  }
+
+  init();
+})();

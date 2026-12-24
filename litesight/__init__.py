@@ -1,7 +1,7 @@
-"""Litepolis V3.5 — Full-Suite Litecoin & LTC-20 Flagship Platform: Open-Consensus Explorer, Anti-Fraud Atomic Swap Market, LitVM L2 Pools, PayFi & yLTC."""
+"""Litepolis V5.0 — Litecoin 2027 Halving, LitVM L2, Unified Wallet & LTC-20 Ecosystem Super Portal."""
 
-__version__ = '3.5.0'
+__version__ = '5.0.0'
 BRAND_NAME = 'Litepolis'
 BRAND_DOMAIN = 'litepolis.com'
-BRAND_TAGLINE_EN = 'Litecoin & LTC-20 #1 Hub · Open Ledger · Anti-Fraud Atomic Market · LitVM L2 Instant Pools · PayFi & yLTC'
-BRAND_TAGLINE_ZH = '莱特金融城 & LTC-20 头号平台 · 权威验钞防误烧 · 废铭文提真币 · 防骗买卖集市 · 二层秒买秒卖活水池'
+BRAND_TAGLINE_EN = 'Litecoin Ecosystem Super Portal · 2027 Halving · LitVM Layer 2 · Live Wallet · LTC-20 & .ltc'
+BRAND_TAGLINE_ZH = '莱特币全生态总入口 · 2027 减半雷达 · LitVM 二层与空投 · 全能查钱包 · 铭文与老域名'

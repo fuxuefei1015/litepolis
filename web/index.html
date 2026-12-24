@@ -3,86 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LITEPOLIS · LTC-20 Explorer &amp; Inscription Marketplace</title>
+  <title>LITEPOLIS · 莱特币全生态总入口（2027 减半 · LitVM 二层 · 铭文与老域名）</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <button class="brand-link" data-action="nav-route" data-route="ltc20_list" type="button">
-        <div class="logo-orb">Ł</div>
-        <span class="brand-wordmark">LITEPOLIS</span>
-        <span class="brand-tag">LTC-20</span>
+      <button class="brand" data-route="overview" type="button">
+        <span class="brand-logo">Ł</span>
+        <span class="brand-text">
+          <span class="brand-name">LITEPOLIS</span>
+          <span class="brand-sub" data-i18n="brandSub">莱特币生态总入口</span>
+        </span>
       </button>
 
-      <div class="nav-search">
-        <span class="nav-search-icon">⌕</span>
-        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
-               placeholder="搜索 LTC-20 代币 (lite)、地址、.ltc 域名或 #区块...">
-        <span class="nav-slash-kbd">/</span>
-      </div>
+      <form class="search-box" id="globalSearchForm" autocomplete="off">
+        <span class="search-icon">⌕</span>
+        <input id="globalSearchInput" type="text" spellcheck="false"
+               placeholder="输入 888.ltc、ltc1... 主网地址或 0x... 二层地址，回车查账">
+        <kbd class="search-kbd">/</kbd>
+      </form>
 
-      <nav class="nav-links" id="primaryNav">
-        <button class="nav-item active" data-action="nav-route" data-route="ltc20_list" type="button" id="nav-ltc20">LTC-20</button>
-        <button class="nav-item" data-action="nav-route" data-route="ltc20_detail" type="button" id="nav-market">交易市场</button>
-        <button class="nav-item" data-action="nav-route" data-route="names" type="button" id="nav-names">域名 · 靓号</button>
-        <button class="nav-item" data-action="nav-route" data-route="inscribe" type="button" id="nav-inscribe">铭刻</button>
-        <button class="nav-item" data-action="nav-route" data-route="portfolio" type="button" id="nav-portfolio">我的资产</button>
-
-        <div class="nav-more-wrap">
-          <button class="nav-item" data-action="toggle-more-menu" type="button" id="nav-more">生态工具 ▾</button>
-          <div class="nav-dropdown hidden" id="moreDropdown">
-            <button class="drop-item" data-action="nav-route" data-route="overview" type="button" id="drop-overview">主网区块与巨鲸</button>
-            <button class="drop-item" data-action="nav-route" data-route="mweb" type="button" id="drop-mweb">MWEB 隐私池监控</button>
-            <button class="drop-item" data-action="nav-route" data-route="halving" type="button" id="drop-halving">2027 减半与机构</button>
-            <button class="drop-item" data-action="nav-route" data-route="earn" type="button" id="drop-earn">yLTC 存币生息</button>
-            <button class="drop-item" data-action="nav-route" data-route="payfi" type="button" id="drop-payfi">域名收款与闪兑 U</button>
-            <button class="drop-item" data-action="nav-route" data-route="perps" type="button" id="drop-perps">白银与实物铜交易</button>
-            <button class="drop-item" data-action="nav-route" data-route="developers" type="button" id="drop-dev">开放 API 接口</button>
-          </div>
-        </div>
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-route="overview" type="button" data-i18n="tabOverview">总览 · 2027减半</button>
+        <button class="nav-tab" data-route="litvm" type="button" data-i18n="tabLitvm">LitVM 二层与生息</button>
+        <button class="nav-tab" data-route="inscriptions" type="button" data-i18n="tabInscriptions">铭文与老域名</button>
+        <button class="nav-tab" data-route="wallet" type="button" data-i18n="tabWallet">全能查钱包</button>
       </nav>
 
       <div class="top-actions">
-        <button id="langBtn" class="ghost-btn" type="button">EN</button>
-        <button id="walletBtn" class="wallet-connect-btn" data-action="connect-wallet" type="button">连接钱包</button>
+        <button id="langToggleBtn" class="btn-ghost" type="button">EN</button>
+        <button id="connectWalletBtn" class="btn-primary" type="button" data-i18n="connectWallet">连接钱包</button>
       </div>
     </div>
   </header>
 
-  <main class="container page-wrap">
-    <div id="searchError" class="error-msg hidden" style="margin-bottom:16px;"></div>
+  <main class="container main-content">
+    <div id="toastBanner" class="toast hidden" role="status"></div>
 
-    <!-- Primary LTC-20 Views -->
-    <section id="view-ltc20_list"></section>
-    <section id="view-ltc20_detail" class="hidden"></section>
-    <section id="view-names" class="hidden"></section>
-    <section id="view-inscribe" class="hidden"></section>
-    <section id="view-portfolio" class="hidden"></section>
+    <!-- 1. 总览 · 2027 减半 -->
+    <section id="view-overview" class="view-section"></section>
 
-    <!-- Secondary Ecosystem Views (accessible via "生态工具 ▾") -->
-    <section id="view-overview" class="hidden"></section>
-    <section id="view-mweb" class="hidden"></section>
-    <section id="view-halving" class="hidden"></section>
-    <section id="view-earn" class="hidden"></section>
-    <section id="view-payfi" class="hidden"></section>
-    <section id="view-perps" class="hidden"></section>
-    <section id="view-developers" class="hidden"></section>
+    <!-- 2. LitVM 二层与生息 -->
+    <section id="view-litvm" class="view-section hidden"></section>
+
+    <!-- 3. 铭文与老域名 -->
+    <section id="view-inscriptions" class="view-section hidden"></section>
+
+    <!-- 4. 全能查钱包 -->
+    <section id="view-wallet" class="view-section hidden"></section>
   </main>
 
-  <div id="inspectorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <div id="modalTitle" class="modal-title"></div>
-        <button id="modalCloseBtn" class="ghost-btn" type="button">✕</button>
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button id="modalCloseBtn" class="btn-ghost" type="button">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
     </div>
   </div>
 
   <footer class="container footer">
-    <span id="t-footer-left">LITEPOLIS · 开源对账 LTC-20 浏览器与非托管铭文市场</span>
-    <span id="t-footer-right">零私钥接触 · 点对点原子交割 · 手续费 0.20%</span>
+    <span data-i18n="footerLeft">LITEPOLIS · 莱特币 2027 减半、LitVM 二层、全能查账与 LTC-20 一站式入口</span>
+    <span data-i18n="footerRight">100% 纯只读不碰私钥 · 资金永远留在你自己的钱包</span>
   </footer>
 
   <script src="/app.js"></script>
