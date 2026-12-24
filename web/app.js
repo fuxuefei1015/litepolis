@@ -2629,3 +2629,199 @@ document.addEventListener('change', e => {
 });
 
 init();
+
+// ============================================================================================
+// ⑨ 老域名复活 · 永久档案馆 (Permaweb): legacy .ltc/.lite name revival + permanent archive engine
+// Talks only to our own /v1/permaweb/* API (CSP connect-src 'self'); the server queries the ord gateway.
+// ============================================================================================
+const PW = { names: null, held: null, quote: null, inspect: null, busy: '', err: '',
+  namesInput: '888.ltc, 777.ltc, whale.ltc, ai.ltc, vault.lite, halving.lite',
+  addrInput: 'ltc1qrmzsmeg7x8nqdqmdngna6q52p98khmk0hwpd6a', manifestInput: '' };
+
+function pwFmtBytes(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + ' GB';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + ' MB';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+async function pwGet(url) {
+  const r = await fetch(url);
+  const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+function pwStatusBadge(row) {
+  if (row.status === 'registered') return '<span class="badge b-ok">已被注册（能用）</span>';
+  if (row.status === 'available') return '<span class="badge b-info">还没人注册</span>';
+  if (row.status === 'invalid') return `<span class="badge b-bad">格式不算域名</span>`;
+  return '<span class="badge b-warn">查询失败</span>';
+}
+
+function pwNamesTable() {
+  if (!PW.names) return '';
+  const s = PW.names.summary;
+  const rows = PW.names.names.map(r => {
+    const reg = r.registration || {};
+    return `<tr>
+      <td class="mono">${esc(r.name || r.input)}</td>
+      <td>${pwStatusBadge(r)}${r.reason ? `<div class="muted" style="font-size:11px">${esc(r.reason)}</div>` : ''}</td>
+      <td class="mono">${reg.height ? '#' + esc(reg.height) : '—'}</td>
+      <td class="mono" title="${esc(reg.owner || '')}">${reg.owner ? esc(shortHash(reg.owner, 10)) : '—'}</td>
+      <td>${r.points_to ? '<span class="badge b-purple">已指向网站</span>' : (r.status === 'registered' ? '<span class="muted">空着，可以建站</span>' : '—')}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="highlight-banner" style="margin:10px 0;">已注册 ${s.registered} 个 · 没人注册 ${s.available} 个 · 格式不对 ${s.invalid} 个${s.error ? ' · 查询失败 ' + s.error + ' 个' : ''}</div>
+    <div class="table-wrap"><table><thead><tr><th>域名</th><th>状态</th><th>第一个刻的区块</th><th>主人地址</th><th>指向</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function pwHeldTable() {
+  if (!PW.held) return '';
+  const h = PW.held;
+  const rows = h.names.map(r => {
+    const ok = r.verdict === 'valid_first';
+    const first = r.first_registration || {};
+    return `<tr>
+      <td class="mono">${esc(r.name || '?')}</td>
+      <td>${ok ? '<span class="badge b-ok">✅ 有效：你是第一个刻的</span>' : (r.verdict === 'error' ? '<span class="badge b-warn">查询失败</span>' : '<span class="badge b-bad">❌ 重名：别人先刻了</span>')}</td>
+      <td class="mono">${r.inscribed_height ? '#' + esc(r.inscribed_height) : '—'}</td>
+      <td class="mono">${!ok && first.height ? '#' + esc(first.height) + ' · ' + esc(shortHash(first.owner || '', 8)) : '—'}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="highlight-banner" style="margin:10px 0;">扫了 ${h.inscriptions_scanned} 个铭文：✅ 有效域名 ${h.valid_first} 个 · ❌ 重名无效 ${h.later_duplicate} 个${h.truncated ? '（铭文太多，只扫了前一部分）' : ''}</div>
+    ${h.names.length ? `<div class="table-wrap"><table><thead><tr><th>域名</th><th>结论</th><th>你刻的区块</th><th>真正的第一个</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="muted">这个地址里没有找到域名铭文。</div>'}`;
+}
+
+function pwQuoteBox() {
+  const q = PW.quote;
+  if (!q) return '';
+  const usd = q.network_fee_usd != null ? `≈ $${esc(q.network_fee_usd)}` : '';
+  return `<div class="archive-card" style="border-color:#10b981;margin-top:12px;">
+      <div style="font-size:18px;font-weight:800;color:#34d399;">手续费 ${esc(q.network_fee_ltc)} LTC ${usd}</div>
+      <div class="kv-row"><span>${q.original_bytes ? '原始大小 / 压缩后' : '要存的大小'}</span><span class="mono">${q.original_bytes ? pwFmtBytes(q.original_bytes) + ' → ' : ''}${pwFmtBytes(q.stored_bytes)}</span></div>
+      <div class="kv-row"><span>切成几块</span><span class="mono">${esc(q.data_chunks)} 块数据 + ${esc(q.parity_chunks)} 块备份 + 1 个清单</span></div>
+      <div class="kv-row"><span>押在铭文里的零钱（还是你的）</span><span class="mono">${esc(q.postage_ltc)} LTC</span></div>
+      <div class="kv-row"><span>当前手续费档位</span><span class="mono">${esc(q.fee_rate_lit_per_vb)} lit/vB${q.ltc_usd ? ' · LTC $' + esc(q.ltc_usd) : ''}</span></div>
+      <div class="kv-row"><span>大约多久刻完</span><span class="mono">${esc(q.est_blocks)} 个区块 ≈ ${esc(q.est_minutes)} 分钟</span></div>
+      <div class="muted" style="font-size:12px;margin-top:6px;">每组 ${esc(q.group_size)} 块里丢 1 块也能自动补回来。价格按实时手续费算，链上拥堵时会变贵。</div>
+    </div>`;
+}
+
+function pwInspectBox() {
+  const m = PW.inspect;
+  if (!m) return '';
+  return `<div class="archive-card" style="margin-top:12px;">
+      <h4>${esc(m.name || '未命名文件')}</h4>
+      <div class="kv-row"><span>类型 / 大小</span><span class="mono">${esc(m.mime)} · ${pwFmtBytes(m.size)}</span></div>
+      <div class="kv-row"><span>分块</span><span class="mono">${esc(m.data_chunks)} 数据 + ${esc(m.parity_chunks)} 备份</span></div>
+      <div class="kv-row"><span>文件指纹</span><span class="mono">${esc(shortHash(m.sha256, 16))}</span></div>
+      ${m.note ? `<div class="muted">${esc(m.note)}</div>` : ''}
+      <a class="primary-btn" style="display:inline-block;margin-top:10px;text-decoration:none;" href="/v1/permaweb/download?id=${encodeURIComponent(m.manifest_id)}">从链上拼回来并下载（自动核对指纹）</a>
+    </div>`;
+}
+
+function renderPermaweb() {
+  const el = document.getElementById('panel-permaweb');
+  if (!el) return;
+  const busy = PW.busy ? `<div class="highlight-banner">⏳ ${esc(PW.busy)}</div>` : '';
+  const err = PW.err ? `<div class="error-msg">${esc(PW.err)}</div>` : '';
+  el.innerHTML = `
+    <div class="card">
+      <h3><span>🐔 老域名复活：2023 年刻的 .ltc / .lite 现在能当真域名用了</span><span class="badge b-ok">实时链上数据</span></h3>
+      <div class="section-note">新出的莱特币"永久网页"浏览器 noshi 定了规矩：铭文内容就是一行 <span class="mono">名字.结尾</span>，<b>谁第一个刻的谁就是主人，2023 年的老铭文也算</b>。有了域名就能挂一个永久网站、绑收款地址。下面直接查链上的真实登记情况。</div>
+      ${busy}${err}
+      <div class="two-col">
+        <div>
+          <div class="field-box"><label>按域名查（逗号或换行隔开，一次最多 200 个）</label>
+            <textarea id="pwNamesInput" rows="3" style="width:100%;" class="inline-input mono">${esc(PW.namesInput)}</textarea></div>
+          <button class="primary-btn" data-pw="names" type="button">查这些域名</button>
+        </div>
+        <div>
+          <div class="field-box"><label>按钱包地址查：这个地址手里哪些域名有效、哪些是重名</label>
+            <input id="pwAddrInput" class="inline-input mono" type="text" placeholder="ltc1q..." value="${esc(PW.addrInput)}"></div>
+          <button class="emerald-btn" data-pw="held" type="button">体检这个地址（大约半分钟）</button>
+        </div>
+      </div>
+      ${pwNamesTable()}
+      ${pwHeldTable()}
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3><span>📜 永久保存报价：族谱、家书、相册、作品</span></h3>
+        <div class="section-note">选一个文件，浏览器先在你电脑上压缩（文件不会上传），再按莱特币实时手续费报价。参考：BAWK 存 413MB 的 AI 模型，只花了大约 42 美元。</div>
+        <input id="pwFileInput" type="file">
+        <div class="quick-samples" style="margin-top:8px;">
+          <button class="chip" data-pw="preset" data-bytes="10000000" type="button">📖 一本族谱 10MB</button>
+          <button class="chip" data-pw="preset" data-bytes="100000000" type="button">🖼️ 一本相册 100MB</button>
+          <button class="chip" data-pw="preset" data-bytes="413400000" type="button">🐔 BAWK 模型 413MB</button>
+        </div>
+        ${pwQuoteBox()}
+        <div class="section-note" style="margin-top:12px;">打包上链（在你自己的电脑上，平台不碰私钥）：</div>
+        <pre class="code-box">python3 -m litesight.permavault pack 族谱.pdf --out 族谱包
+# 用你自己的 ord 钱包刻: ord wallet batch --fee-rate 1 --batch 族谱包/ord-batch.yaml
+python3 -m litesight.permavault finalize --plan 族谱包/plan.json --ord-output ord-output.json --out manifest.json
+# 最后把 manifest.json 刻上去，它的编号就是这个文件的永久地址</pre>
+      </div>
+
+      <div class="card">
+        <h3><span>🔓 从链上还原文件</span></h3>
+        <div class="section-note">输入清单铭文的编号，自动把所有碎块从莱特币上拼回来，逐块核对指纹，丢了的块用备份补齐。</div>
+        <div class="search-bar">
+          <input id="pwManifestInput" class="inline-input mono" type="text" placeholder="清单铭文编号，例如 3b84…c62i0" value="${esc(PW.manifestInput)}">
+          <button class="primary-btn" data-pw="inspect" type="button">查看</button>
+        </div>
+        ${pwInspectBox()}
+        <div class="muted" style="font-size:12px;margin-top:10px;">数据来自公开索引 index.noshi.cc；正式上线时换成我们自己跑的莱特币节点和索引。</div>
+      </div>
+    </div>`;
+}
+
+async function pwCompressedSize(file) {
+  if (typeof CompressionStream === 'undefined') return file.size;
+  try {
+    const stream = file.stream().pipeThrough(new CompressionStream('gzip'));
+    const reader = stream.getReader();
+    let total = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; total += value.length; }
+    return Math.min(total, file.size);
+  } catch (_) { return file.size; }
+}
+
+async function pwRun(kind, label, fn) {
+  PW.busy = label; PW.err = ''; renderPermaweb();
+  try { await fn(); } catch (e) { PW.err = String(e.message || e); }
+  PW.busy = ''; renderPermaweb();
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-pw]');
+  if (!btn) return;
+  const kind = btn.dataset.pw;
+  if (kind === 'names') {
+    const v = document.getElementById('pwNamesInput').value; PW.namesInput = v;
+    pwRun(kind, '正在查链上登记…', async () => { PW.names = await pwGet('/v1/permaweb/names?names=' + encodeURIComponent(v)); });
+  } else if (kind === 'held') {
+    const v = document.getElementById('pwAddrInput').value.trim(); PW.addrInput = v;
+    pwRun(kind, '正在逐个检查这个地址里的铭文…', async () => { PW.held = await pwGet('/v1/permaweb/held?address=' + encodeURIComponent(v)); });
+  } else if (kind === 'preset') {
+    const b = btn.dataset.bytes;
+    pwRun(kind, '正在按实时手续费报价…', async () => { PW.quote = await pwGet('/v1/permaweb/quote?bytes=' + b); });
+  } else if (kind === 'inspect') {
+    const v = document.getElementById('pwManifestInput').value.trim(); PW.manifestInput = v;
+    pwRun(kind, '正在读取链上清单…', async () => { PW.inspect = await pwGet('/v1/permaweb/inspect?id=' + encodeURIComponent(v)); });
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'pwFileInput' && e.target.files && e.target.files[0]) {
+    const f = e.target.files[0];
+    pwRun('file', `正在本地压缩 ${f.name}（不会上传）…`, async () => {
+      const stored = await pwCompressedSize(f);
+      PW.quote = await pwGet(`/v1/permaweb/quote?bytes=${stored}&original_bytes=${f.size}`);
+    });
+  }
+});
+
+renderPermaweb();
