@@ -265,17 +265,15 @@
         (it) => `
         <div class="insc-card" data-action="inspect-insc" data-id="${esc(it.id)}">
           <div class="insc-stage" style="height:105px;">
+            <span class="badge badge-blue" style="position:absolute;top:6px;right:6px;font-size:9.5px;padding:1px 6px;background:rgba(15,23,42,0.88);">${esc(it.kind_badge)}</span>
             ${
               it.is_image
                 ? `<img src="${esc(it.media_url)}" alt="inscription" loading="lazy">`
-                : `<pre>${esc(it.text_preview || `[${it.content_type}]\n${fmtBytes(it.content_length)}`)}</pre>`
+                : `<pre style="padding-top:14px;">${esc(it.text_preview || `[二进制分片数据]\n${fmtBytes(it.content_length)}`)}</pre>`
             }
           </div>
           <div class="insc-meta">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;overflow:hidden;">
-              <strong class="mono" style="font-size:11px;white-space:nowrap;">#${fmtNum(it.number)}</strong>
-              <span class="badge badge-blue" style="font-size:9.5px;padding:1px 6px;white-space:nowrap;">${esc(it.kind_badge)}</span>
-            </div>
+            <strong class="mono" style="font-size:11.5px;">#${fmtNum(it.number)}</strong>
             <div class="dim mono" style="font-size:10.5px;">区块 #${fmtNum(it.height)} · ${fmtBytes(it.content_length)}</div>
           </div>
         </div>`
