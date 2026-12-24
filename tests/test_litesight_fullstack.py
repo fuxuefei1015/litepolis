@@ -9,7 +9,7 @@ import threading
 import unittest
 import zipfile
 
-from litesight import api, artifacts, config, demo_seed, earn, growth, indexer, macro, payfi, perps, psbt, shield, wire
+from litesight import api, artifacts, config, demo_seed, earn, growth, indexer, ltc20_hub, macro, payfi, perps, psbt, shield, wire
 
 
 class MacroAndWireTests(unittest.TestCase):
@@ -168,7 +168,14 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             '/v1/growth/recovery-card?q=888.ltc',
             '/v1/growth/referral-sim?handle=888.ltc&volume_usd=500000',
             '/v1/address?q=888.ltc',
+            '/v1/address?q=$LITE',
             '/v1/psbt/reclaim?address=888.ltc&feerate=2',
+            '/v1/ltc20/token?tick=lite',
+            '/v1/ltc20/market',
+            '/v1/ltc20/preflight?action=MINT_LTC20&target=lite&amount=2000',
+            '/v1/ltc20/l2-pools',
+            '/v1/ltc20/l2-swap?ticker=lite&side=BUY&amount=2.5&trader=888.ltc',
+            '/v1/ltc20/vip?q=888.ltc',
         )
         for ep in endpoints:
             st, _, body = get(ep)
@@ -187,6 +194,84 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
                 self.assertEqual(fields['hash'], meta['block_id'])
                 self.assertEqual(len(txs), meta['tx_count'])
                 self.assertGreaterEqual(len(artifacts.scan_block_artifacts(txs)), 1)
+
+    def test_ltc20_leader_hub_ledger_antifraud_market_preflight_and_l2_pools(self):
+        with indexer.LitesightIndex(self.db_path, network='main') as idx:
+            # 1. Open-Consensus $LITE Ledger & 3-Ruleset Reconciliation
+            lite = ltc20_hub.token_ledger_detail(idx, '$LITE')
+            self.assertIsNotNone(lite)
+            self.assertEqual(lite['maximum'], '84000000')
+            self.assertEqual(lite['minted'], '4000')
+            self.assertTrue(lite['consensus_audit']['all_three_rulesets_match'])
+            self.assertEqual(lite['active_transfer_cards_count'], 1)
+            self.assertEqual(lite['holders'][0]['domain'], '888.ltc')
+            self.assertEqual(lite['holders'][0]['available'], '2500')
+            self.assertEqual(lite['holders'][0]['transferable'], '1500')
+
+            rocket = ltc20_hub.token_ledger_detail(idx, '🚀')
+            self.assertIsNotNone(rocket)
+            self.assertFalse(rocket['consensus_audit']['all_three_rulesets_match'])
+            self.assertEqual(rocket['consensus_audit']['profiles']['ord_metaprotocols'], 'MATCHED')
+
+            # 2. Pre-Flight Anti-Waste Inscription Guard
+            ok_mint = ltc20_hub.preflight_inscription_guard(idx, action='MINT_LTC20', target='lite', amount='2000')
+            self.assertTrue(ok_mint['safe_to_inscribe'])
+            over_lim = ltc20_hub.preflight_inscription_guard(idx, action='MINT_LTC20', target='lite', amount='9000')
+            self.assertFalse(over_lim['safe_to_inscribe'])
+            self.assertEqual(over_lim['status'], 'BLOCKED_EXCEEDS_MINT_LIMIT')
+
+            dup_dep = ltc20_hub.preflight_inscription_guard(idx, action='DEPLOY_LTC20', target='lite')
+            self.assertFalse(dup_dep['safe_to_inscribe'])
+            self.assertEqual(dup_dep['status'], 'BLOCKED_ALREADY_DEPLOYED')
+            new_dep = ltc20_hub.preflight_inscription_guard(idx, action='DEPLOY_LTC20', target='gold', max_supply='21000000', mint_limit='1000')
+            self.assertTrue(new_dep['safe_to_inscribe'])
+
+            over_tr = ltc20_hub.preflight_inscription_guard(idx, action='TRANSFER_LTC20', target='lite', amount='99999', sender='888.ltc')
+            self.assertFalse(over_tr['safe_to_inscribe'])
+            ok_tr = ltc20_hub.preflight_inscription_guard(idx, action='TRANSFER_LTC20', target='lite', amount='1000', sender='888.ltc')
+            self.assertTrue(ok_tr['safe_to_inscribe'])
+
+            taken_dom = ltc20_hub.preflight_inscription_guard(idx, action='REGISTER_DOMAIN', target='888.ltc')
+            self.assertFalse(taken_dom['safe_to_inscribe'])
+            free_dom = ltc20_hub.preflight_inscription_guard(idx, action='REGISTER_DOMAIN', target='dragon.ltc')
+            self.assertTrue(free_dom['safe_to_inscribe'])
+
+            # 3. Anti-Fraud Marketplace Scam Blocking & BIP-174 Atomic Swap PSBT
+            mkt = ltc20_hub.live_marketplace_catalog(idx)
+            self.assertFalse(mkt['custody'])
+            self.assertGreaterEqual(mkt['listings_count'], 6)
+            self.assertEqual(len(mkt['anti_fraud_test_samples']), 2)
+            for scam_sample in mkt['anti_fraud_test_samples']:
+                ver = ltc20_hub.verify_utxo_for_listing(idx, scam_sample['outpoint'])
+                self.assertFalse(ver['eligible'])
+                self.assertTrue(ver['verdict'].startswith('BLOCKED_'))
+
+            lite_listing = next(x for x in mkt['listings'] if x['category'] == 'LTC20')
+            swap_psbt = ltc20_hub.build_atomic_swap_buy_psbt(
+                idx,
+                outpoint=lite_listing['outpoint'],
+                ask_ltc_str=lite_listing['ask_ltc'],
+                buyer_query='whale.ltc',
+                feerate_lit_vb=2,
+            )
+            self.assertFalse(swap_psbt['custody'])
+            self.assertEqual(swap_psbt['fee_discount_pct'], 50)
+            self.assertGreaterEqual(swap_psbt['buyer_protected_assets_locked'], 2)
+            self.assertTrue(base64.b64decode(swap_psbt['psbt_base64']).startswith(b'psbt\xff'))
+
+            # 4. LitVM L2 Instant Liquidity Pools & VIP Privileges
+            pools = ltc20_hub.list_l2_pools()
+            self.assertIn('contract LTC20LitVMPool', pools['contract']['source'])
+            buy_q = ltc20_hub.quote_l2_instant_swap(idx, ticker='lite', side='BUY', amount_str='2.5', trader_query='888.ltc')
+            self.assertEqual(buy_q['fee_discount_pct'], 50)
+            self.assertTrue(buy_q['evm_tx_preview']['calldata'].startswith('0x4b8a3529'))
+            sell_q = ltc20_hub.quote_l2_instant_swap(idx, ticker='lite', side='SELL', amount_str='10000', trader_query='888.ltc')
+            self.assertTrue(sell_q['evm_tx_preview']['calldata'].startswith('0x7c12d9b4'))
+
+            vip = ltc20_hub.evaluate_vip_privileges(idx, '888.ltc')
+            self.assertEqual(vip['tier'], 'DIAMOND_LITE_OG')
+            self.assertEqual(vip['marketplace_discount_pct'], 60)
+            self.assertEqual(vip['launchpad_whitelist_weight'], '3.5x')
 
 
 if __name__ == '__main__':

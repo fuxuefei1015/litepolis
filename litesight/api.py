@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, growth, macro, payfi, perps, psbt, shield, wire
+from . import BRAND_NAME, __version__, artifacts, earn, growth, ltc20_hub, macro, payfi, perps, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -171,6 +171,10 @@ def route_api(index, path, query):
             blk = index.block_detail(q)
             if blk is not None:
                 return 200, {'result_kind': 'BLOCK', 'block': blk}
+        if q.startswith('$') or ('.' not in q and len(ltc20_hub.normalize_ticker(q).encode('utf-8')) in (4, 5)):
+            tok = ltc20_hub.token_ledger_detail(index, q)
+            if tok is not None:
+                return 200, {'result_kind': 'LTC20_TOKEN', 'token': tok}
         try:
             prof = index.address_profile(q)
             return 200, {'result_kind': 'ADDRESS', **prof}
@@ -278,6 +282,76 @@ def route_api(index, path, query):
         vol = query.get('volume_usd', '200000').strip()
         try:
             return 200, growth.simulate_domain_referral(index, handle=h, monthly_volume_usd_str=vol)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/ltc20/token':
+        tick = query.get('tick', query.get('q', 'lite')).strip()
+        try:
+            det = ltc20_hub.token_ledger_detail(index, tick)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+        if det is None:
+            return 404, {'error': f'LTC-20 token not deployed on-chain: {tick}'}
+        return 200, det
+
+    if path == '/v1/ltc20/preflight':
+        act = query.get('action', 'MINT_LTC20').strip()
+        tgt = query.get('target', 'lite').strip()
+        amt = query.get('amount', '').strip()
+        mx = query.get('max', '84000000').strip()
+        lim = query.get('lim', '1000').strip()
+        snd = query.get('sender', '888.ltc').strip()
+        try:
+            return 200, ltc20_hub.preflight_inscription_guard(
+                index, action=act, target=tgt, amount=amt, max_supply=mx, mint_limit=lim, sender=snd,
+            )
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/ltc20/market':
+        return 200, ltc20_hub.live_marketplace_catalog(index)
+
+    if path == '/v1/ltc20/verify-listing':
+        op = query.get('outpoint', '').strip()
+        try:
+            return 200, ltc20_hub.verify_utxo_for_listing(index, op)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/ltc20/buy-psbt':
+        op = query.get('outpoint', '').strip()
+        ask = query.get('ask_ltc', '').strip()
+        buyer = query.get('buyer', 'whale.ltc').strip()
+        rate = query.get('feerate', '2').strip()
+        if not op or not ask or not rate.isdigit():
+            return 400, {'error': 'outpoint, ask_ltc, buyer, and integer feerate required'}
+        try:
+            return 200, ltc20_hub.build_atomic_swap_buy_psbt(
+                index, outpoint=op, ask_ltc_str=ask, buyer_query=buyer, feerate_lit_vb=int(rate),
+            )
+        except (ValueError, ConsensusError) as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/ltc20/l2-pools':
+        return 200, ltc20_hub.list_l2_pools()
+
+    if path == '/v1/ltc20/l2-swap':
+        tick = query.get('ticker', 'lite').strip()
+        side = query.get('side', 'BUY').strip()
+        amt = query.get('amount', '2.5').strip()
+        trader = query.get('trader', '888.ltc').strip()
+        try:
+            return 200, ltc20_hub.quote_l2_instant_swap(
+                index, ticker=tick, side=side, amount_str=amt, trader_query=trader,
+            )
+        except (ValueError, ConsensusError) as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/ltc20/vip':
+        q = query.get('q', '888.ltc').strip()
+        try:
+            return 200, ltc20_hub.evaluate_vip_privileges(index, q)
         except ValueError as err:
             return 400, {'error': str(err)}
 

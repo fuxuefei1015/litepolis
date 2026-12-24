@@ -1,21 +1,22 @@
 const I18N = {
   zh: {
     langToggle: 'English',
-    verPill: 'V3.0 莱特金融城',
+    verPill: 'V3.5 莱特金融城 · LTC-20 头号平台',
     walletBtn: '🔗 连接钱包 / 多抽屉盘点',
     walletConnected: n => `🟢 已连接 (${n} 个地址)`,
-    tagline: '全能查账与废铭文提真币 · 域名收银与隐私币换 U · 存币生息金库 · 白银与实物铜涨跌交易台',
+    tagline: 'LTC-20 公立验钞查账 · 废铭文提回真币 · 防骗免托管买卖集市 · 二层秒买秒卖活水池 · 域名收银与生息',
     readonly: '● 零私钥接触 · 资金绝不托管',
     flywheel: [
-      ['第一步：免费引流吸客', '旧钱包一键盘家底 + 废铭文提回真币', 'inspect-og'],
-      ['第二步：日常换汇收银', '隐私币 40 秒换干净 U + 域名收款主页', 'goto-payfi'],
-      ['第三步：大资金留存赚钱', '存币稳拿 5%~12% 收益 + 白银铜合约', 'goto-earn']
+      ['第一步：公立验钞吸粉', '查清 LTC-20 真假账 + 废铭文提回真莱特币', 'inspect-og'],
+      ['第二步：防骗安全买卖', '假卡废单自动拦截 + 一手交钱一手交货集市', 'goto-ltc20-tab'],
+      ['第三步：二层活水与生息', '铭文跨二层 2 秒零碎买卖 + 存币生息金库', 'goto-earn']
     ],
-    heroTitle: '一秒查清莱特币全家底 · 锁死值钱域名 · 无损取回废铭文里的真币',
-    heroDesc: '支持输入单个地址、多个地址（用逗号隔开一键合算全部抽屉）、链上域名 (888.ltc)、纯数字靓号 (12345) 或 #区块号',
-    placeholder: '输入单个或多个莱特币地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...',
+    heroTitle: '一秒查清 LTC-20 真假账 · 无损提回废铭文真币 · 防骗买卖与二层秒换活水',
+    heroDesc: '支持直接搜铭文代号 ($LITE / lite)、单个或多个地址（逗号隔开）、链上域名 (888.ltc)、纯数字靓号 (12345) 或 #区块号',
+    placeholder: '输入铭文代号 ($LITE)、莱特币地址（多个用逗号隔开）、域名 (888.ltc)、靓号 (12345) 或 #区块号...',
     searchBtn: '立即免费查账',
     trySample: '点一下直接看效果：',
+    chipLite: '🔥 $LITE · 权威账本与防骗集市',
     chipOg: '✨ 888.ltc · 旧钱包捡回真币实测',
     chipBundle: '📂 同钱包 3 个地址一键合算',
     chipCheckout: '💳 预览 888.ltc 独立收款网页',
@@ -24,7 +25,7 @@ const I18N = {
     tab1: '① 全网账本与巨鲸',
     tab2: '② 隐私池与交易所报警',
     tab3: '③ 2027 减半与大机构',
-    tab4: '④ 域名靓号查重与二层',
+    tab4: '🔥 ④ LTC-20 查账·集市·活水池',
     tab5: '⑤ 存币生息金库',
     tab6: '⑥ 域名收银台与换 U',
     tab7: '⑦ 白银与实物铜交易台',
@@ -209,25 +210,26 @@ const I18N = {
     lblRefVol: '每月带来换汇/交易流水 (美金)：',
     calcRefBtn: '测算推广分红',
     growthSdkTitle: '🛡️ 获客引擎三：免费送给第三方钱包接入的“防误烧安全护盾”导流组件',
-    devTitle: '⚡ 开发者开放数据接口实时调试台（全部 19 个接口点一下直接看实时返回）'
+    devTitle: '⚡ 开发者开放数据接口实时调试台（全部 27 个只读与免托管接口一键实测）'
   },
   en: {
     langToggle: '中文',
-    verPill: 'V3.0 Metropolis',
+    verPill: 'V3.5 Metropolis · LTC-20 #1 Hub',
     walletBtn: '🔗 Connect Wallet / Multi-Scan',
     walletConnected: n => `🟢 Connected (${n} Addrs)`,
-    tagline: 'Safe Explorer & Dust LTC Reclaimer · .ltc Domain PayFi & Clean USDC Swap · yLTC Yield Vaults · Silver & Copper Perps',
+    tagline: 'Open LTC-20 Explorer · Trapped LTC Reclaimer · Anti-Fraud Atomic Market · LitVM L2 Instant Pools · PayFi',
     readonly: '● Zero Key Exposure · Non-Custodial',
     flywheel: [
-      ['Step 1: Free Viral Hook', 'Scan multi-path wallets & reclaim trapped LTC', 'inspect-og'],
-      ['Step 2: Daily PayFi Cashflow', '40s MWEB-to-clean-USDC swap + .ltc checkout', 'goto-payfi'],
-      ['Step 3: High-TVL DeFi Suite', 'Earn 5%–12% yLTC yield + Silver/Copper Perps', 'goto-earn']
+      ['Step 1: Open Consensus Ledger', 'Reconcile LTC-20 balances & reclaim trapped LTC', 'inspect-og'],
+      ['Step 2: Anti-Fraud Market', '100% scam/duplicate blocking + atomic PSBT swaps', 'goto-ltc20-tab'],
+      ['Step 3: LitVM L2 Liquidity', '2s fractional L2 swaps + 5%–12% yLTC vaults', 'goto-earn']
     ],
-    heroTitle: 'Scan Your Full Litecoin Portfolio · Lock Valuable Domains · Reclaim Trapped LTC',
-    heroDesc: 'Search one or multiple addresses (comma-separated), .ltc/.lite domain (888.ltc), pure number (12345), or #block height',
-    placeholder: 'Search single/multiple Litecoin addresses (comma-separated), domain (888.ltc), number (12345), or #height...',
+    heroTitle: 'Verify True LTC-20 Balances · Reclaim Trapped LTC · Trade Safely & Swap Instantly on L2',
+    heroDesc: 'Search any LTC-20 ticker ($LITE), single/multi addresses, .ltc/.lite domain (888.ltc), pure number (12345), or #height',
+    placeholder: 'Search LTC-20 ticker ($LITE), Litecoin address(es), domain (888.ltc), number (12345), or #height...',
     searchBtn: 'Free Wallet Scan',
     trySample: 'One-Click Live Demos:',
+    chipLite: '🔥 $LITE · Open Ledger & Market',
     chipOg: '✨ 888.ltc · Reclaim Old-Wallet LTC',
     chipBundle: '📂 Scan 3-Address Wallet Bundle',
     chipCheckout: '💳 Preview 888.ltc Live Checkout Page',
@@ -236,7 +238,7 @@ const I18N = {
     tab1: '1. Ledger & Whales',
     tab2: '2. MWEB & CEX Alert',
     tab3: '3. 2027 Halving & RWA',
-    tab4: '4. Name Checker & L2',
+    tab4: '🔥 4. LTC-20 Hub · Market · L2',
     tab5: '5. yLTC Yield Vaults',
     tab6: '6. Domain PayFi & USDC',
     tab7: '7. Silver & Copper Perps',
@@ -411,7 +413,7 @@ const I18N = {
     lblRefVol: 'Monthly Referred Volume (USD):',
     calcRefBtn: 'Calculate Rebate',
     growthSdkTitle: '🛡️ Growth Engine 3: Free Partner Wallet Burn-Shield Embed Widget',
-    devTitle: '⚡ Open API Live Playground (All 19 Read-Only & Non-Custodial Endpoints)'
+    devTitle: '⚡ Open API Live Playground (All 27 Read-Only & Non-Custodial Endpoints)'
   }
 };
 
@@ -424,6 +426,16 @@ const state = {
   eco: null,
   artifacts: null,
   archive: null,
+  ltc20Market: null,
+  ltc20Pools: null,
+  ltc20SwapQuote: null,
+  ltc20Vip: null,
+  preflightResult: null,
+  preflightError: '',
+  verifyListingResult: null,
+  marketBuyPsbt: null,
+  marketBuyError: '',
+  marketBuyerHandle: 'whale.ltc',
   earnVaults: null,
   earnSim: null,
   payfiProfile: null,
@@ -510,6 +522,8 @@ function applyStaticLabels() {
   document.getElementById('searchInput').placeholder = t.placeholder;
   document.getElementById('searchBtn').textContent = t.searchBtn;
   document.getElementById('t-try').textContent = t.trySample;
+  const chipLiteEl = document.getElementById('chip-lite');
+  if (chipLiteEl) chipLiteEl.textContent = t.chipLite;
   document.getElementById('chip-og').textContent = t.chipOg;
   document.getElementById('chip-bundle').textContent = t.chipBundle;
   document.getElementById('chip-checkout').textContent = t.chipCheckout;
@@ -688,7 +702,7 @@ function renderAddressDrawer() {
   const firstDom = d.artifacts.canonical_domains[0]?.domain || null;
 
   const tokList = d.artifacts.ltc20_balances.map(b =>
-    `<span class="badge b-info" style="margin:2px 6px 2px 0;">${esc(b.ticker.toUpperCase())}: ${esc(b.available)} / ${esc(b.transferable)}</span>`
+    `<button class="chip" style="margin:2px 6px 2px 0;padding:3px 10px;" data-action="open-ltc20-token" data-tick="${esc(b.ticker)}" type="button">🪙 $${esc(b.ticker.toUpperCase())}: ${esc(b.available)} 可用 / ${esc(b.transferable)} 待转卡</button>`
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
   const domList = d.artifacts.canonical_domains.map(x =>
@@ -956,8 +970,134 @@ function renderHalving() {
 function renderArtifacts() {
   if (!state.artifacts || !state.eco) return;
   const t = I18N[lang];
+  const isZh = lang === 'zh';
   const a = state.artifacts;
+  const mkt = state.ltc20Market;
+  const pools = state.ltc20Pools;
+  const sq = state.ltc20SwapQuote;
+  const vip = state.ltc20Vip;
 
+  // 1. Authoritative LTC-20 Token Directory
+  const tokRows = (a.ltc20_tokens || []).map(tk => `<tr>
+    <td>
+      <button class="link-btn" style="font-size:15px;font-weight:900;" data-action="open-ltc20-token" data-tick="${esc(tk.ticker)}" type="button">$${esc(tk.ticker.toUpperCase())}</button>
+      ${tk.ticker === 'lite' ? `<span class="badge b-warn" style="margin-left:6px;">${isZh ? '创世第一铭文' : '#1 Pioneer'}</span>` : ''}
+    </td>
+    <td class="mono">${esc(Number(tk.maximum).toLocaleString())}</td>
+    <td class="mono">${esc(Number(tk.limit).toLocaleString())}</td>
+    <td class="mono" style="color:#34d399;font-weight:700;">${esc(Number(tk.minted).toLocaleString())}</td>
+    <td><span class="badge b-info">${esc(tk.holders)} ${isZh ? '地址' : 'Addrs'}</span></td>
+    <td>
+      <button class="primary-btn" style="padding:5px 11px;font-size:12px;" data-action="open-ltc20-token" data-tick="${esc(tk.ticker)}" type="button">${isZh ? '📖 权威账本与富豪榜' : '📖 Open Ledger'}</button>
+    </td>
+  </tr>`).join('');
+
+  // 2. Anti-Fraud Non-Custodial Atomic Swap Marketplace
+  let buyResultHtml = '';
+  if (state.marketBuyError) {
+    buyResultHtml = `<div class="error-msg" style="margin-top:12px;">${esc(state.marketBuyError)}</div>`;
+  } else if (state.marketBuyPsbt) {
+    const bp = state.marketBuyPsbt;
+    buyResultHtml = `
+      <div class="highlight-banner" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="color:#34d399;font-size:15px;">
+            ${isZh
+              ? `✅ 免托管一手交钱一手交货订单已就绪：购买【${bp.asset.title}】仅需 ${bp.ask_price_ltc} LTC`
+              : `✅ Atomic Swap Buy Order Ready: [${bp.asset.title}] for ${bp.ask_price_ltc} LTC`}
+          </strong>
+          <span class="badge b-ok">${isZh ? `手续费 ${bp.platform_fee_pct}（立省 ${bp.fee_discount_pct}%）` : `Fee ${bp.platform_fee_pct} (-${bp.fee_discount_pct}%)`}</span>
+        </div>
+        <div style="font-size:12px;margin-top:6px;color:#cbd5e1;">
+          ${isZh
+            ? `买家身份：${bp.buyer_vip_label_zh} · 仅动用 ${bp.buyer_clean_utxos_used} 笔干净零钱（您名下 ${bp.buyer_protected_assets_locked} 个值钱铭文已上锁零触碰）· 卖家实收 ${bp.seller_receives_ltc} LTC · 找零 ${bp.buyer_change_ltc} LTC`
+            : `Buyer clean UTXOs used: ${bp.buyer_clean_utxos_used} (${bp.buyer_protected_assets_locked} buyer inscriptions locked untouched) · Seller receives ${bp.seller_receives_ltc} LTC · Change ${bp.buyer_change_ltc} LTC`}
+        </div>
+        <div class="mono muted" style="font-size:11px;margin-top:4px;">${esc(bp.litoshi_delivery_proof)} · unsigned_txid: ${esc(bp.unsigned_txid)}</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;">
+          <button class="emerald-btn" data-action="copy-text" data-copy="${esc(bp.psbt_base64)}" type="button">${isZh ? '复制待签字原子买单包 (PSBT)' : 'Copy Unsigned Atomic PSBT'}</button>
+        </div>
+        <div class="code-box" style="margin-top:8px;">${esc(bp.psbt_base64)}</div>
+      </div>
+    `;
+  }
+
+  const mktRows = (mkt ? mkt.listings : []).map(item => `<tr>
+    <td>
+      <strong style="font-size:14px;color:#38bdf8;">${esc(item.title)}</strong>
+      <div class="muted" style="font-size:11px;">${esc(isZh ? item.subtitle_zh : item.subtitle_en)}</div>
+    </td>
+    <td><span class="badge b-ok">🛡️ ${esc(isZh ? item.verification_badge_zh : item.verification_badge_en)}</span></td>
+    <td class="mono">${esc(item.seller_domain || shortHash(item.seller, 8))}</td>
+    <td><strong style="color:#fbbf24;">${esc(item.ask_ltc)} LTC</strong><div class="muted" style="font-size:11px;">~$${esc(item.ask_usd)}</div></td>
+    <td>
+      <button class="emerald-btn" style="padding:6px 12px;font-size:12px;"
+              data-action="buy-market-item"
+              data-outpoint="${esc(item.outpoint)}"
+              data-ask="${esc(item.ask_ltc)}"
+              data-recbuyer="${esc(item.recommended_buyer)}"
+              type="button">${isZh ? '⚡ 一键免托管买下' : '⚡ Atomic Buy'}</button>
+    </td>
+  </tr>`).join('');
+
+  const realSampleOp = mkt && mkt.listings.length ? mkt.listings[0].outpoint : '';
+  const scamSamplesHtml = (mkt ? mkt.anti_fraud_test_samples : []).map(s =>
+    `<button class="amber-btn" style="padding:6px 11px;font-size:12px;" data-action="test-anti-fraud" data-outpoint="${esc(s.outpoint)}" type="button">🚫 ${esc(isZh ? s.button_zh : s.button_en)}</button>`
+  ).join('');
+
+  let verifyBoxHtml = '';
+  if (state.verifyListingResult) {
+    const vr = state.verifyListingResult;
+    verifyBoxHtml = vr.eligible
+      ? `<div class="highlight-banner" style="margin-top:10px;"><strong style="color:#34d399;">✅ ${esc(isZh ? vr.reason_zh : vr.reason_en)}</strong><div class="mono muted" style="font-size:11px;margin-top:4px;">UTXO: ${esc(vr.outpoint)} · Owner: ${esc(vr.owner_domain || vr.owner)}</div></div>`
+      : `<div class="error-msg" style="margin-top:10px;"><strong>🛑 ${esc(isZh ? vr.reason_zh : vr.reason_en)}</strong><div class="mono" style="font-size:11px;margin-top:4px;opacity:0.85;">Blocked UTXO: ${esc(vr.outpoint)} (${esc(vr.verdict)})</div></div>`;
+  }
+
+  // 3. Anti-Waste Pre-Flight Inscription Studio
+  let preflightHtml = '';
+  if (state.preflightError) {
+    preflightHtml = `<div class="error-msg" style="margin-top:10px;">${esc(state.preflightError)}</div>`;
+  } else if (state.preflightResult) {
+    const pf = state.preflightResult;
+    if (pf.safe_to_inscribe) {
+      preflightHtml = `
+        <div class="highlight-banner" style="margin-top:12px;">
+          <div style="font-weight:800;color:#34d399;">✅ ${esc(isZh ? pf.reason_zh : pf.reason_en)}</div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">
+            ${isZh
+              ? `标准铭文内容已生成（预计莱特币链上打包费仅 ${pf.estimated_network_fee_ltc} LTC，不到 1 分钱）：`
+              : `Canonical payload ready (Est. network fee: ${pf.estimated_network_fee_ltc} LTC):`}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+            <code class="mono" style="color:#fde68a;">${esc(pf.payload_text)}</code>
+            <button class="ghost-btn" data-action="copy-text" data-copy="${esc(pf.payload_text)}" type="button">${esc(t.copyBtn)}</button>
+          </div>
+        </div>
+      `;
+    } else {
+      preflightHtml = `
+        <div class="error-msg" style="margin-top:12px;">
+          <strong>🛑 ${esc(isZh ? pf.reason_zh : pf.reason_en)}</strong>
+        </div>
+      `;
+    }
+  }
+
+  // 4. LitVM L2 Instant Liquidity Pools & VIP Privilege Engine
+  const poolCards = (pools ? pools.pools : []).map(p => `
+    <div class="selectable-card ${sq && sq.ticker === p.ticker ? 'selected-emerald' : ''}" data-action="pick-l2-pool" data-tick="${esc(p.ticker)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:15px;">${esc(p.pair)}</strong>
+        <span class="badge b-ok">${esc(p.lp_apr_pct)}% APR</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px;">${esc(isZh ? p.badge_zh : p.badge_en)}</div>
+      <div class="kv-row"><span class="muted">${isZh ? '实时单价' : 'Spot Price'}</span><span><strong>${esc(p.spot_price_zkltc)} LTC</strong> (~$${esc(p.spot_price_usd)})</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '活水池深度' : 'Pool TVL'}</span><span>$${esc(Number(p.tvl_usd).toLocaleString())} (${esc(p.reserve_zkltc)} zkLTC)</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '24h 成交' : '24h Vol'}</span><span>${esc(p.vol_24h_zkltc)} zkLTC</span></div>
+    </div>
+  `).join('');
+
+  // 5. Existing Domain / Number Checker & Directories
   let chkHtml = '';
   if (state.checkerError) {
     chkHtml = `<div class="error-msg">${esc(state.checkerError)}</div>`;
@@ -975,10 +1115,6 @@ function renderArtifacts() {
     }
   }
 
-  const l2rows = state.eco.layer2_and_crosschain.map(x => `<tr>
-    <td><strong>${esc(x.name)}</strong></td><td class="mono">${esc(x.architecture)}</td><td>${esc(lang === 'zh' ? x.highlight_zh : x.highlight_en)}</td><td><span class="badge b-purple">${esc(x.status)}</span></td>
-  </tr>`).join('');
-
   const domRows = a.sns_domains.map(d => `<tr>
     <td><button class="link-btn" data-action="inspect" data-query="${esc(d.domain)}" type="button">${esc(d.domain)}</button> ${d.premium ? `<span class="badge b-warn">${esc(t.premiumBadge)}</span>` : ''}</td>
     <td>#${esc(d.serial)}</td>
@@ -992,6 +1128,197 @@ function renderArtifacts() {
   </tr>`).join('');
 
   document.getElementById('panel-artifacts').innerHTML = `
+    <!-- Section 1: Open-Consensus LTC-20 Token Directory -->
+    <div class="card">
+      <h3>
+        <span>${isZh ? '🏛️ 第一板块：LTC-20 公立权威验钞总榜（三套历史规则公开对账 · 终结老网站糊涂账）' : '🏛️ Module 1: Open-Consensus LTC-20 Token Explorer (3-Ruleset Reconciliation)'}</span>
+        <span class="badge b-ok">${isZh ? '100% 开源可复核真账' : '100% Deterministic Open Ledger'}</span>
+      </h3>
+      <div class="section-note">
+        ${isZh
+          ? '解决 Litescribe 与 Chikun 等闭源老网站连 $LITE 持币人数都相差一倍的痛点：点击任意代币即可查看三规则对账报告、持币富豪榜、有效待转铭文卡与全部链上流水。'
+          : 'Click any LTC-20 ticker to inspect its 3-ruleset consensus proof, holder rich-list, live transferable cards, and full inscription history.'}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${isZh ? '代币代号' : 'Ticker'}</th>
+              <th>${isZh ? '发行总量上限' : 'Max Supply'}</th>
+              <th>${isZh ? '单张限打额度' : 'Mint Limit'}</th>
+              <th>${isZh ? '当前已核验铸造' : 'Verified Minted'}</th>
+              <th>${isZh ? '持币地址数' : 'Holders'}</th>
+              <th>${isZh ? '深度查账' : 'Inspect'}</th>
+            </tr>
+          </thead>
+          <tbody>${tokRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 2: Anti-Fraud Non-Custodial Atomic Swap Marketplace -->
+    <div class="card">
+      <h3>
+        <span>${isZh ? '🛡️ 第二板块：防骗免托管买卖集市（假卡废单系统直接拦截 · 一手交钱一手交货）' : '🛡️ Module 2: Anti-Fraud Non-Custodial Atomic Swap Marketplace'}</span>
+        <span class="badge b-warn">${isZh ? '持 ≥1,000 LITE 或 .ltc 域名享半价手续费' : '50% Fee Discount for LITE / .ltc Holders'}</span>
+      </h3>
+      <div class="section-note">
+        ${isZh
+          ? '平台绝不碰您的私钥和资金！每一笔上架挂单都经过自家验钞机实时核验（重名假域名、空壳旧回执连上架按钮都过不了）；买单只挑买家钱包里的干净零钱付款，铭文直达买家地址。'
+          : '100% non-custodial BIP-174 atomic swaps. Every listing passes live consensus verification; duplicate fake domains and empty mint shells are hard-blocked.'}
+      </div>
+      <div class="psbt-controls" style="margin-bottom:12px;">
+        <label class="muted" style="font-size:12px;">${isZh ? '当前测试买家钱包（享受对应 VIP 折扣）：' : 'Buyer Wallet / Domain:'}</label>
+        <select id="marketBuyerSelect">
+          <option value="whale.ltc" ${state.marketBuyerHandle === 'whale.ltc' ? 'selected' : ''}>whale.ltc（黄金 VIP · 手续费省 50%）</option>
+          <option value="halving.lite" ${state.marketBuyerHandle === 'halving.lite' ? 'selected' : ''}>halving.lite（黄金 VIP · 手续费省 50%）</option>
+          <option value="888.ltc" ${state.marketBuyerHandle === '888.ltc' ? 'selected' : ''}>888.ltc（钻石创世会员 · 持 4,000 LITE + 稀有域名 · 省 60%）</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${isZh ? '在售正品铭文 / 域名 / 靓号' : 'Verified Asset'}</th>
+              <th>${isZh ? '官方验钞状态' : 'Anti-Fraud Check'}</th>
+              <th>${isZh ? '卖家' : 'Seller'}</th>
+              <th>${isZh ? '一口价' : 'Ask Price'}</th>
+              <th>${isZh ? '免托管交割' : 'Atomic Swap'}</th>
+            </tr>
+          </thead>
+          <tbody>${mktRows}</tbody>
+        </table>
+      </div>
+      ${buyResultHtml}
+
+      <div class="psbt-studio" style="margin-top:16px;">
+        <div style="font-weight:800;font-size:14px;color:#38bdf8;">
+          ${isZh ? '🔬 防骗上架验钞实测台（点下面按钮亲眼看看系统怎么识别真货、拦截骗子假卡）' : '🔬 Live Anti-Fraud Listing Gate Tester'}
+        </div>
+        <div class="quick-samples" style="margin:10px 0;">
+          ${realSampleOp ? `<button class="emerald-btn" style="padding:6px 11px;font-size:12px;" data-action="test-anti-fraud" data-outpoint="${esc(realSampleOp)}" type="button">✅ ${isZh ? '拿“1,500 $LITE 真转账卡”测上架' : 'Test Real 1,500 $LITE Card'}</button>` : ''}
+          ${scamSamplesHtml}
+        </div>
+        <div class="search-bar" style="margin-top:8px;">
+          <input id="verifyOutpointInput" class="inline-input mono" type="text" value="${esc(state.verifyListingResult ? state.verifyListingResult.outpoint : realSampleOp)}" placeholder="txid:vout">
+          <button class="ghost-btn" data-action="run-verify-outpoint" type="button">${isZh ? '核验该资金块能否上架' : 'Verify UTXO'}</button>
+        </div>
+        ${verifyBoxHtml}
+      </div>
+    </div>
+
+    <!-- Section 3: Anti-Waste Pre-Flight Inscription Guard -->
+    <div class="card">
+      <h3>
+        <span>${isZh ? '✍️ 第三板块：刻前秒查重“防花冤枉钱”刻录台（先预检再动手 · 绝不刻出废纸）' : '✍️ Module 3: Pre-Flight Anti-Waste Inscription Guard & Studio'}</span>
+      </h3>
+      <div class="section-note">
+        ${isZh
+          ? '当年老平台最大的坑，就是币明明打完了、域名明明被人注册了还照收你手续费刻出一张废纸！在这里先点一键预检，能刻才给标准铭文包，不能刻当场红灯帮您省钱：'
+          : 'Prevents wasted miner fees by checking live minted supply, ticker collisions, sender balance, and domain availability BEFORE inscribing:'}
+      </div>
+      <div class="quick-samples" style="margin-bottom:12px;">
+        <button class="chip chip-gold" data-action="quick-preflight" data-pfaction="MINT_LTC20" data-pftarget="lite" data-pfamt="2000" type="button">✅ ${isZh ? '实测：打 2,000 枚还有额度的 LITE' : 'Test Valid Mint (LITE)'}</button>
+        <button class="chip" data-action="quick-preflight" data-pfaction="DEPLOY_LTC20" data-pftarget="lite" data-pfamt="" type="button">🛑 ${isZh ? '实测拦截：重复发行已被占用的 LITE' : 'Test Blocked Duplicate Deploy'}</button>
+        <button class="chip" data-action="quick-preflight" data-pfaction="REGISTER_DOMAIN" data-pftarget="888.ltc" data-pfamt="" type="button">🛑 ${isZh ? '实测拦截：抢注别人已有的 888.ltc' : 'Test Blocked Taken Domain'}</button>
+        <button class="chip chip-gold" data-action="quick-preflight" data-pfaction="REGISTER_DOMAIN" data-pftarget="dragon.ltc" data-pfamt="" type="button">✅ ${isZh ? '实测通过：抢注全新好域名 dragon.ltc' : 'Test Available Domain (dragon.ltc)'}</button>
+        <button class="chip" data-action="quick-preflight" data-pfaction="TRANSFER_LTC20" data-pftarget="lite" data-pfamt="999999" type="button">🛑 ${isZh ? '实测拦截：超额打包转账卡' : 'Test Over-Balance Transfer'}</button>
+      </div>
+      <div class="form-grid">
+        <div class="field-box">
+          <label>${isZh ? '您要做什么操作：' : 'Operation:'}</label>
+          <select id="pfActionSelect">
+            <option value="MINT_LTC20">${isZh ? '打现有 LTC-20 代币 (Mint)' : 'Mint LTC-20 Token'}</option>
+            <option value="DEPLOY_LTC20">${isZh ? '发行新 4 字母代币 (Deploy)' : 'Deploy New LTC-20'}</option>
+            <option value="TRANSFER_LTC20">${isZh ? '打包可售转账铭文卡 (Transfer)' : 'Inscribe Transfer Card'}</option>
+            <option value="REGISTER_DOMAIN">${isZh ? '抢注 .ltc / .lite 域名或靓号' : 'Register .ltc/.lite or Number'}</option>
+          </select>
+        </div>
+        <div class="field-box">
+          <label>${isZh ? '代号 / 域名 / 纯数字：' : 'Ticker / Domain / Number:'}</label>
+          <input id="pfTargetInput" type="text" value="dragon.ltc">
+        </div>
+        <div class="field-box">
+          <label>${isZh ? '数量（域名可留空）：' : 'Amount (optional for domain):'}</label>
+          <input id="pfAmtInput" type="text" value="1000">
+        </div>
+      </div>
+      <button class="primary-btn" data-action="run-preflight" type="button">${isZh ? '🔍 立即做防踩坑预检并生成铭文' : '🔍 Run Pre-Flight Check'}</button>
+      ${preflightHtml}
+    </div>
+
+    <!-- Section 4: LitVM Layer-2 Instant Swap Pool & VIP Privilege Hub -->
+    <div class="card">
+      <h3>
+        <span>${isZh ? '🌊 第四板块：二层 (LitVM) 秒买秒卖活水池 & $LITE 持有人特权中心' : '🌊 Module 4: LitVM L2 Instant Swap Pools & $LITE VIP Privileges'}</span>
+        <button class="ghost-btn" data-action="view-contract" data-contract="LTC20LitVMPool.sol" type="button">${isZh ? '查看二层活水池合约 (LTC20LitVMPool.sol)' : 'View Pool Contract (.sol)'}</button>
+      </h3>
+      <div class="section-note">
+        ${isZh
+          ? '彻底解决老铭文“必须整张挂单干等半年卖不掉”的死局！通过 Charms 跨链把一层 $LITE 等铭文 1:1 搬进新二层活水池，随时花 0.5 LTC 零碎秒买、随时秒卖换回莱特币，持有 LITE 或域名还享全站手续费大打折！'
+          : 'Bridges illiquid L1 LTC-20 cards 1:1 into LitVM constant-product pools for 2-second fractional swaps with 50% VIP fee discounts:'}
+      </div>
+      <div class="three-col" style="margin-bottom:16px;">${poolCards}</div>
+
+      ${sq ? `
+      <div class="two-col">
+        <div class="archive-card" style="border-color:#10b981;">
+          <div style="font-weight:800;font-size:15px;margin-bottom:10px;color:#34d399;">
+            ${isZh ? '⚡ 2 秒零碎秒买秒卖测算器（不用再整张卡苦等买家）' : '⚡ 2-Second Fractional Swap Calculator'}
+          </div>
+          <div class="form-grid">
+            <div class="field-box">
+              <label>${isZh ? '选择活水池：' : 'Pool:'}</label>
+              <select id="l2TickSelect">
+                <option value="lite" ${sq.ticker === 'lite' ? 'selected' : ''}>$LITE (wLITE / zkLTC)</option>
+                <option value="chik" ${sq.ticker === 'chik' ? 'selected' : ''}>$CHIK (wCHIK / zkLTC)</option>
+                <option value="lits" ${sq.ticker === 'lits' ? 'selected' : ''}>$LITS (wLITS / zkLTC)</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label>${isZh ? '买卖方向：' : 'Direction:'}</label>
+              <select id="l2SideSelect">
+                <option value="BUY" ${sq.side === 'BUY' ? 'selected' : ''}>${isZh ? '🟢 花 LTC 秒买代币' : '🟢 Spend zkLTC -> Buy Token'}</option>
+                <option value="SELL" ${sq.side === 'SELL' ? 'selected' : ''}>${isZh ? '🔴 卖代币秒换回 LTC' : '🔴 Sell Token -> Receive zkLTC'}</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label>${isZh ? '输入数量（买填LTC / 卖填币数）：' : 'Amount:'}</label>
+              <input id="l2AmtInput" type="text" value="${esc(sq.side === 'BUY' ? '2.5' : '15000')}">
+            </div>
+          </div>
+          <button class="emerald-btn" data-action="run-l2-swap" type="button">${isZh ? '立即算清 2 秒到手数量' : 'Quote Instant Swap'}</button>
+          <div class="highlight-banner" style="margin-top:12px;">
+            <div style="font-size:15px;font-weight:900;color:#34d399;">
+              ${isZh ? `支付 ${sq.pay_display} → 2 秒到手 ${sq.receive_display}（折合约 $${sq.receive_usd_est}）` : `Pay ${sq.pay_display} → Receive ${sq.receive_display} (~$${sq.receive_usd_est})`}
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">
+              ${isZh ? `当前费率：${sq.fee_pct}（VIP 已省 ${sq.fee_discount_pct}%）· 价格滑点仅 ${sq.price_impact_pct}%` : `Fee: ${sq.fee_pct} (VIP -${sq.fee_discount_pct}%) · Price Impact: ${sq.price_impact_pct}%`}
+            </div>
+          </div>
+        </div>
+
+        <div class="archive-card" style="border-color:#fbbf24;">
+          <div style="font-weight:800;font-size:15px;margin-bottom:10px;color:#fbbf24;">
+            ${isZh ? '👑 $LITE 与 .ltc 持有人全站特权卡（给老铭文赋真价值）' : '👑 $LITE & .ltc Holder Platform VIP Pass'}
+          </div>
+          <div class="search-bar" style="margin-bottom:10px;">
+            <input id="vipCheckInput" class="inline-input" type="text" value="${esc(vip ? vip.queried : '888.ltc')}" placeholder="888.ltc / whale.ltc / ltc1q...">
+            <button class="amber-btn" data-action="run-vip-check" type="button">${isZh ? '查我的特权' : 'Check VIP'}</button>
+          </div>
+          ${vip ? `
+            <div style="font-weight:800;color:#fde68a;margin-bottom:8px;">${esc(isZh ? vip.tier_label_zh : vip.tier_label_en)}</div>
+            <div class="kv-row"><span class="muted">${isZh ? '名下 $LITE 持仓' : '$LITE Balance'}</span><strong>${esc(vip.lite_balance)} LITE</strong></div>
+            <div class="kv-row"><span class="muted">${isZh ? '一层铭文集市手续费' : 'L1 Market Fee'}</span><strong style="color:#34d399;">${esc(vip.marketplace_fee_pct)}（立省 ${esc(vip.marketplace_discount_pct)}%）</strong></div>
+            <div class="kv-row"><span class="muted">${isZh ? '二层活水池交易费' : 'L2 Swap Fee'}</span><strong style="color:#34d399;">${esc(vip.l2_swap_fee_pct)}（立省 ${esc(vip.l2_swap_discount_pct)}%）</strong></div>
+            <div class="kv-row"><span class="muted">${isZh ? '二层新项目空投白名单权重' : 'Launchpad Airdrop Boost'}</span><strong style="color:#fbbf24;">${esc(vip.launchpad_whitelist_weight)} 权重加成</strong></div>
+          ` : ''}
+        </div>
+      </div>
+      ` : ''}
+    </div>
+
+    <!-- Section 5: First-is-First Domain & Pure-Number Quick Checker & Registries -->
     <div class="card">
       <h3><span>${esc(t.checkerTitle)}</span></h3>
       <div class="section-note">${esc(t.checkerDesc)}</div>
@@ -1010,10 +1337,6 @@ function renderArtifacts() {
     <div class="two-col">
       <div class="card"><h3><span>${esc(t.snsTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Domain</th><th>Serial</th><th>Checkout</th></tr></thead><tbody>${domRows}</tbody></table></div></div>
       <div class="card"><h3><span>${esc(t.numTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Number</th><th>Trait</th><th>Owner</th></tr></thead><tbody>${numRows}</tbody></table></div></div>
-    </div>
-    <div class="card">
-      <h3><span>${esc(t.l2Title)}</span></h3>
-      <div class="table-wrap"><table><thead><tr><th>Network</th><th>Stack</th><th>Overview</th><th>Status</th></tr></thead><tbody>${l2rows}</tbody></table></div>
     </div>
   `;
 }
@@ -1265,14 +1588,16 @@ function renderDevelopers() {
   }).join('');
 
   const presets = [
+    '/v1/ltc20/token?tick=lite',
+    '/v1/ltc20/market',
+    '/v1/ltc20/preflight?action=MINT_LTC20&target=lite&amount=2000',
+    '/v1/ltc20/l2-pools',
+    '/v1/ltc20/vip?q=888.ltc',
     '/v1/overview',
-    '/v1/growth/hub',
-    '/v1/growth/recovery-card?q=888.ltc',
     '/v1/bundle?q=888.ltc,whale.ltc,halving.lite',
     '/v1/shield/audit',
     '/v1/payfi/quote?merchant=888.ltc&amount_ltc=20',
-    '/v1/earn/simulate?amount_ltc=36.75&days=180',
-    '/v1/perps/simulate?symbol=CUTT-USD&side=LONG&leverage=5'
+    '/v1/earn/simulate?amount_ltc=36.75&days=180'
   ];
   const chips = presets.map(p =>
     `<button class="chip mono" data-action="api-preset" data-endpoint="${esc(p)}" type="button">GET ${esc(p.split('?')[0])}</button>`
@@ -1418,10 +1743,68 @@ async function openRecoveryPosterModal(query) {
 }
 
 async function openContractModal(name) {
+  if (name === 'LTC20LitVMPool.sol') {
+    if (!state.ltc20Pools) state.ltc20Pools = await fetch('/v1/ltc20/l2-pools').then(r => r.json());
+    const c = state.ltc20Pools.contract;
+    openModal(`${c.name} · ${c.standard} (${c.lines} lines)`, `<pre class="code-box" style="max-height:62vh;">${esc(c.source)}</pre>`);
+    return;
+  }
   if (!state.contracts) state.contracts = await fetch('/v1/contracts').then(r => r.json());
   const c = state.contracts.contracts.find(x => x.name === name);
   if (!c) return;
   openModal(`${c.name} · ${c.standard} (${c.lines} lines)`, `<pre class="code-box" style="max-height:62vh;">${esc(c.source)}</pre>`);
+}
+
+async function openTokenModal(ticker) {
+  const res = await fetch('/v1/ltc20/token?tick=' + encodeURIComponent(ticker || 'lite'));
+  const tk = await res.json();
+  if (!res.ok) return;
+  const isZh = lang === 'zh';
+  const hRows = tk.holders.map(h => `<tr>
+    <td>#${esc(h.rank)}</td>
+    <td>
+      <button class="link-btn mono" data-action="inspect" data-query="${esc(h.domain || h.owner)}" type="button">
+        ${esc(h.domain ? `${h.domain} (${shortHash(h.owner, 8)})` : shortHash(h.owner, 12))}
+      </button>
+    </td>
+    <td>${esc(h.available)}</td>
+    <td>${esc(h.transferable)}</td>
+    <td><strong style="color:#34d399;">${esc(h.total)}</strong> (${esc(h.share_of_minted_pct)}%)</td>
+  </tr>`).join('') || `<tr><td colspan="5" class="muted">${isZh ? '暂无持仓地址' : 'No holders yet'}</td></tr>`;
+
+  const cardRows = tk.active_transfer_cards.map(c => `<tr>
+    <td class="mono">${esc(shortHash(c.outpoint, 12))}</td>
+    <td><strong>${esc(c.amount)} ${esc(tk.display_ticker)}</strong></td>
+    <td class="mono">${esc(c.owner_domain || shortHash(c.owner, 10))}</td>
+    <td>#${esc(c.created_height)}</td>
+  </tr>`).join('') || `<tr><td colspan="4" class="muted">${isZh ? '当前无挂起待转铭文卡' : 'No active transfer cards'}</td></tr>`;
+
+  const loreHtml = tk.mainnet_provenance ? `
+    <div class="highlight-banner" style="margin-bottom:12px;">
+      <div style="font-weight:800;color:#fbbf24;">📜 ${isZh ? '历史溯源与去黑盒对账说明' : 'Mainnet Provenance & Reconciliation'} (${esc(tk.mainnet_provenance.genesis_utc)})</div>
+      <div style="font-size:12px;margin-top:4px;">${esc(isZh ? tk.mainnet_provenance.historical_note_zh : tk.mainnet_provenance.historical_note_en)}</div>
+    </div>
+  ` : '';
+
+  const html = `
+    ${loreHtml}
+    <div class="archive-card" style="margin-bottom:12px;">
+      <div class="kv-row"><span class="muted">${isZh ? '开源三规则对账结论' : '3-Ruleset Audit'}</span><span class="badge b-ok">${esc(isZh ? tk.consensus_audit.verdict_zh : tk.consensus_audit.verdict_en)}</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '总发行上限 / 单张限额' : 'Max / Mint Limit'}</span><span><strong>${esc(Number(tk.maximum).toLocaleString())}</strong> / ${esc(Number(tk.mint_limit).toLocaleString())}</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '已铸造数量 / 剩余可打' : 'Minted / Remaining'}</span><span><strong style="color:#34d399;">${esc(Number(tk.minted).toLocaleString())}</strong> / ${esc(Number(tk.remaining).toLocaleString())}</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '持币地址数 / 活跃转账卡' : 'Holders / Live Cards'}</span><span>${esc(tk.holders_count)} / ${esc(tk.active_transfer_cards_count)}</span></div>
+      <div class="kv-row"><span class="muted">${isZh ? '首发部署铭文编号' : 'Deploy Inscription'}</span><span class="mono">${esc(shortHash(tk.deploy_inscription_id, 16))} (Block #${esc(tk.deploy_height)})</span></div>
+    </div>
+    <h4 style="margin:12px 0 8px;">🏆 ${isZh ? '链上实名/地址持仓排行榜' : 'Verified Holder Leaderboard'}</h4>
+    <div class="table-wrap" style="margin-bottom:12px;">
+      <table><thead><tr><th>#</th><th>${isZh ? '持有人' : 'Holder'}</th><th>${isZh ? '可用余额' : 'Available'}</th><th>${isZh ? '已打包待转卡' : 'Transferable'}</th><th>${isZh ? '总持仓' : 'Total'}</th></tr></thead><tbody>${hRows}</tbody></table>
+    </div>
+    <h4 style="margin:12px 0 8px;">🃏 ${isZh ? '当前链上有效未花费转账铭文卡（可随时上架集市或跨二层）' : 'Live Unspent Transferable Inscription Cards'}</h4>
+    <div class="table-wrap">
+      <table><thead><tr><th>UTXO</th><th>${isZh ? '面额' : 'Card Amount'}</th><th>${isZh ? '当前持有人' : 'Owner'}</th><th>${isZh ? '打包区块' : 'Block'}</th></tr></thead><tbody>${cardRows}</tbody></table>
+    </div>
+  `;
+  openModal(`${tk.display_ticker} · ${isZh ? 'LTC-20 公立权威验钞总账' : 'Authoritative Open-Consensus Ledger'}`, html);
 }
 
 async function openBlockModal(heightOrHash) {
@@ -1520,6 +1903,11 @@ async function inspectQuery(q) {
     await openTxModal(data.tx.txid);
     return;
   }
+  if (data.result_kind === 'LTC20_TOKEN') {
+    switchTab('artifacts');
+    await openTokenModal(data.token.ticker);
+    return;
+  }
   state.address = data;
   state.psbtMode = data.native_ltc.reclaimable_utxo_count > 0 ? 'reclaim' : null;
   state.psbtResult = null;
@@ -1553,7 +1941,7 @@ async function runSafeSendPsbt(sender) {
 }
 
 async function init() {
-  const [ov, mw, sh, hv, ec, ar, arch, ev, es, pf, pq, pm, ps, gh] = await Promise.all([
+  const [ov, mw, sh, hv, ec, ar, arch, mkt, l2p, l2q, vip, ev, es, pf, pq, pm, ps, gh] = await Promise.all([
     fetch('/v1/overview').then(r => r.json()),
     fetch('/v1/mweb').then(r => r.json()),
     fetch('/v1/shield/audit').then(r => r.json()),
@@ -1561,6 +1949,10 @@ async function init() {
     fetch('/v1/ecosystem').then(r => r.json()),
     fetch('/v1/artifacts').then(r => r.json()),
     fetch('/v1/mainnet-archive').then(r => r.json()),
+    fetch('/v1/ltc20/market').then(r => r.json()),
+    fetch('/v1/ltc20/l2-pools').then(r => r.json()),
+    fetch('/v1/ltc20/l2-swap?ticker=lite&side=BUY&amount=2.5&trader=888.ltc').then(r => r.json()),
+    fetch('/v1/ltc20/vip?q=888.ltc').then(r => r.json()),
     fetch('/v1/earn/vaults').then(r => r.json()),
     fetch('/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=36.75&days=180').then(r => r.json()),
     fetch('/v1/payfi/profile?handle=888.ltc').then(r => r.json()),
@@ -1576,6 +1968,10 @@ async function init() {
   state.eco = ec;
   state.artifacts = ar;
   state.archive = arch;
+  state.ltc20Market = mkt;
+  state.ltc20Pools = l2p;
+  state.ltc20SwapQuote = l2q;
+  state.ltc20Vip = vip;
   state.earnVaults = ev;
   state.earnSim = es;
   state.payfiProfile = pf;
@@ -1598,6 +1994,75 @@ document.addEventListener('click', async e => {
     await connectBrowserOrDemoWallet();
   } else if (act === 'inspect-og') {
     await inspectQuery('888.ltc');
+  } else if (act === 'goto-ltc20-tab') {
+    switchTab('artifacts');
+  } else if (act === 'goto-ltc20-lite') {
+    switchTab('artifacts');
+    await openTokenModal('lite');
+  } else if (act === 'open-ltc20-token') {
+    closeModal();
+    await openTokenModal(btn.dataset.tick);
+  } else if (act === 'buy-market-item') {
+    const selEl = document.getElementById('marketBuyerSelect');
+    let buyer = selEl ? selEl.value : (btn.dataset.recbuyer || 'whale.ltc');
+    state.marketBuyerHandle = buyer;
+    state.marketBuyError = '';
+    let res = await fetch(`/v1/ltc20/buy-psbt?outpoint=${encodeURIComponent(btn.dataset.outpoint)}&ask_ltc=${encodeURIComponent(btn.dataset.ask)}&buyer=${encodeURIComponent(buyer)}&feerate=2`);
+    if (!res.ok && btn.dataset.recbuyer && btn.dataset.recbuyer !== buyer) {
+      buyer = btn.dataset.recbuyer;
+      state.marketBuyerHandle = buyer;
+      res = await fetch(`/v1/ltc20/buy-psbt?outpoint=${encodeURIComponent(btn.dataset.outpoint)}&ask_ltc=${encodeURIComponent(btn.dataset.ask)}&buyer=${encodeURIComponent(buyer)}&feerate=2`);
+    }
+    const data = await res.json();
+    if (res.ok) state.marketBuyPsbt = data;
+    else { state.marketBuyPsbt = null; state.marketBuyError = data.error || 'Buy PSBT failed'; }
+    renderArtifacts();
+  } else if (act === 'test-anti-fraud') {
+    const res = await fetch('/v1/ltc20/verify-listing?outpoint=' + encodeURIComponent(btn.dataset.outpoint));
+    state.verifyListingResult = await res.json();
+    renderArtifacts();
+  } else if (act === 'run-verify-outpoint') {
+    const op = (document.getElementById('verifyOutpointInput')?.value || '').trim();
+    const res = await fetch('/v1/ltc20/verify-listing?outpoint=' + encodeURIComponent(op));
+    const data = await res.json();
+    state.verifyListingResult = res.ok ? data : { eligible: false, outpoint: op, verdict: 'INVALID_INPUT', reason_zh: data.error, reason_en: data.error };
+    renderArtifacts();
+  } else if (act === 'quick-preflight') {
+    const pfa = btn.dataset.pfaction;
+    const pft = btn.dataset.pftarget;
+    const pfm = btn.dataset.pfamt || '';
+    const res = await fetch(`/v1/ltc20/preflight?action=${encodeURIComponent(pfa)}&target=${encodeURIComponent(pft)}&amount=${encodeURIComponent(pfm)}&sender=888.ltc`);
+    const data = await res.json();
+    if (res.ok) { state.preflightResult = data; state.preflightError = ''; }
+    else { state.preflightResult = null; state.preflightError = data.error; }
+    renderArtifacts();
+  } else if (act === 'run-preflight') {
+    const pfa = document.getElementById('pfActionSelect')?.value || 'MINT_LTC20';
+    const pft = document.getElementById('pfTargetInput')?.value || 'lite';
+    const pfm = document.getElementById('pfAmtInput')?.value || '';
+    const res = await fetch(`/v1/ltc20/preflight?action=${encodeURIComponent(pfa)}&target=${encodeURIComponent(pft)}&amount=${encodeURIComponent(pfm)}&sender=888.ltc`);
+    const data = await res.json();
+    if (res.ok) { state.preflightResult = data; state.preflightError = ''; }
+    else { state.preflightResult = null; state.preflightError = data.error; }
+    renderArtifacts();
+  } else if (act === 'pick-l2-pool') {
+    const tick = btn.dataset.tick || 'lite';
+    const side = document.getElementById('l2SideSelect')?.value || 'BUY';
+    const amt = side === 'BUY' ? '2.5' : '10000';
+    const trader = document.getElementById('vipCheckInput')?.value || '888.ltc';
+    const res = await fetch(`/v1/ltc20/l2-swap?ticker=${encodeURIComponent(tick)}&side=${encodeURIComponent(side)}&amount=${encodeURIComponent(amt)}&trader=${encodeURIComponent(trader)}`);
+    if (res.ok) { state.ltc20SwapQuote = await res.json(); renderArtifacts(); }
+  } else if (act === 'run-l2-swap') {
+    const tick = document.getElementById('l2TickSelect')?.value || 'lite';
+    const side = document.getElementById('l2SideSelect')?.value || 'BUY';
+    const amt = document.getElementById('l2AmtInput')?.value || '2.5';
+    const trader = document.getElementById('vipCheckInput')?.value || '888.ltc';
+    const res = await fetch(`/v1/ltc20/l2-swap?ticker=${encodeURIComponent(tick)}&side=${encodeURIComponent(side)}&amount=${encodeURIComponent(amt)}&trader=${encodeURIComponent(trader)}`);
+    if (res.ok) { state.ltc20SwapQuote = await res.json(); renderArtifacts(); }
+  } else if (act === 'run-vip-check') {
+    const q = document.getElementById('vipCheckInput')?.value || '888.ltc';
+    const res = await fetch('/v1/ltc20/vip?q=' + encodeURIComponent(q));
+    if (res.ok) { state.ltc20Vip = await res.json(); renderArtifacts(); }
   } else if (act === 'goto-payfi') {
     switchTab('payfi');
   } else if (act === 'goto-earn') {
