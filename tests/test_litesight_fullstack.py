@@ -171,6 +171,11 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             '/v1/address?q=$LITE',
             '/v1/psbt/reclaim?address=888.ltc&feerate=2',
             '/v1/ltc20/token?tick=lite',
+            '/v1/ltc20/board',
+            '/v1/ltc20/board?filter=in_progress',
+            '/v1/ltc20/board?filter=completed',
+            '/v1/ltc20/orderbook?tick=lite',
+            '/v1/ltc20/sweep-psbt?tick=lite&count=4&buyer=whale.ltc&feerate=2',
             '/v1/ltc20/market',
             '/v1/ltc20/preflight?action=MINT_LTC20&target=lite&amount=2000',
             '/v1/ltc20/l2-pools',
@@ -201,12 +206,28 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             lite = ltc20_hub.token_ledger_detail(idx, '$LITE')
             self.assertIsNotNone(lite)
             self.assertEqual(lite['maximum'], '84000000')
-            self.assertEqual(lite['minted'], '4000')
+            self.assertEqual(lite['minted'], '40000')
             self.assertTrue(lite['consensus_audit']['all_three_rulesets_match'])
-            self.assertEqual(lite['active_transfer_cards_count'], 1)
-            self.assertEqual(lite['holders'][0]['domain'], '888.ltc')
-            self.assertEqual(lite['holders'][0]['available'], '2500')
-            self.assertEqual(lite['holders'][0]['transferable'], '1500')
+            self.assertEqual(lite['active_transfer_cards_count'], 8)
+            holder_doms = {h['domain'] for h in lite['holders'] if h['domain']}
+            self.assertIn('888.ltc', holder_doms)
+
+            # Explorer Board (In-Progress vs 100% Completed `ords`) & Orderbook Tiers + Multi-Card Batch Sweep PSBT
+            brd_done = ltc20_hub.ltc20_explorer_board(idx, filter_mode='completed')
+            self.assertEqual([x['ticker'] for x in brd_done['tokens']], ['ords'])
+            minted_out_guard = ltc20_hub.preflight_inscription_guard(idx, action='MINT_LTC20', target='ords', amount='1000')
+            self.assertFalse(minted_out_guard['safe_to_inscribe'])
+            self.assertEqual(minted_out_guard['status'], 'BLOCKED_MINTED_OUT')
+
+            ob = ltc20_hub.token_market_orderbook(idx, 'lite')
+            self.assertEqual(len(ob['cards']), 8)
+            self.assertLessEqual(ob['cards'][0]['unit_lits'], ob['cards'][-1]['unit_lits'])
+            self.assertGreaterEqual(len(ob['price_tiers']), 3)
+
+            sweep = ltc20_hub.build_batch_sweep_buy_psbt(idx, ticker='lite', sweep_count=4, buyer_query='whale.ltc', feerate_lit_vb=2)
+            self.assertEqual(sweep['swept_cards_count'], 4)
+            self.assertFalse(sweep['custody'])
+            self.assertTrue(base64.b64decode(sweep['psbt_base64']).startswith(b'psbt\xff'))
 
             rocket = ltc20_hub.token_ledger_detail(idx, '🚀')
             self.assertIsNotNone(rocket)

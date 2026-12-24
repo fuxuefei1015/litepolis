@@ -158,9 +158,11 @@ def seed_showcase_db(db_path):
     og_spk = b'\x00\x14' + bytes.fromhex('1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d')
     whale_spk = b'\x00\x14' + bytes.fromhex('99887766554433221100ffeeddccbbaa99887766')
     degen_spk = b'\x00\x14' + bytes.fromhex('5566778899aabbccddeeff001122334455667788')
+    maker_spk = b'\x00\x14' + bytes.fromhex('3344556677889900aabbccddeeff112233445566')
     og_addr, _ = script_to_address(og_spk, 'main')
     whale_addr, _ = script_to_address(whale_spk, 'main')
     degen_addr, _ = script_to_address(degen_spk, 'main')
+    maker_addr, _ = script_to_address(maker_spk, 'main')
 
     base_ts = 1798020000  # Dec 23, 2026
     parent = GENESIS['main']
@@ -229,8 +231,44 @@ def seed_showcase_db(db_path):
     og_commits = [taproot_commit(s) for s in ordered_og]
     other_commits = [(owner_spk, s, *taproot_commit(s)) for owner_spk, s in other_scripts]
 
+    # Market-Maker Orderbook Depth: 100%-minted `ords` token + rich multi-tier transferable cards for LITE, CHIK, MWEB, LITS, ORDS!
+    maker_b26_scripts = [
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"deploy","tick":"ords","max":"10000","lim":"5000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"ords","amt":"5000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"ords","amt":"5000"}'),
+        *[envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lite","amt":"4000"}') for _ in range(9)],
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"chik","amt":"1000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"chik","amt":"1000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"mweb","amt":"500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"mweb","amt":"500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lits","amt":"10000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"mint","tick":"lits","amt":"10000"}'),
+    ]
+    maker_b27_scripts = [
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"900"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"2000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"3000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"4000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"8000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lite","amt":"12000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"chik","amt":"300"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"chik","amt":"600"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"chik","amt":"900"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"mweb","amt":"200"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"mweb","amt":"450"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lits","amt":"2500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lits","amt":"6000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"lits","amt":"10000"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"ords","amt":"1500"}'),
+        envelope_script(b'application/json', b'{"p":"ltc-20","op":"transfer","tick":"ords","amt":"5000"}'),
+    ]
+    maker_all_scripts = [*maker_b26_scripts, *maker_b27_scripts]
+    maker_commits = [taproot_commit(s) for s in maker_all_scripts]
+
     with LitesightIndex(p, network='main') as idx:
         og_coinbases = []
+        maker_cb = None
         whale_pegouts = []
         large_pegout_11 = None
         pegin_utxo_21 = None
@@ -267,7 +305,7 @@ def seed_showcase_db(db_path):
                 wtx = build_tx([(prev_h_tx, prev_vout)], [(send_amt, degen_spk), (5_000_000, whale_spk)])
                 extras.append(wtx)
 
-            miner = og_spk if h <= 6 else (whale_spk if h % 2 == 0 else degen_spk)
+            miner = og_spk if h <= 6 else (maker_spk if h == 7 else (whale_spk if h % 2 == 0 else degen_spk))
             blk_raw, parent, cb_txid, prev_hog = build_mweb_block(
                 parent, h, ts, extras,
                 coinbase_spk=miner,
@@ -279,6 +317,8 @@ def seed_showcase_db(db_path):
             idx.ingest_raw_block(blk_raw, height=h, parent=idx.tip()[1])
             if h <= 6:
                 og_coinbases.append(cb_txid)
+            elif h == 7:
+                maker_cb = cb_txid
             if h == 11 and pegouts:
                 large_pegout_11 = (prev_hog, 1)
             elif h == 23 and pegouts:
@@ -292,25 +332,32 @@ def seed_showcase_db(db_path):
         commit_outs.extend((1_300_000, spk) for _, _, spk, _ in other_commits)
         commit_outs.append((18 * LITS_PER_LTC, og_spk))  # 18 LTC plain spendable change!
         commit_tx = build_tx([(cb, 0) for cb in og_coinbases[:3]], commit_outs)
+        maker_outs = [(1_300_000, spk) for spk, _ in maker_commits]
+        maker_outs.append((5 * LITS_PER_LTC, maker_spk))
+        maker_commit_tx = build_tx([(maker_cb, 0)], maker_outs)
         b25, parent, _, prev_hog = build_mweb_block(
-            parent, 25, base_ts + 25 * 150, [commit_tx],
+            parent, 25, base_ts + 25 * 150, [commit_tx, maker_commit_tx],
             coinbase_spk=whale_spk, mweb_supply_lits=mweb_curve_ltc[24] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
         )
         idx.ingest_raw_block(b25, height=25, parent=idx.tip()[1])
 
-        # Block 26: Reveal 5 LTC-20 deploys + 3 mints (each dust UTXO gets 1,250,000 lits = 0.0125 LTC -> 10 dust UTXOs = 0.125 LTC!)
+        # Block 26: Reveal 5 LTC-20 deploys + 3 OG mints + maker `ords` deploy & multi-token mints
         rev26 = []
         for i in range(8):
             s = ordered_og[i]
             _, ctrl = og_commits[i]
             rev26.append(build_tx([(commit_tx[1], i)], [(1_250_000, og_spk)], [[b'\xaa' * 64, s, ctrl]]))
+        for m_idx in range(len(maker_b26_scripts)):
+            ms = maker_all_scripts[m_idx]
+            _, mctrl = maker_commits[m_idx]
+            rev26.append(build_tx([(maker_commit_tx[1], m_idx)], [(1_250_000, maker_spk)], [[b'\xab' * 64, ms, mctrl]]))
         b26, parent, _, prev_hog = build_mweb_block(
             parent, 26, base_ts + 26 * 150, rev26,
             coinbase_spk=whale_spk, mweb_supply_lits=mweb_curve_ltc[25] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
         )
         idx.ingest_raw_block(b26, height=26, parent=idx.tip()[1])
 
-        # Block 27: Reveal OG transfer + canonical domains + canonical numbers + Whale/Degen domains/numbers
+        # Block 27: Reveal OG transfer + canonical domains + canonical numbers + Whale/Degen + 17 Maker Transfer Cards!
         rev27 = []
         for i in range(8, 19):
             s = ordered_og[i]
@@ -319,6 +366,10 @@ def seed_showcase_db(db_path):
         for j, (owner_spk, s, _, ctrl) in enumerate(other_commits):
             vout_idx = len(og_commits) + j
             rev27.append(build_tx([(commit_tx[1], vout_idx)], [(1_250_000, owner_spk)], [[b'\xcc' * 64, s, ctrl]]))
+        for m_idx in range(len(maker_b26_scripts), len(maker_all_scripts)):
+            ms = maker_all_scripts[m_idx]
+            _, mctrl = maker_commits[m_idx]
+            rev27.append(build_tx([(maker_commit_tx[1], m_idx)], [(1_250_000, maker_spk)], [[b'\xcd' * 64, ms, mctrl]]))
         b27, parent, _, prev_hog = build_mweb_block(
             parent, 27, base_ts + 27 * 150, rev27,
             coinbase_spk=degen_spk, mweb_supply_lits=mweb_curve_ltc[26] * LITS_PER_LTC, prev_hogex_txid=prev_hog,
@@ -343,6 +394,7 @@ def seed_showcase_db(db_path):
         'og_address': og_addr,
         'whale_address': whale_addr,
         'degen_address': degen_addr,
+        'maker_address': maker_addr,
         'domains': ['888.ltc', 'vault.lite', 'ai.ltc', 'pay.lite', 'chikun.lits', 'whale.ltc', 'halving.lite'],
     }
 

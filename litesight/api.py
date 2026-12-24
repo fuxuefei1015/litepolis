@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, growth, ltc20_hub, macro, payfi, perps, psbt, shield, wire
+from . import BRAND_NAME, __version__, artifacts, earn, growth, ltc20_hub, macro, payfi, perps, permavault, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -57,6 +57,52 @@ def _load_mainnet_archive():
             })
     _ARCHIVE_CACHE = {'available': True, 'blocks': rows}
     return _ARCHIVE_CACHE
+
+
+PERMAWEB = {'gateway': permavault.Gateway()}
+
+
+def route_permaweb(path, query):
+    """`/v1/permaweb/*`: legacy-name revival + permanent archive (read-only, uses a public ord gateway).
+
+    Returns ``(status, payload)``; for downloads payload is ``(filename, mime, bytes)``.
+    """
+    gw = PERMAWEB['gateway']
+    try:
+        if path == '/v1/permaweb/names':
+            raw = query.get('names', '').strip()
+            if not raw:
+                return 400, {'error': 'names required, e.g. ?names=888.ltc,whale.ltc'}
+            return 200, permavault.check_names([raw], gw)
+        if path == '/v1/permaweb/held':
+            return 200, permavault.names_held_by(query.get('address', ''), gw)
+        if path == '/v1/permaweb/quote':
+            size = int(query.get('bytes', '0') or 0)
+            rate = float(query['fee_rate']) if query.get('fee_rate') else permavault.live_fee_rate()
+            group = int(query.get('group', permavault.DEFAULT_GROUP))
+            price = permavault.ltc_usd_price()
+            q = permavault.quote_bytes(size, fee_rate=rate, group_size=group, ltc_usd=price)
+            if query.get('original_bytes', '').isdigit():
+                q['original_bytes'] = int(query['original_bytes'])
+            return 200, q
+        if path == '/v1/permaweb/inspect':
+            mid = query.get('id', '').strip()
+            if not permavault.INSCRIPTION_ID_RE.match(mid):
+                return 400, {'error': 'inscription id required (64 hex + i0)'}
+            raw = gw.content(mid, max_bytes=1_000_000)
+            if raw is None:
+                return 404, {'error': 'inscription not found on gateway'}
+            m = permavault.parse_manifest(raw)
+            return 200, {'manifest_id': mid, 'gateway': gw.base, **permavault.manifest_summary(m)}
+        if path == '/v1/permaweb/download':
+            m, data, _ = permavault.restore_from_gateway(query.get('id', '').strip(), gw)
+            fname = Path(str(m.get('name') or 'restored.bin')).name or 'restored.bin'
+            return 200, (fname, m.get('mime') or 'application/octet-stream', data)
+    except (ValueError, permavault.PermavaultError) as err:
+        return 400, {'error': str(err)}
+    except OSError as err:
+        return 502, {'error': f'gateway unreachable: {err}'}
+    return 404, {'error': 'API endpoint not found'}
 
 
 def route_api(index, path, query):
@@ -355,6 +401,32 @@ def route_api(index, path, query):
         except ValueError as err:
             return 400, {'error': str(err)}
 
+    if path == '/v1/ltc20/board':
+        fmode = query.get('filter', 'all').strip()
+        sq = query.get('q', '').strip()
+        return 200, ltc20_hub.ltc20_explorer_board(index, filter_mode=fmode, search=sq)
+
+    if path == '/v1/ltc20/orderbook':
+        tick = query.get('tick', 'lite').strip()
+        ob = ltc20_hub.token_market_orderbook(index, tick)
+        if ob is None:
+            return 404, {'error': f'LTC-20 token not found: {tick}'}
+        return 200, ob
+
+    if path == '/v1/ltc20/sweep-psbt':
+        tick = query.get('tick', 'lite').strip()
+        cnt = query.get('count', '3').strip()
+        buyer = query.get('buyer', 'whale.ltc').strip()
+        rate = query.get('feerate', '2').strip()
+        if not cnt.isdigit() or not rate.isdigit():
+            return 400, {'error': 'count and feerate must be integers'}
+        try:
+            return 200, ltc20_hub.build_batch_sweep_buy_psbt(
+                index, ticker=tick, sweep_count=int(cnt), buyer_query=buyer, feerate_lit_vb=int(rate),
+            )
+        except (ValueError, ConsensusError) as err:
+            return 400, {'error': str(err)}
+
     return 404, {'error': 'API endpoint not found'}
 
 
@@ -365,9 +437,11 @@ def make_handler(index, lock):
         def log_message(self, fmt, *args):
             return
 
-        def _send_bytes(self, status, content_type, body):
+        def _send_bytes(self, status, content_type, body, extra_headers=None):
             self.send_response(status)
             self.send_header('Content-Type', content_type)
+            for hk, hv in (extra_headers or {}).items():
+                self.send_header(hk, hv)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
@@ -407,6 +481,21 @@ def make_handler(index, lock):
                 self._send_bytes(200, ctype, fpath.read_bytes())
                 return
 
+            if path.startswith('/v1/permaweb/'):
+                raw_q = parse_qs(parsed.query, keep_blank_values=True)
+                flat_q = {k: v[0] for k, v in raw_q.items() if v}
+                status, payload = route_permaweb(path, flat_q)  # no index lock: gateway calls can be slow
+                if status == 200 and isinstance(payload, tuple):
+                    fname, mime, data = payload
+                    safe = ''.join(ch if ch.isalnum() or ch in '._-' else '_' for ch in fname)[:120]
+                    self._send_bytes(200, 'application/octet-stream', data, {
+                        'Content-Disposition': f'attachment; filename="{safe}"',
+                        'X-Original-Mime': ''.join(ch for ch in mime if 32 < ord(ch) < 127)[:100],
+                    })
+                else:
+                    self._send_json(status, payload)
+                return
+
             if path.startswith('/v1/'):
                 raw_q = parse_qs(parsed.query, keep_blank_values=True)
                 flat_q = {k: v[0] for k, v in raw_q.items() if v}
@@ -431,7 +520,10 @@ def main():
     p.add_argument('--network', choices=tuple(GENESIS), default='main')
     p.add_argument('--host', default='127.0.0.1')
     p.add_argument('--port', type=int, default=8780)
+    p.add_argument('--gateway', default=permavault.DEFAULT_GATEWAY,
+                   help='ord gateway for /v1/permaweb (names + archive restore); run your own mirror for production')
     a = p.parse_args()
+    PERMAWEB['gateway'] = permavault.Gateway(a.gateway)
     if a.host != '127.0.0.1':
         p.error('bind strictly to 127.0.0.1 and expose publicly via Caddy/Nginx read-only TLS proxy')
     lock = threading.Lock()

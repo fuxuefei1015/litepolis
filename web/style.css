@@ -600,6 +600,277 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
 .footer-sub { margin-top: 5px; font-size: 11px; color: #64748b; }
 
 @media (max-width: 860px) {
-  .trade-grid, .two-col, .three-col { grid-template-columns: 1fr; }
+  .trade-grid, .two-col, .three-col, .ltc20-split { grid-template-columns: 1fr !important; }
+  .poker-grid { grid-template-columns: repeat(2, 1fr) !important; }
   .hero-title { font-size: 18px; }
 }
+@media (max-width: 540px) {
+  .poker-grid { grid-template-columns: 1fr !important; }
+}
+
+/* === LTC-20 Pro Explorer & Card-Buying Marketplace (Litescribe x Chikun Fusion) === */
+.ltc20-subnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: rgba(11, 18, 34, 0.92);
+  border: 1px solid var(--border-hi);
+  border-radius: 14px;
+}
+.subnav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sub-pill {
+  background: var(--surface-2);
+  color: var(--silver);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.sub-pill:hover { border-color: var(--accent); color: #fff; }
+.sub-pill.active {
+  background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+  color: #fff;
+  border-color: #38bdf8;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+}
+
+.tok-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.tok-avatar.lg {
+  width: 54px;
+  height: 54px;
+  font-size: 21px;
+}
+
+.mint-prog-wrap { min-width: 128px; }
+.mint-prog-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.mint-prog-track {
+  height: 8px;
+  background: #060b16;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mint-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+  border-radius: 999px;
+}
+.mint-prog-fill.in-prog {
+  background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 100%);
+}
+
+/* Sweep Slider Toolbar */
+.sweep-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.13) 0%, rgba(17, 27, 49, 0.95) 65%);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  border-radius: 13px;
+  margin-bottom: 16px;
+}
+.sweep-slider-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 260px;
+}
+.sweep-range {
+  width: 170px;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+/* Litescribe / UniSat Classic 4-Column Poker-Card Grid */
+.poker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.poker-card {
+  background: linear-gradient(180deg, #131f3a 0%, #0b1325 100%);
+  border: 1px solid #263b6a;
+  border-radius: 15px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.poker-card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+  box-shadow: 0 10px 26px rgba(3, 8, 20, 0.6);
+}
+.poker-card.swept {
+  border: 2px solid #10b981;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, #0b1528 100%);
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.25);
+}
+.poker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.poker-qty-box {
+  text-align: center;
+  padding: 18px 0 14px;
+}
+.poker-qty {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.poker-unit {
+  margin-top: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+.poker-unit-usd {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.poker-divider {
+  border-top: 1px dashed rgba(57, 89, 153, 0.55);
+  margin: 8px 0 10px;
+}
+.poker-seller {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.poker-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 11px;
+}
+.poker-total-ltc {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fbbf24;
+}
+.poker-total-usd {
+  font-size: 12px;
+  color: var(--silver);
+}
+.poker-buy-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.poker-buy-btn:hover {
+  background: #10b981;
+  color: #03130d;
+}
+
+/* Chikun-Style 60/40 Split-Screen Terminal & Price-Tiered Orderbook */
+.ltc20-split {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.chikun-orderbook {
+  background: #080e1c;
+  border: 1px solid var(--border-hi);
+  border-radius: 15px;
+  padding: 14px;
+  max-height: 690px;
+  overflow-y: auto;
+}
+.tier-group { margin-bottom: 13px; }
+.tier-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #93c5fd;
+  padding: 4px 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+.chikun-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #111b31;
+  border: 1px solid #1f3056;
+  border-radius: 11px;
+  padding: 10px 13px;
+  margin-bottom: 7px;
+  transition: border-color 0.15s;
+}
+.chikun-card-row:hover { border-color: #38bdf8; }
+.chikun-card-row.swept {
+  border: 1.5px solid #10b981;
+  background: rgba(16, 185, 129, 0.13);
+}
+.chikun-amt {
+  font-size: 20px;
+  font-weight: 900;
+  color: #f8fafc;
+  min-width: 86px;
+}
+.token-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.tstat-tile {
+  background: #070d1a;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 10px 12px;
+}
+.tstat-tile .lbl { font-size: 11px; color: var(--muted); }
+.tstat-tile .val { font-size: 15px; font-weight: 900; margin-top: 3px; }
