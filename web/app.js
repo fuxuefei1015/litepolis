@@ -2751,7 +2751,7 @@ function renderPermaweb() {
       <div class="card">
         <h3><span>📜 永久保存报价：族谱、家书、相册、作品</span></h3>
         <div class="section-note">选一个文件，浏览器先在你电脑上压缩（文件不会上传），再按莱特币实时手续费报价。参考：BAWK 存 413MB 的 AI 模型，只花了大约 42 美元。</div>
-        <input id="pwFileInput" type="file">
+        <input id="pwFileInput" type="file" style="color-scheme:dark;">
         <div class="quick-samples" style="margin-top:8px;">
           <button class="chip" data-pw="preset" data-bytes="10000000" type="button">📖 一本族谱 10MB</button>
           <button class="chip" data-pw="preset" data-bytes="100000000" type="button">🖼️ 一本相册 100MB</button>
@@ -2759,7 +2759,7 @@ function renderPermaweb() {
         </div>
         ${pwQuoteBox()}
         <div class="section-note" style="margin-top:12px;">打包上链（在你自己的电脑上，平台不碰私钥）：</div>
-        <pre class="code-box">python3 -m litesight.permavault pack 族谱.pdf --out 族谱包
+        <pre class="code-box" style="white-space:pre-wrap;word-break:break-all;">python3 -m litesight.permavault pack 族谱.pdf --out 族谱包
 # 用你自己的 ord 钱包刻: ord wallet batch --fee-rate 1 --batch 族谱包/ord-batch.yaml
 python3 -m litesight.permavault finalize --plan 族谱包/plan.json --ord-output ord-output.json --out manifest.json
 # 最后把 manifest.json 刻上去，它的编号就是这个文件的永久地址</pre>
