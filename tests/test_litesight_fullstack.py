@@ -9,7 +9,7 @@ import threading
 import unittest
 import zipfile
 
-from litesight import api, artifacts, config, demo_seed, earn, indexer, macro, payfi, perps, psbt, shield, wire
+from litesight import api, artifacts, config, demo_seed, earn, growth, indexer, macro, payfi, perps, psbt, shield, wire
 
 
 class MacroAndWireTests(unittest.TestCase):
@@ -145,7 +145,7 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
 
         st, hdrs, html = get('/')
         self.assertEqual(st, 200)
-        self.assertIn(b'V2.0', html)
+        self.assertIn(b'LITEPOLIS', html)
         self.assertIn('Content-Security-Policy', hdrs)
 
         endpoints = (
@@ -164,6 +164,9 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             '/v1/perps/markets',
             '/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5',
             '/v1/contracts',
+            '/v1/growth/hub',
+            '/v1/growth/recovery-card?q=888.ltc',
+            '/v1/growth/referral-sim?handle=888.ltc&volume_usd=500000',
             '/v1/address?q=888.ltc',
             '/v1/psbt/reclaim?address=888.ltc&feerate=2',
         )

@@ -82,7 +82,11 @@ def build_domain_checkout_profile(index, handle_or_address):
             router_fee_bps = 10 if top_dom['premium'] else 15
 
     discount_pct = round((1 - router_fee_bps / 30) * 100)
+    referral_share_pct = 30 if router_fee_bps == 10 else (25 if router_fee_bps <= 18 else 15)
     slug_clean = display_handle.lstrip('#')
+    qr_hash = hashlib.sha256(f'litepolis:{display_handle}:{owner}'.encode('utf-8')).digest()
+    # Deterministic 9x9 visual QR matrix pattern (1/0) for clean SVG checkout rendering
+    qr_bits = [(qr_hash[i % len(qr_hash)] >> (i % 8)) & 1 for i in range(81)]
     return {
         'handle': display_handle,
         'handle_type': handle_type,
@@ -91,9 +95,13 @@ def build_domain_checkout_profile(index, handle_or_address):
         'router_fee_bps': router_fee_bps,
         'router_fee_pct': f'{router_fee_bps / 100:.2f}%',
         'fee_discount_pct': discount_pct,
+        'referral_rebate_pct': referral_share_pct,
         'canonical_serial': serial,
         'registered_height': registered_height,
-        'checkout_url': f'https://litesight.network/pay/{slug_clean}',
+        'checkout_url': f'https://litepolis.com/pay/{slug_clean}',
+        'referral_url': f'https://litepolis.com/?ref={slug_clean}',
+        'payment_uri': f'litecoin:{owner}?label={slug_clean}',
+        'qr_matrix_9x9': qr_bits,
         'accepted_payments': ['LTC (Mainnet)', 'LTC (MWEB Privacy Unshield)', 'cbLTC (Base)', 'zkLTC (LitVM)'],
         'settlement_options': list(SETTLE_ASSETS.keys()),
         'non_custodial': True,

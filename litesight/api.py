@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, macro, payfi, perps, psbt, shield, wire
+from . import BRAND_NAME, __version__, artifacts, earn, growth, macro, payfi, perps, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -262,6 +262,24 @@ def route_api(index, path, query):
 
     if path == '/v1/contracts':
         return 200, earn.read_contracts_bundle()
+
+    if path == '/v1/growth/hub':
+        return 200, growth.growth_hub_snapshot(index, main_ref_height=MAINNET_REFERENCE_HEIGHT)
+
+    if path == '/v1/growth/recovery-card':
+        q = query.get('q', '888.ltc').strip()
+        try:
+            return 200, growth.build_recovery_share_card(index, q)
+        except ValueError as err:
+            return 400, {'error': str(err)}
+
+    if path == '/v1/growth/referral-sim':
+        h = query.get('handle', '888.ltc').strip()
+        vol = query.get('volume_usd', '200000').strip()
+        try:
+            return 200, growth.simulate_domain_referral(index, handle=h, monthly_volume_usd_str=vol)
+        except ValueError as err:
+            return 400, {'error': str(err)}
 
     return 404, {'error': 'API endpoint not found'}
 

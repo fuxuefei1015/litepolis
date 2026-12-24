@@ -1,278 +1,286 @@
 const I18N = {
   zh: {
     langToggle: 'English',
-    walletBtn: '🔗 连接钱包 / 多地址盘点',
+    verPill: 'V3.0 莱特金融城',
+    walletBtn: '🔗 连接钱包 / 多抽屉盘点',
     walletConnected: n => `🟢 已连接 (${n} 个地址)`,
-    netPill: '前店流量底座 + 后厂变现闭环',
-    tagline: '莱特币全景账本 · 隐私池风控报警 · 域名收银台与换稳定币 · yLTC 存币生息 · 白银与实物铜合约',
-    readonly: '● 零私钥接触 · 资金不托管',
-    heroTitle: '莱特币全能查账、老铭文提真币与多地址一键盘点',
-    heroDesc: '输入单个地址、多个地址（用逗号隔开一键合算全家底）、链上域名 (888.ltc)、纯数字 (12345) 或 #区块高度',
-    placeholder: '输入单个或多个地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...',
-    searchBtn: '立即查账',
-    trySample: '点一下直接体验：',
-    chipOg: '888.ltc · 老玩家资产体检+提真币',
-    chipBundle: '📂 同钱包 3 个地址一键合并盘点',
-    chipNum: '12345 · 纯数字靓号反查',
-    chipB28: '#28 · 最新区块明细',
-    tab1: '① 主网账本与巨鲸',
-    tab2: '② 隐私池与风控报警',
+    tagline: '全能查账与废铭文提真币 · 域名收银与隐私币换 U · 存币生息金库 · 白银与实物铜涨跌交易台',
+    readonly: '● 零私钥接触 · 资金绝不托管',
+    flywheel: [
+      ['第一步：免费引流吸客', '旧钱包一键盘家底 + 废铭文提回真币', 'inspect-og'],
+      ['第二步：日常换汇收银', '隐私币 40 秒换干净 U + 域名收款主页', 'goto-payfi'],
+      ['第三步：大资金留存赚钱', '存币稳拿 5%~12% 收益 + 白银铜合约', 'goto-earn']
+    ],
+    heroTitle: '一秒查清莱特币全家底 · 锁死值钱域名 · 无损取回废铭文里的真币',
+    heroDesc: '支持输入单个地址、多个地址（用逗号隔开一键合算全部抽屉）、链上域名 (888.ltc)、纯数字靓号 (12345) 或 #区块号',
+    placeholder: '输入单个或多个莱特币地址（逗号隔开）、域名 (888.ltc)、纯数字 (12345) 或 #区块号...',
+    searchBtn: '立即免费查账',
+    trySample: '点一下直接看效果：',
+    chipOg: '✨ 888.ltc · 旧钱包捡回真币实测',
+    chipBundle: '📂 同钱包 3 个地址一键合算',
+    chipCheckout: '💳 预览 888.ltc 独立收款网页',
+    chipNum: '🔢 12345 · 纯数字靓号反查',
+    chipB28: '📦 #28 · 最新区块账本',
+    tab1: '① 全网账本与巨鲸',
+    tab2: '② 隐私池与交易所报警',
     tab3: '③ 2027 减半与大机构',
-    tab4: '④ 二层与域名靓号查重',
-    tab5: '⑤ 存币生息金库 (yLTC)',
+    tab4: '④ 域名靓号查重与二层',
+    tab5: '⑤ 存币生息金库',
     tab6: '⑥ 域名收银台与换 U',
-    tab7: '⑦ 白银与实物铜合约',
-    tab8: '⑧ 开放接口与商业服务',
-    footerMain: 'Litesight V2.0 全生态开放基础设施 · 主网区块核验 + 隐私池异常风控 + 非托管老铭文提币 + 域名闪兑收银台 + yLTC 生息与大宗商品合约',
-    footerSub: '安全底线：本平台绝不索要助记词或私钥，所有提币与合约操作均在您自己的本地钱包确认签字，平台不托管一分钱资金。',
+    tab7: '⑦ 白银与实物铜交易台',
+    tab8: '⑧ 拉新获客与开放接口',
+    footerMain: 'Litepolis (litepolis.com) · 莱特金融城全生态基础设施 — 真实区块核验 + 隐私池防黑客报警 + 废铭文无损提币 + 域名换 U 收银台 + 存币生息与白银实物铜交易',
+    footerSub: '安全承诺：本平台绝不索要助记词或私钥，所有提币、换汇与存币操作均在您自己的本地钱包确认签字，平台绝不托管用户资金。',
     // KPIs
-    kHeight: '当前同步区块高度',
-    kHeightSub: n => `已核验 ${n} 笔链上交易`,
-    kMweb: '隐私资金池 (MWEB) 锁仓',
-    kMwebSub: () => '风控巡检在线 · 账目 100% 吻合',
+    kHeight: '当前核验区块高度',
+    kHeightSub: n => `已核验 ${n} 笔链上真实交易`,
+    kMweb: '隐私资金池 (MWEB) 总锁仓',
+    kMwebSub: () => '防增发巡检在线 · 账目 100% 吻合',
     kHalving: '距 2027 第四次减半',
     kHalvingVal: d => `${d} 天`,
     kHalvingSub: b => `距 #3,360,000 还剩 ${b.toLocaleString()} 块`,
-    kInflation: '减半奖励与通胀下降',
+    kInflation: '减半奖励与新币产出下降',
     kInflationSub: (a, b) => `年新增产出率 ${a}% → ${b}%`,
     kArtifacts: '已确权链上域名与资产',
     kArtifactsSub: (t, d, n) => `${t} 代币 · ${d} 首发域名 · ${n} 纯数字`,
-    // Bundle Drawer
-    bundleTitle: n => `📂 同钱包多地址全家桶合并账单（共汇总 ${n} 个不同格式地址）`,
-    bundleHint: '解决老玩家“同一套助记词分出 ltc1p / ltc1q / M / L 多个抽屉找不到铭文”的痛点，一键把所有抽屉合算清楚：',
+    // Bundle & Single Drawer
+    bundleTitle: n => `📂 同一个钱包多地址全家桶账单（已自动汇总 ${n} 个不同格式地址抽屉）`,
+    bundleHint: '老玩家同一套助记词往往分出 ltc1p / ltc1q / M / L 多个抽屉，这里一键把所有抽屉的真币、域名和可提废单合算清楚：',
     closeBtn: '收起面板',
-    thAddrTag: '查询入口 / 地址',
+    thAddrTag: '抽屉入口 / 地址',
     thTotalLtc: '总余额',
     thPlainLtc: '可自由花普通币',
-    thProtCnt: '受保护铭文',
+    thProtCnt: '已上锁保护资产',
     thDustLtc: '废铭文可提真币',
-    thAction: '操作',
-    inspectOneBtn: '单独点开并提币',
-    // Single Address Drawer
-    addrReport: '单地址资产明细与防误烧安全体检单',
+    thAction: '快捷操作',
+    inspectOneBtn: '点开提回真币',
+    addrReport: '老钱包资产体检与防误烧安全清单',
     ogBadge: '早期老玩家地址',
-    totalBal: (ltc, cnt) => `总余额: ${ltc} LTC（共 ${cnt} 笔未花余额块）`,
-    resolvedSns: (dom, addr, dups) => `域名首发确权解析: ${dom} → ${addr}（已自动屏蔽 ${dups} 笔他人无效重名跟风单）`,
-    resolvedNum: (num, club, addr, dups) => `纯数字首发反查: #${num} (${club}) → ${addr}（已自动屏蔽 ${dups} 笔无效复刻）`,
-    safeLtc: '① 可放心自由使用的普通 LTC',
-    safeLtcSub: n => `${n} 笔干净余额（上面没绑任何域名或铭文）`,
-    safeSendOpenBtn: '安全转账',
-    goEarnBtn: '💰 拿去存币生息',
-    lockedLtc: '② 已自动上锁保护的值钱铭文资产',
-    lockedLtcSub: n => `${n} 个首发域名 / 靓号 / 代币已防误烧锁定`,
-    lockedTag: '防误烧护盾保护中',
-    goPayfiBtn: dom => `💳 开启 ${dom} 收款主页`,
-    reclaimLtc: '③ 废铭文里垫底可取回的真 LTC',
-    reclaimLtcSub: n => `${n} 张失效重名或已入账旧单可合并取回真币`,
+    totalBal: (ltc, cnt) => `账上总计: ${ltc} LTC（共 ${cnt} 笔未花资金块）`,
+    resolvedSns: (dom, addr, dups) => `域名首发正品认证: ${dom} → ${addr}（已自动屏蔽 ${dups} 笔他人重名无效单）`,
+    resolvedNum: (num, club, addr, dups) => `纯数字首发认证: #${num} (${club}) → ${addr}（已自动屏蔽 ${dups} 笔无效复刻）`,
+    safeLtc: '① 可放心自由使用的干净 LTC',
+    safeLtcSub: n => `${n} 笔普通余额（上面没绑任何域名或靓号）`,
+    safeSendOpenBtn: '防误烧转账',
+    goEarnBtn: '💰 拿去存币生利息',
+    lockedLtc: '② 已自动上锁保护的值钱域名与靓号',
+    lockedLtcSub: n => `${n} 个首发域名 / 纯数字靓号 / 代币已锁死防误花`,
+    lockedTag: '安全锁已开启',
+    goPayfiBtn: dom => `💳 预览 ${dom} 收款页`,
+    reclaimLtc: '③ 废铭文里压着可白捡回来的真 LTC',
+    reclaimLtcSub: n => `${n} 张失效重名或已入账旧回执可安全取回真币`,
     reclaimOpenBtn: '⚡ 一键提取里面的真 LTC',
+    sharePosterBtn: '🎉 生成“捡回真钱”分享海报',
     noDustTag: '没有滞留废单',
     lblLtc20: '代币持仓：',
-    lblDomains: '名下首发域名：',
-    lblNumbers: '名下纯数字靓号：',
+    lblDomains: '名下正品首发域名：',
+    lblNumbers: '名下正品纯数字靓号：',
     noneText: '暂无',
     thOutpoint: '资金块编号',
     thValue: '金额',
-    thSafety: '安全分类',
-    thAttached: '绑定的资产说明',
+    thSafety: '防误烧安全状态',
+    thAttached: '附带的链上资产说明',
     safetyLabels: {
       PLAIN_SPENDABLE: '干净可自由花',
-      PROTECTED_ASSET: '值钱资产已保护',
+      PROTECTED_ASSET: '值钱资产已上锁',
       RECLAIMABLE_DUST: '废单可提回真币'
     },
-    // PSBT Studio
-    psbtReclaimTitle: '⚡ 废铭文垫底真 LTC 提取单生成器（非托管安全交易包）',
-    psbtReclaimNote: '系统已自动绕开全部 16 个值钱域名和靓号（绝不触碰），只把 10 张没用的重名废单和旧回执里的真 LTC 合并退回您自己账上。',
-    psbtSendTitle: '🛡️ 防误烧安全转账生成器（只动用干净余额）',
-    psbtSendNote: '只挑没有任何铭文的干净余额付款，收款人可以直接填 888.ltc / whale.ltc 这样的域名或普通地址。',
-    lblFeerate: '网络打包费档位：',
+    psbtReclaimTitle: '⚡ 废铭文垫底真币提取器（全程不碰私钥 · 本地钱包确认）',
+    psbtReclaimNote: '系统已把您名下全部 16 个值钱域名和靓号安全隔离（绝不触碰），只把 10 张没用的废单合并，把里面压着的真莱特币退回您自己钱包。',
+    psbtSendTitle: '🛡️ 防误烧安全转账器（只挑干净零钱付款）',
+    psbtSendNote: '收款人支持直接填 888.ltc / whale.ltc 这样的域名，系统只挑没绑任何铭文的干净余额付款。',
+    lblFeerate: '网络打包费：',
     lblRecip: '收款人域名或地址：',
     lblAmount: '转账数量 (LTC)：',
-    genPsbtBtn: '生成待签字交易包',
-    signInWalletBtn: '🖊️ 唤起浏览器钱包本地签字',
-    walletSignTip: '未检测到浏览器插件钱包（如 Litescribe / OKX）。您可以点击“复制内容”，粘贴到您常用的本地钱包里离线核对签字。',
+    genPsbtBtn: '生成待签字提币包',
+    signInWalletBtn: '🖊️ 唤起插件钱包本地签字',
+    walletSignTip: '当前浏览器未安装莱特币插件钱包（如 Litescribe / OKX）。点击右侧“复制内容”，粘贴到您常用的本地钱包即可离线核对签字。',
     psbtSummaryReclaim: (cnt, locked, gross, fee, net) =>
-      `已打包 ${cnt} 张废单（${locked} 个值钱域名/靓号已安全隔离）· 合计找回 ${gross} LTC · 扣极低网费 ${fee} LTC · 实际到手 ${net} LTC`,
+      `成功合并 ${cnt} 张废单（${locked} 个值钱域名/靓号毫发无损）· 找回总额 ${gross} LTC · 扣极低网费 ${fee} LTC · 净到手 ${net} LTC`,
     psbtSummarySend: (used, locked, amt, fee, chg, recip) =>
-      `仅选用 ${used} 笔干净余额（${locked} 个铭文资产毫发无损）· 转出 ${amt} LTC 给 ${recip} · 网费 ${fee} LTC · 找零 ${chg} LTC`,
+      `仅动用 ${used} 笔干净余额（${locked} 个值钱铭文未触碰）· 转出 ${amt} LTC 给 ${recip} · 网费 ${fee} LTC · 找零 ${chg} LTC`,
     copyBtn: '复制内容',
     copiedBtn: '已复制 ✓',
-    // Tab 1: Overview
-    recentBlocks: '最新已核验区块账本（点区块号看详情）',
-    thHeight: '区块高度',
-    thTxs: '交易笔数',
-    thOutLtc: '当块流转额',
-    thMwebLocked: '隐私池总锁仓',
-    thArtifacts: '新铭文数',
+    // Tab 1
+    recentBlocks: '最新已验证区块账本（点区块号看内部每笔交易）',
+    thHeight: '区块号',
+    thTxs: '交易数',
+    thOutLtc: '流转总额',
+    thMwebLocked: '隐私池锁仓',
+    thArtifacts: '新铭文',
     thHash: '区块指纹',
-    whaleAlerts: '链上巨鲸与隐私池大额进出雷达 (≥ 1,000 LTC)',
-    thAlertType: '资金流向',
-    thVolume: '金额',
+    whaleAlerts: '全网巨鲸与隐私池大额异动雷达 (≥ 1,000 LTC)',
+    thAlertType: '异动类型',
+    thVolume: '规模',
     thDest: '接收方 / 隐私池',
-    thTxid: '交易单号',
+    thTxid: '详情',
     alertMap: {
-      WHALE_TRANSFER: '主网巨鲸大额转账',
-      MWEB_SHIELD_PEGIN: '转入 MWEB 隐私池',
-      MWEB_UNSHIELD_PEGOUT: '从 MWEB 隐私池转出'
+      WHALE_TRANSFER: '主网大户转账',
+      MWEB_SHIELD_PEGIN: '转入隐私资金池',
+      MWEB_UNSHIELD_PEGOUT: '从隐私资金池转出'
     },
-    mainnetArchiveTitle: '2023 真实莱特币主网历史里程碑区块核验档案（真块实测通过）',
-    mainnetArchiveNote: '直接读取并校验 2023 年莱特币主网真实原始区块，工作量证明、隐私池锁仓与早期铭文数据 100% 还原无误：',
+    mainnetArchiveTitle: '2023 莱特币真实主网历史里程碑区块核验档案（真块实测 100% 通过）',
+    mainnetArchiveNote: '直接解码验证 2023 年莱特币主网真实原始区块，工作量证明、隐私池锁仓与历史铭文持仓全部精准还原：',
     arCardTitle: '真实主网区块',
-    arVerified: '100% 校验通过',
-    // Tab 2: MWEB + Risk Shield
-    shieldTitle: '🛡️ 交易所与跨链桥专用：隐私池 (MWEB) 异常转出与防增发风控报警台',
-    shieldDesc: '针对 2026 年隐私层安全事件专门研发：独立核对每一块隐私池进出总账，一旦发现异常超大额转出立刻给交易所发熔断预警。',
-    shStatus: '当前全网风控评级',
+    arVerified: '真块核验通过',
+    // Tab 2
+    shieldTitle: '🛡️ 交易所与跨链桥专用：隐私池异常转出实时防黑客报警台',
+    shieldDesc: '独立核对每一块隐私资金池进出总账，一旦发现异常超大额转出立刻亮灯预警，提醒交易所提高确认次数防坏账。',
+    shStatus: '当前全网安全等级',
     shConf: '建议交易所入账确认数',
     shConfVal: n => `${n} 个区块确认`,
-    shIntegrity: '隐私账本哈希校验通过率',
-    shAlertsTitle: '最近大额隐私池转出预警记录与自动推送消息预览',
-    mwebTitle: 'MWEB 隐私资金池总锁仓与单块进出走势',
-    mwebChart1: '隐私池锁仓总量变化曲线 (LTC)',
-    mwebChart2: '单块净流入 / 净流出柱状图 (绿=转入隐私 / 橙=转出到公开地址)',
-    thNetFlow: '单块净变化',
-    thPegInOut: '公开转入 / 转出',
-    thBlake3: '隐私池账本校验指纹',
-    // Tab 3: Halving & Institutions
-    halvingTitle: h => `2027 第四次减半倒计时（目标区块 #${h.toLocaleString()}）`,
+    shIntegrity: '隐私账本核验吻合率',
+    shAlertsTitle: '触发预警的大额转出详情',
+    mwebTitle: '隐私资金池 (MWEB) 锁仓总量与单块进出曲线',
+    mwebChart1: '隐私池锁仓总量走势 (LTC)',
+    mwebChart2: '单块净流入 / 净流出柱状图 (绿=转入隐私池 / 橙=转出到公开地址)',
+    // Tab 3
+    halvingTitle: h => `2027 第四次减半倒计时仪表盘（目标区块 #${h.toLocaleString()}）`,
     epochDone: p => `本轮周期已走完 ${p}%`,
     halvingSummary: (utc, d1, d2, circ, pct) =>
-      `预计减半时间：${utc} · 每天新挖出的莱特币将从 ${d1} 枚砍半到 ${d2} 枚 · 目前已挖出总量的 ${pct}%（${circ} LTC）`,
-    simLabel: '输入任意区块高度测算未来产出：',
-    simBtn: '立即测算',
+      `预计减半日期：${utc} · 每天新挖出的莱特币将从 ${d1} 枚直接砍半到 ${d2} 枚 · 目前已挖出总量的 ${pct}%（${circ} LTC）`,
+    simLabel: '输入任意未来区块号测算通胀：',
+    simBtn: '测算该高度',
     simReset: '恢复当前进度',
     thEpoch: '减半轮次',
-    thRange: '区块范围',
+    thRange: '区块区间',
     thYear: '年份',
-    thSubsidy: '每块奖励',
-    etfTitle: '华尔街现货 ETF、上市公司囤币财库与实物铜 RWA 最新进展',
-    etfNote: '涵盖美股 LTCC 现货 ETF、上市公司 93 万枚囤币财库、华尔街 Canton 机构链 cLTC 及基金会刚签约的实物铜代币 CuTT：',
-    thCategory: '类别',
-    thEntity: '机构 / 项目名称',
-    thHighlight: '核心看点与规模',
-    thStatus: '进展',
-    // Tab 4: L2 & First-is-First Checker
-    checkerTitle: '🔍 链上域名 (.ltc / .lite / .lits) 与纯数字靓号 (1–6位) 首发真伪查重器',
-    checkerDesc: '按“先到先得、全网第一个刻下才算数”的铁律，一秒查出某个域名或数字还能不能抢注，或者现在归谁所有：',
-    checkerPlaceholder: '输入想查的域名 (如 888.ltc / 777.ltc) 或纯数字 (如 12345 / 999999)...',
-    checkerBtn: '立即查重',
-    chkAvail: '太好了！尚未被注册 · 现在可抢先铭刻',
-    chkTaken: '已被抢先注册 · 后续同名跟风单均属无效',
-    chkOwner: '当前唯一合法持有人',
-    chkMeta: (serial, h, dups) => `首发编号 #${serial} · 登记在区块 #${h} · 已自动拦截 ${dups} 笔他人重名废单`,
+    thSubsidy: '单块挖矿奖励',
+    etfTitle: '华尔街现货 ETF、上市公司囤币财库与实物铜上链名录',
+    etfNote: '实时追踪纳斯达克 LTCC 现货 ETF、美股上市公司 93 万枚囤币财库、华尔街 Canton 机构链及基金会实物铜代币 CuTT：',
+    thCategory: '机构类别',
+    thEntity: '基金 / 上市主体',
+    thHighlight: '核心规模与进展',
+    thStatus: '状态',
+    // Tab 4
+    checkerTitle: '🔍 链上域名 (.ltc / .lite / .lits) 与纯数字靓号 (1–6位) 一秒真伪查重器',
+    checkerDesc: '按“先到先得、全网第一个刻下才算数”的铁律，马上查出某个好名字或靓号还能不能抢注，或者正品在谁手里：',
+    checkerPlaceholder: '输入域名 (如 888.ltc / 777.ltc) 或 1–6 位纯数字 (如 12345 / 999999)...',
+    checkerBtn: '立即查重验真',
+    chkAvail: '太棒了！尚未被注册 · 现在可抢先铭刻',
+    chkTaken: '已被抢先注册 · 后续重名跟风单均属无效',
+    chkOwner: '正品首发持有人',
+    chkMeta: (serial, h, dups) => `首发编号 #${serial} · 登记区块 #${h} · 已自动屏蔽 ${dups} 笔他人无效复刻`,
     premiumBadge: '稀有靓号',
-    l2Title: 'LitVM 智能合约二层网络与主流生态钱包一览',
-    ltc20Title: 'LTC-20 代币总表',
-    snsTitle: '首发有效域名名录 (.ltc / .lite / .lits)',
-    numTitle: '纯数字靓号俱乐部名录',
-    // Tab 5: yLTC Earn Vaults
-    earnTitle: '💰 yLTC 存币生息金库（让躺着吃灰的莱特币每年稳拿收益）',
-    earnDesc: '不用卖掉手里的莱特币，通过非托管智能合约自动参与二层借贷、上市公司同款期权收租及大宗商品做市分红，随时可取回本息：',
-    viewSolBtn: '查看底层智能合约源码 (.sol)',
-    earnSimTitle: '生息收益计算器与非托管存入指令生成',
-    lblPickVault: '选择生息金库：',
-    lblDepAmt: '存入数量 (LTC)：',
-    lblDays: '存入天数：',
-    calcEarnBtn: '计算到期收益',
-    earnResultTitle: (ltc, usd, endLtc) => `预计净赚利息：+${ltc} LTC（约 $${usd} 美元）· 到期本息合计：${endLtc} LTC`,
-    earnCalldataHint: '下方为发往金库智能合约 (YLTCVault.sol) 的标准存入指令数据，在二层钱包确认即可生效，随时可全额赎回：',
-    // Tab 6: PayFi Checkout & MWEB Swap
-    payfiProfileTitle: '💳 链上域名专属收款主页生成器（把您的 .ltc / .lite 域名变成收银台）',
-    payfiProfileDesc: '持有首发 .ltc / .lite 域名或纯数字靓号，不仅拥有好记的专属收款网址，还能享受最高省 67% 的跨链换币VIP费率折扣！',
-    lblHandle: '输入您的域名、纯数字或收款地址：',
-    genCardBtn: '生成专属收款名片',
-    payfiSwapTitle: '🔄 隐私莱特币 ⇄ 干净合规稳定币 (USDC) 闪兑收银台',
-    payfiSwapDesc: '解决“所有交易所和商家都拒收 MWEB 隐私币直充”的最大痛点：买家付莱特币或隐私币，40 秒左右自动换成干净的 USDC 到账！',
-    lblPayFrom: '买家付款方式：',
-    lblSettleTo: '卖家希望收到的干净币种：',
-    lblPayAmt: '付款金额 (LTC)：',
-    quoteBtn: '全网多通道比价换算',
-    bestRouteTag: '最优到手通道',
-    // Tab 7: Silver & Copper Perps
-    perpsTitle: '📈 LitVM 数字白银与实物大宗商品（LTC / 白银 / 实物铜）链上合约台',
-    perpsDesc: '紧抓 2027 莱特币减半行情与基金会“实物铜代币 CuTT”新战略：直接用二层莱特币 (zkLTC) 做本金，一站交易莱特币、白银与实物铜涨跌！',
-    perpSimTitle: '合约开单沙盘与强平线安全测算器',
-    lblMarket: '选择交易品种：',
+    l2Title: '莱特币智能合约二层网络 (LitVM) 与生态钱包支持进展',
+    snsTitle: '已确权正品域名名录（点右侧直接看它的收款页）',
+    numTitle: '已确权纯数字靓号名录',
+    // Tab 5
+    earnTitle: '💰 莱特币“余额宝” —— 存币生息金库（点击下方任意卡片切换档位）',
+    earnDesc: '不用卖掉手里的莱特币，通过透明智能合约自动参与二层超额抵押借贷、上市公司同款期权收租及做市分红，本息随时可取：',
+    viewSolBtn: '查看金库智能合约代码 (.sol)',
+    earnSimTitle: '到期本息收益测算器',
+    lblPickVault: '当前选中金库：',
+    lblDepAmt: '准备存入数量 (LTC)：',
+    lblDays: '计划存入天数：',
+    calcEarnBtn: '立即算清收益',
+    earnResultTitle: (ltc, usd, endLtc) => `到期净赚利息：+${ltc} LTC（折合约 $${usd} 美元）· 本息合计领回：${endLtc} LTC`,
+    earnCalldataHint: '金库智能合约标准存入指令（发往 YLTCVault.sol，合约层面已锁死“随时可无条件提回本金”）：',
+    // Tab 6
+    payfiProfileTitle: '💳 域名专属收款主页生成器（把您的 .ltc / .lite 域名变成收银台）',
+    payfiProfileDesc: '正品域名与纯数字持有人自动生成专属收款网址，不仅跨链换 U 享受三三折 VIP 费率，别人通过您的链接换币还能拿 30% 返佣！',
+    genCardBtn: '生成收款卡',
+    previewLiveCheckoutBtn: '👁️ 预览买家看到的独立收款网页',
+    payfiSwapTitle: '🔄 隐私莱特币 ⇄ 干净美金稳定币 (USDC) 40 秒闪兑收银台',
+    payfiSwapDesc: '解决“币安、欧易等交易所和商家拒收隐私莱特币”的卡脖子难题：买家付隐私币或普通 LTC，自动比价换成干净的 USDC 到账！',
+    lblPayFrom: '买家拿什么付：',
+    lblSettleTo: '收款方想收什么干净币：',
+    lblPayAmt: '付款数量 (LTC)：',
+    quoteBtn: '全网三通道实时比价',
+    bestRouteTag: '到手最多推荐',
+    // Tab 7
+    perpsTitle: '📈 数字白银 + 实物阴极铜 + 莱特币涨跌合约交易台（点击品种卡片切换行情图）',
+    perpsDesc: '紧抓 2027 莱特币减半大行情与基金会“实物铜代币 CuTT”热点：左图实时标出您的绿色开仓线与红色强平警戒线，风险收益一目了然！',
+    perpSimTitle: '多空开单与爆仓强平线测算面板',
+    lblMarket: '交易品种：',
     lblSide: '开单方向：',
-    sideLong: '看涨做多 (Long)',
-    sideShort: '看跌套保 (Short)',
-    lblMargin: '投入本金 (zkLTC)：',
-    lblLev: '放大倍数 (杠杆)：',
-    calcPerpBtn: '测算强平价与盈亏',
-    // Tab 8: Developers & B2B
-    devTitle: '⚡ 开放数据接口实时调试台（全部 16 类接口点一下直接看实时返回）',
-    devDesc: '为外部钱包、交易所风控部门、支付收银台与智能合约提供毫秒级安全数据服务：',
-    runApiBtn: '发送实时请求',
-    tiersTitle: '平台四大赚钱与商业变现引擎汇总',
-    tiers: [
-      ['① 存币生息金库分成 (yLTC)', '最高估值主业', '吸引全网闲置 LTC 存入二层金库，收取收益部分的 10%–15% 业绩提成，并可申请官方孵化与发行高估值协议代币。'],
-      ['② 隐私换稳定币收银抽成 (PayFi)', '旱涝保收现金流', '帮隐私持币者和跨境商户自动把 LTC 换成干净合规的 USDC，每笔抽 0.10%–0.30% 服务费，同时激活 .ltc 域名商业价值。'],
-      ['③ 白银与实物铜合约手续费', '减半周期爆发点', '填补二层网络合约交易所空白，赚取 2027 减半周期与白银/实物铜波动的高频开平仓手续费（0.05%–0.06%）。'],
-      ['④ 交易所隐私风控与钱包防误烧订阅', '零风险企业年费', '向交易所、跨链桥和钱包厂商提供隐私池异常熔断报警与老铭文防误烧软件接口，按年收取稳定美金服务费。']
-    ]
+    sideLong: '🟢 看涨做多 (涨了赚钱)',
+    sideShort: '🔴 看跌套保 (跌了赚钱/矿工锁价)',
+    lblMargin: '投入本金 (LTC)：',
+    lblLev: '放大倍数：',
+    calcPerpBtn: '刷新图表警戒线与盈亏',
+    // Tab 8: Growth & Open API
+    growthWhaleTitle: '📢 获客引擎一：推特（X）全自动“巨鲸与隐私池实时播报台”（点一下直接复制发帖）',
+    growthWhaleDesc: '把链上每笔大户异动自动变成带 Litepolis 官网链接的精美快讯，天天免费吸引全球炒莱特币的精准粉丝：',
+    copyTweetBtn: '复制这条播报推文',
+    growthRefTitle: '🤝 获客引擎二：.ltc / .lite 域名持有人拉新分润计算器',
+    growthRefDesc: '让手握几万个域名的老玩家自发把收款链接挂上推特帮咱们拉新——算出他每月能分到多少美金奖励：',
+    lblRefHandle: '推广人持有的域名：',
+    lblRefVol: '每月带来换汇/交易流水 (美金)：',
+    calcRefBtn: '测算推广分红',
+    growthSdkTitle: '🛡️ 获客引擎三：免费送给第三方钱包接入的“防误烧安全护盾”导流组件',
+    devTitle: '⚡ 开发者开放数据接口实时调试台（全部 19 个接口点一下直接看实时返回）'
   },
   en: {
     langToggle: '中文',
+    verPill: 'V3.0 Metropolis',
     walletBtn: '🔗 Connect Wallet / Multi-Scan',
     walletConnected: n => `🟢 Connected (${n} Addrs)`,
-    netPill: 'Explorer Base + DeFi & PayFi Suite',
-    tagline: 'Litecoin Ledger · MWEB Risk Shield · Domain PayFi & USDC Router · yLTC Yield Vaults · Silver & Copper Perps',
+    tagline: 'Safe Explorer & Dust LTC Reclaimer · .ltc Domain PayFi & Clean USDC Swap · yLTC Yield Vaults · Silver & Copper Perps',
     readonly: '● Zero Key Exposure · Non-Custodial',
-    heroTitle: 'Universal Litecoin Portfolio, Dust LTC Reclaimer & Multi-Address Scanner',
-    heroDesc: 'Enter one or multiple addresses (comma-separated), SNS domain (888.ltc), pure number (12345), or #block height',
-    placeholder: 'Search single or multiple addresses (comma-separated), domain (888.ltc), number (12345), or #height...',
-    searchBtn: 'Inspect',
-    trySample: 'Live One-Click Demos:',
-    chipOg: '888.ltc · OG Health Check & Reclaim',
+    flywheel: [
+      ['Step 1: Free Viral Hook', 'Scan multi-path wallets & reclaim trapped LTC', 'inspect-og'],
+      ['Step 2: Daily PayFi Cashflow', '40s MWEB-to-clean-USDC swap + .ltc checkout', 'goto-payfi'],
+      ['Step 3: High-TVL DeFi Suite', 'Earn 5%–12% yLTC yield + Silver/Copper Perps', 'goto-earn']
+    ],
+    heroTitle: 'Scan Your Full Litecoin Portfolio · Lock Valuable Domains · Reclaim Trapped LTC',
+    heroDesc: 'Search one or multiple addresses (comma-separated), .ltc/.lite domain (888.ltc), pure number (12345), or #block height',
+    placeholder: 'Search single/multiple Litecoin addresses (comma-separated), domain (888.ltc), number (12345), or #height...',
+    searchBtn: 'Free Wallet Scan',
+    trySample: 'One-Click Live Demos:',
+    chipOg: '✨ 888.ltc · Reclaim Old-Wallet LTC',
     chipBundle: '📂 Scan 3-Address Wallet Bundle',
-    chipNum: '12345 · Number Club Lookup',
-    chipB28: '#28 · Tip Block Inspector',
+    chipCheckout: '💳 Preview 888.ltc Live Checkout Page',
+    chipNum: '🔢 12345 · Number Club Lookup',
+    chipB28: '📦 #28 · Tip Block Ledger',
     tab1: '1. Ledger & Whales',
-    tab2: '2. MWEB & Risk Shield',
+    tab2: '2. MWEB & CEX Alert',
     tab3: '3. 2027 Halving & RWA',
-    tab4: '4. L2 & Name Checker',
+    tab4: '4. Name Checker & L2',
     tab5: '5. yLTC Yield Vaults',
-    tab6: '6. PayFi & USDC Swap',
+    tab6: '6. Domain PayFi & USDC',
     tab7: '7. Silver & Copper Perps',
-    tab8: '8. Open API & B2B Cloud',
-    footerMain: 'Litesight V2.0 Open Infrastructure · Mainnet PoW + MWEB Risk Shield + Safe PSBT + PayFi Router + yLTC ERC-4626 + Commodity Perps',
-    footerSub: 'Security Guarantee: Strictly non-custodial. Never asks for seed phrases or private keys; all transactions require local wallet approval.',
-    kHeight: 'Indexed Tip Height',
-    kHeightSub: n => `${n} verified txs`,
+    tab8: '8. Viral Growth & API',
+    footerMain: 'Litepolis (litepolis.com) · Full-Suite Litecoin Financial Metropolis — PoW Ledger + MWEB Risk Shield + Dust Reclaimer + PayFi + yLTC + Perps',
+    footerSub: 'Security Guarantee: Strictly non-custodial. Never asks for seed phrases or private keys; all transactions sign locally in your own wallet.',
+    kHeight: 'Verified Tip Height',
+    kHeightSub: n => `${n} verified on-chain txs`,
     kMweb: 'MWEB Shielded Pool',
-    kMwebSub: () => 'Risk Shield Online · 100% BLAKE3 Verified',
+    kMwebSub: () => 'Anti-Exploit Shield Active · 100% Verified',
     kHalving: '2027 Halving Countdown',
     kHalvingVal: d => `${d} Days`,
     kHalvingSub: b => `${b.toLocaleString()} blocks to #3,360,000`,
     kInflation: 'Subsidy & Inflation Drop',
-    kInflationSub: (a, b) => `Inflation ${a}% → ${b}% / yr`,
+    kInflationSub: (a, b) => `Annual issuance ${a}% → ${b}%`,
     kArtifacts: 'Canonical On-Chain Assets',
     kArtifactsSub: (t, d, n) => `${t} Tokens · ${d} Domains · ${n} Numbers`,
-    bundleTitle: n => `📂 Multi-Path Wallet Bundle Report (${n} Addresses Combined)`,
-    bundleHint: 'Scans all derivation paths (ltc1p / ltc1q / M / L) under one wallet so no domains or trapped LTC are missed:',
+    bundleTitle: n => `📂 Multi-Path Wallet Bundle (${n} Derived Addresses Combined)`,
+    bundleHint: 'Combines ltc1p / ltc1q / M / L paths under one seed so no domains, numbers, or trapped LTC are ever missed:',
     closeBtn: 'Close',
-    thAddrTag: 'Query / Address',
+    thAddrTag: 'Entry / Address',
     thTotalLtc: 'Total LTC',
     thPlainLtc: 'Clean Spendable',
-    thProtCnt: 'Protected Assets',
+    thProtCnt: 'Burn-Locked Assets',
     thDustLtc: 'Reclaimable LTC',
     thAction: 'Action',
-    inspectOneBtn: 'Inspect & Reclaim',
-    addrReport: 'Single-Address Portfolio & Burn-Shield Report',
+    inspectOneBtn: 'Open & Reclaim',
+    addrReport: 'Wallet Health Check & Burn-Shield Report',
     ogBadge: 'Early OG Wallet',
     totalBal: (ltc, cnt) => `Total: ${ltc} LTC (${cnt} Live UTXOs)`,
-    resolvedSns: (dom, addr, dups) => `First-is-First Domain: ${dom} → ${addr} (Blocked duplicates: ${dups})`,
-    resolvedNum: (num, club, addr, dups) => `First-is-First Number: #${num} (${club}) → ${addr} (Blocked duplicates: ${dups})`,
+    resolvedSns: (dom, addr, dups) => `Canonical #1 Domain: ${dom} → ${addr} (Blocked duplicates: ${dups})`,
+    resolvedNum: (num, club, addr, dups) => `Canonical #1 Number: #${num} (${club}) → ${addr} (Blocked duplicates: ${dups})`,
     safeLtc: '1. Clean Spendable LTC (100% Safe)',
     safeLtcSub: n => `${n} plain UTXOs (zero inscriptions attached)`,
     safeSendOpenBtn: 'Safe Send',
-    goEarnBtn: '💰 Earn Yield (yLTC)',
-    lockedLtc: '2. Protected Valuable Assets (Burn-Locked)',
-    lockedLtcSub: n => `${n} canonical domain / number / token UTXOs locked`,
-    lockedTag: 'Burn-Shield Active',
-    goPayfiBtn: dom => `💳 Open ${dom} Checkout`,
+    goEarnBtn: '💰 Earn yLTC Yield',
+    lockedLtc: '2. Protected Valuable Domains & Numbers',
+    lockedLtcSub: n => `${n} valuable assets locked against accidental burn`,
+    lockedTag: 'Burn-Shield Locked',
+    goPayfiBtn: dom => `💳 Preview ${dom} Pay`,
     reclaimLtc: '3. Reclaimable Trapped LTC in Dead Inscriptions',
     reclaimLtcSub: n => `${n} duplicate / spent-mint UTXOs ready to sweep`,
     reclaimOpenBtn: '⚡ Reclaim Trapped LTC',
+    sharePosterBtn: '🎉 Share Recovery Card',
     noDustTag: 'No trapped dust LTC',
     lblLtc20: 'LTC-20 Balances:',
     lblDomains: 'Canonical Domains:',
@@ -280,23 +288,23 @@ const I18N = {
     noneText: 'None',
     thOutpoint: 'UTXO Outpoint',
     thValue: 'Value',
-    thSafety: 'Safety Class',
+    thSafety: 'Burn-Shield Status',
     thAttached: 'Attached Asset',
     safetyLabels: {
       PLAIN_SPENDABLE: 'CLEAN SPENDABLE',
       PROTECTED_ASSET: 'PROTECTED ASSET',
       RECLAIMABLE_DUST: 'RECLAIMABLE LTC'
     },
-    psbtReclaimTitle: '⚡ Non-Custodial Dust LTC Reclamation Builder (BIP-174 PSBT)',
-    psbtReclaimNote: 'Automatically locks all 16 valuable domains/numbers (0 touched) and sweeps only dead/duplicate UTXOs back to your own wallet.',
+    psbtReclaimTitle: '⚡ Non-Custodial Trapped LTC Reclaimer (BIP-174 Unsigned PSBT)',
+    psbtReclaimNote: 'Isolates all 16 valuable domains/numbers (0 touched) and merges 10 dead UTXOs back into your own wallet.',
     psbtSendTitle: '🛡️ Burn-Protected Safe Send Builder',
-    psbtSendNote: 'Spends strictly clean UTXOs. Recipient accepts .ltc / .lite domains or standard Litecoin addresses.',
-    lblFeerate: 'Miner Fee Rate:',
+    psbtSendNote: 'Spends strictly clean UTXOs. Supports sending directly to .ltc / .lite domains.',
+    lblFeerate: 'Miner Fee:',
     lblRecip: 'Recipient Domain or Address:',
     lblAmount: 'Amount (LTC):',
-    genPsbtBtn: 'Build Unsigned PSBT',
-    signInWalletBtn: '🖊️ Sign Locally in Browser Wallet',
-    walletSignTip: 'No browser wallet extension detected (e.g. Litescribe / OKX). Copy the Base64 PSBT above to sign offline in your wallet.',
+    genPsbtBtn: 'Generate Unsigned PSBT',
+    signInWalletBtn: '🖊️ Sign Locally in Wallet Extension',
+    walletSignTip: 'No browser wallet extension detected (Litescribe / OKX). Click Copy to sign offline in your desktop/mobile wallet.',
     psbtSummaryReclaim: (cnt, locked, gross, fee, net) =>
       `Swept ${cnt} dead UTXOs (${locked} valuable UTXOs untouched) · Gross ${gross} LTC · Fee ${fee} LTC · Net Reclaimed: ${net} LTC`,
     psbtSummarySend: (used, locked, amt, fee, chg, recip) =>
@@ -310,38 +318,35 @@ const I18N = {
     thMwebLocked: 'MWEB Pool',
     thArtifacts: 'Artifacts',
     thHash: 'Block Hash',
-    whaleAlerts: 'Whale Transfers & MWEB Shield Flow Radar (≥ 1,000 LTC)',
+    whaleAlerts: 'Whale Transfers & MWEB Flow Radar (≥ 1,000 LTC)',
     thAlertType: 'Flow Type',
     thVolume: 'Volume',
     thDest: 'Destination / Pool',
-    thTxid: 'Txid',
+    thTxid: 'Inspect',
     alertMap: {
       WHALE_TRANSFER: 'L1 Whale Transfer',
       MWEB_SHIELD_PEGIN: 'MWEB Shield Peg-In',
       MWEB_UNSHIELD_PEGOUT: 'MWEB Unshield Peg-Out'
     },
-    mainnetArchiveTitle: 'Verified 2023 Real Litecoin Mainnet Landmark Blocks (Scrypt PoW + SegWit + MWEB)',
-    mainnetArchiveNote: 'Directly decoded and verified from authentic 2023 Litecoin mainnet raw blocks:',
+    mainnetArchiveTitle: 'Verified 2023 Real Litecoin Mainnet Landmark Blocks (100% PoW + MWEB Verified)',
+    mainnetArchiveNote: 'Directly decoded from authentic 2023 Litecoin mainnet raw blocks:',
     arCardTitle: 'Mainnet Block',
     arVerified: '100% Verified',
-    shieldTitle: '🛡️ Exchange & Bridge MWEB Anomaly Risk Shield & Circuit-Breaker Feed',
-    shieldDesc: 'Built after the 2026 MWEB exploit lessons: independently audits HogEx + BLAKE3 supply conservation and alerts on peg-out spikes.',
-    shStatus: 'Current Risk Rating',
+    shieldTitle: '🛡️ Exchange & Bridge Real-Time MWEB Anti-Exploit Risk Shield',
+    shieldDesc: 'Independently verifies HogEx + BLAKE3 supply conservation and alerts exchanges on abnormal peg-out spikes.',
+    shStatus: 'Network Risk Rating',
     shConf: 'Recommended CEX Confirmations',
-    shConfVal: n => `${n} Confirmations`,
-    shIntegrity: 'BLAKE3 Commitment Pass Rate',
-    shAlertsTitle: 'Flagged Large Peg-Out Events & Live B2B Webhook Payload',
-    mwebTitle: 'MWEB Shielded Pool Supply & Net Flow Charts',
-    mwebChart1: 'Total Shielded Supply Trajectory (LTC)',
+    shConfVal: n => `${n} Block Confirmations`,
+    shIntegrity: 'BLAKE3 Ledger Pass Rate',
+    shAlertsTitle: 'Flagged Large Peg-Out Alerts',
+    mwebTitle: 'MWEB Privacy Pool Supply & Per-Block Net Flow',
+    mwebChart1: 'Total Shielded Pool Trajectory (LTC)',
     mwebChart2: 'Per-Block Net Flow (Green = Shielding / Amber = Unshielding)',
-    thNetFlow: 'Net Flow',
-    thPegInOut: 'Peg-In / Out',
-    thBlake3: 'BLAKE3 Header Commitment',
     halvingTitle: h => `2027 Halving #4 Countdown (Target Block #${h.toLocaleString()})`,
     epochDone: p => `${p}% Epoch Complete`,
     halvingSummary: (utc, d1, d2, circ, pct) =>
       `Estimated UTC: ${utc} · Daily issuance drops from ${d1} to ${d2} LTC · Mined: ${circ} LTC (${pct}% of 84M max)`,
-    simLabel: 'Simulate Block Height:',
+    simLabel: 'Simulate Future Block Height:',
     simBtn: 'Simulate',
     simReset: 'Reset',
     thEpoch: 'Epoch',
@@ -351,63 +356,62 @@ const I18N = {
     etfTitle: 'Wall Street Spot ETFs, Corporate Treasuries & Physical Copper RWA (CuTT)',
     etfNote: 'Tracking NASDAQ LTCC Spot ETF, Lite Strategy (~930k LTC), Canton Network cLTC, and Toto Finance Physical Copper (CuTT):',
     thCategory: 'Category',
-    thEntity: 'Entity / Asset',
-    thHighlight: 'Key Milestone & Scale',
+    thEntity: 'Fund / Entity',
+    thHighlight: 'Key Scale & Milestone',
     thStatus: 'Status',
-    checkerTitle: '🔍 First-is-First Domain (.ltc / .lite / .lits) & Pure-Number (1D–6D) Checker',
-    checkerDesc: 'Instantly check whether a domain or pure number is available to mint or verify its canonical #1 owner:',
+    checkerTitle: '🔍 Instant First-is-First Domain (.ltc / .lite / .lits) & Number (1D–6D) Checker',
+    checkerDesc: 'Verify whether a domain or number is still available to mint or inspect its canonical #1 owner:',
     checkerPlaceholder: 'Enter domain (888.ltc / 777.ltc) or 1–6 digit number (12345 / 999999)...',
-    checkerBtn: 'Check Now',
+    checkerBtn: 'Check Availability',
     chkAvail: 'AVAILABLE · Unregistered on-chain',
     chkTaken: 'REGISTERED · Canonical #1 Claimed (Duplicates blocked)',
     chkOwner: 'Canonical Owner',
     chkMeta: (serial, h, dups) => `Serial #${serial} · Block #${h} · Blocked Invalid Duplicates: ${dups}`,
     premiumBadge: 'Premium',
-    l2Title: 'LitVM ZK Smart-Contract Layer-2 & Ecosystem Wallets',
-    ltc20Title: 'LTC-20 Tokens Directory',
-    snsTitle: 'Canonical Domains (.ltc / .lite / .lits)',
-    numTitle: 'Pure-Number Clubs (1D–6D)',
-    earnTitle: '💰 yLTC Omnichain Non-Custodial Yield Vaults (ERC-4626)',
-    earnDesc: 'Put idle LTC to work across LitVM Lithium lending, corporate covered-call overlays, and Silver/Copper LP fee sharing:',
-    viewSolBtn: 'View Smart Contract Source (.sol)',
-    earnSimTitle: 'Yield Calculator & ERC-4626 Deposit Calldata Builder',
-    lblPickVault: 'Select Yield Vault:',
+    l2Title: 'LitVM Smart-Contract Layer-2 & Ecosystem Wallets',
+    snsTitle: 'Canonical Domains (Click Right to Preview Checkout)',
+    numTitle: 'Canonical Pure-Number Clubs',
+    earnTitle: '💰 yLTC Non-Custodial Yield Vaults (Click Any Card to Select Vault)',
+    earnDesc: 'Earn sustainable yield on idle LTC via LitVM lending, corporate covered-call overlays, and Silver/Copper LP fees:',
+    viewSolBtn: 'View Smart Contract (.sol)',
+    earnSimTitle: 'Compounding Yield & Principal Projection',
+    lblPickVault: 'Selected Vault:',
     lblDepAmt: 'Deposit Amount (LTC):',
-    lblDays: 'Duration (Days):',
-    calcEarnBtn: 'Simulate Yield',
-    earnResultTitle: (ltc, usd, endLtc) => `Projected Net Yield: +${ltc} LTC (~$${usd} USD) · Ending Balance: ${endLtc} LTC`,
-    earnCalldataHint: 'Standard ERC-4626 deposit(uint256,address) calldata for YLTCVault.sol (redeemable anytime):',
-    payfiProfileTitle: '💳 .ltc / .lite Domain Checkout Card Generator',
-    payfiProfileDesc: 'Canonical .ltc / .lite domain & number holders get a human-readable checkout link plus up to 67% VIP routing fee discount!',
-    lblHandle: 'Domain, Number, or Litecoin Address:',
-    genCardBtn: 'Generate Checkout Card',
-    payfiSwapTitle: '🔄 MWEB Privacy LTC ⇄ Clean Merchant USDC Settlement Router',
-    payfiSwapDesc: 'Solves CEX/merchant MWEB deposit blocks: payer sends MWEB or L1 LTC; merchant receives clean USDC on Base/Arb/Tron in ~42s.',
-    lblPayFrom: 'Payer Source:',
+    lblDays: 'Duration:',
+    calcEarnBtn: 'Calculate Returns',
+    earnResultTitle: (ltc, usd, endLtc) => `Net Yield Earned: +${ltc} LTC (~$${usd} USD) · Total Redeemable: ${endLtc} LTC`,
+    earnCalldataHint: 'ERC-4626 deposit(uint256,address) calldata for YLTCVault.sol (unconditional withdrawal guaranteed):',
+    payfiProfileTitle: '💳 .ltc / .lite Domain Checkout Card & Referral Hub',
+    payfiProfileDesc: 'Canonical domain owners get a branded checkout page, 67% VIP fee discount, and 30% referral fee share!',
+    genCardBtn: 'Load Card',
+    previewLiveCheckoutBtn: '👁️ Preview Customer Checkout Page',
+    payfiSwapTitle: '🔄 40-Second MWEB Privacy LTC ⇄ Clean Merchant USDC Router',
+    payfiSwapDesc: 'Bypasses CEX MWEB deposit blocks: payer sends MWEB/L1 LTC; merchant receives clean USDC on Base/Arb/Tron.',
+    lblPayFrom: 'Payer Pays With:',
     lblSettleTo: 'Merchant Receives:',
-    lblPayAmt: 'Payment Amount (LTC):',
-    quoteBtn: 'Compare Intent Routes',
-    bestRouteTag: 'Best Net Route',
-    perpsTitle: '📈 LitVM Digital Silver & Physical Copper (LTC / XAG / CuTT) Perp DEX',
-    perpsDesc: 'Trade 2027 Halving LTC, Spot Silver (XAG), and COMEX Physical Copper (CuTT) perpetuals using native zkLTC margin:',
-    perpSimTitle: 'Position Sandbox & Liquidation Price Calculator',
-    lblMarket: 'Select Market:',
-    lblSide: 'Direction:',
-    sideLong: 'Long (Bullish)',
-    sideShort: 'Short (Hedge)',
-    lblMargin: 'Margin Collateral (zkLTC):',
+    lblPayAmt: 'Amount (LTC):',
+    quoteBtn: 'Compare 3 Live Routes',
+    bestRouteTag: 'Best Net Output',
+    perpsTitle: '📈 Digital Silver, Physical Copper (CuTT) & LTC Trading Desk (Click Market Card to Switch)',
+    perpsDesc: 'Live chart plots your Green Entry Line vs Red Liquidation Line dynamically as you adjust leverage:',
+    perpSimTitle: 'Isolated-Margin Order & Liquidation Calculator',
+    lblMarket: 'Market:',
+    lblSide: 'Side:',
+    sideLong: '🟢 Long (Profit on Rise)',
+    sideShort: '🔴 Short (Hedge Drop)',
+    lblMargin: 'Margin (zkLTC):',
     lblLev: 'Leverage:',
-    calcPerpBtn: 'Calculate Liquidation & PnL',
-    devTitle: '⚡ Interactive Open API Playground (All 16 Read-Only & Non-Custodial Endpoints)',
-    devDesc: 'Low-latency data feeds and non-custodial transaction builders for wallets, CEX risk teams, merchants, and LitVM dApps:',
-    runApiBtn: 'Execute GET',
-    tiersTitle: 'Four Core Commercialization & Revenue Engines',
-    tiers: [
-      ['1. yLTC Yield Vault Performance Fees', 'Highest Valuation Ceiling', 'Captures idle LTC TVL across LitVM & Base, earning 10%–15% yield performance fees with protocol governance upside.'],
-      ['2. PayFi MWEB-to-USDC Routing Fees', 'Cycle-Proof Cashflow', 'Bridges MWEB privacy holders to compliant USDC merchants for 0.10%–0.30% per swap while giving .ltc domains real utility.'],
-      ['3. Silver & Copper Perp Trading Fees', '2027 Halving Volume Engine', 'Fills the LitVM Perp DEX white space across LTC, Silver (XAG), and Physical Copper (CuTT) at 0.05%–0.06% taker fees.'],
-      ['4. CEX MWEB Risk Shield & Wallet SDK', 'Zero-Risk Enterprise SaaS', 'Recurring B2B API subscriptions for exchanges, bridges, and wallets preventing MWEB exploits and accidental UTXO burns.']
-    ]
+    calcPerpBtn: 'Update Chart & Liquidation',
+    growthWhaleTitle: '📢 Growth Engine 1: Automated X/Twitter Whale & MWEB Broadcast Studio',
+    growthWhaleDesc: 'Turns live on-chain whale moves into ready-to-post X alerts linking back to litepolis.com:',
+    copyTweetBtn: 'Copy X Broadcast Post',
+    growthRefTitle: '🤝 Growth Engine 2: .ltc / .lite Domain Owner Referral Commission Calculator',
+    growthRefDesc: 'Domain owners share their checkout/yield link and earn up to 30% of platform fees passively:',
+    lblRefHandle: 'Promoter Domain:',
+    lblRefVol: 'Monthly Referred Volume (USD):',
+    calcRefBtn: 'Calculate Rebate',
+    growthSdkTitle: '🛡️ Growth Engine 3: Free Partner Wallet Burn-Shield Embed Widget',
+    devTitle: '⚡ Open API Live Playground (All 19 Read-Only & Non-Custodial Endpoints)'
   }
 };
 
@@ -426,6 +430,8 @@ const state = {
   payfiQuote: null,
   perpMarkets: null,
   perpSim: null,
+  growthHub: null,
+  refSim: null,
   contracts: null,
   address: null,
   bundle: null,
@@ -462,13 +468,41 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + tabName));
 }
 
+function buildQrSvg(bits) {
+  const cells = [];
+  const arr = bits && bits.length >= 81 ? bits : Array(81).fill(1);
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const corner = (r < 3 && c < 3) || (r < 3 && c >= 6) || (r >= 6 && c < 3);
+      const on = corner || arr[r * 9 + c] === 1;
+      if (on) {
+        cells.push(`<rect x="${10 + c * 10}" y="${10 + r * 10}" width="8.5" height="8.5" rx="1.5" fill="${corner ? '#38bdf8' : '#f0f5ff'}"/>`);
+      }
+    }
+  }
+  return `<svg viewBox="0 0 110 110" style="width:118px;height:118px;background:#050914;border:1px solid #2b4478;border-radius:12px;">${cells.join('')}</svg>`;
+}
+
+function renderFlywheel() {
+  const t = I18N[lang];
+  document.getElementById('flywheelStrip').innerHTML = t.flywheel.map(([title, sub, act], idx) => `
+    <div class="fw-step" data-action="${esc(act)}">
+      <div class="fw-num">0${idx + 1}</div>
+      <div>
+        <div class="fw-title">${esc(title)}</div>
+        <div class="fw-sub">${esc(sub)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
 function applyStaticLabels() {
   const t = I18N[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.getElementById('langBtn').textContent = t.langToggle;
+  document.getElementById('t-verpill').textContent = t.verPill;
   document.getElementById('walletBtn').textContent = state.walletConnectedCount > 0
     ? t.walletConnected(state.walletConnectedCount) : t.walletBtn;
-  document.getElementById('t-netpill').textContent = t.netPill;
   document.getElementById('t-tagline').textContent = t.tagline;
   document.getElementById('t-readonly').textContent = t.readonly;
   document.getElementById('t-herotitle').textContent = t.heroTitle;
@@ -478,6 +512,7 @@ function applyStaticLabels() {
   document.getElementById('t-try').textContent = t.trySample;
   document.getElementById('chip-og').textContent = t.chipOg;
   document.getElementById('chip-bundle').textContent = t.chipBundle;
+  document.getElementById('chip-checkout').textContent = t.chipCheckout;
   document.getElementById('chip-num').textContent = t.chipNum;
   document.getElementById('chip-b28').textContent = t.chipB28;
   document.getElementById('tab-overview').textContent = t.tab1;
@@ -509,7 +544,7 @@ function renderKPIs() {
   document.getElementById('kpiStrip').innerHTML = cards.map(([k, v, s, blk]) => `
     <div class="kpi">
       <div class="k">${esc(k)}</div>
-      <div class="v">${blk ? `<button class="link-btn" style="font-size:22px;font-weight:800;" data-action="open-block" data-block="${esc(blk)}" type="button">${esc(v)}</button>` : esc(v)}</div>
+      <div class="v">${blk ? `<button class="link-btn" style="font-size:23px;font-weight:900;" data-action="open-block" data-block="${esc(blk)}" type="button">${esc(v)}</button>` : esc(v)}</div>
       <div class="s">${esc(s)}</div>
     </div>
   `).join('');
@@ -545,8 +580,8 @@ function renderBundleDrawer() {
     </div>
     <div class="safety-boxes">
       <div class="sbox safe"><div class="muted" style="font-size:12px;">${esc(t.thPlainLtc)}</div><div class="sbox-val" style="color:#10b981;">${esc(s.plain_spendable_ltc)} LTC</div><div class="muted" style="font-size:12px;">Total: ${esc(s.total_ltc)} LTC (${esc(s.utxo_count)} UTXOs)</div></div>
-      <div class="sbox lock"><div class="muted" style="font-size:12px;">${esc(t.thProtCnt)}</div><div class="sbox-val" style="color:#38bdf8;">${esc(s.domains_total)} Domains · ${esc(s.numbers_total)} Numbers</div><div class="muted" style="font-size:12px;">${esc(s.protected_utxo_count)} Protected UTXOs</div></div>
-      <div class="sbox dust"><div class="muted" style="font-size:12px;">${esc(t.thDustLtc)}</div><div class="sbox-val" style="color:#f59e0b;">${esc(s.reclaimable_dust_ltc)} LTC</div><div class="muted" style="font-size:12px;">${esc(s.reclaimable_utxo_count)} Reclaimable Dead UTXOs</div></div>
+      <div class="sbox lock"><div class="muted" style="font-size:12px;">${esc(t.thProtCnt)}</div><div class="sbox-val" style="color:#38bdf8;">${esc(s.domains_total)} Domains · ${esc(s.numbers_total)} Numbers</div><div class="muted" style="font-size:12px;">${esc(s.protected_utxo_count)} Locked Assets</div></div>
+      <div class="sbox dust"><div class="muted" style="font-size:12px;">${esc(t.thDustLtc)}</div><div class="sbox-val" style="color:#f59e0b;">${esc(s.reclaimable_dust_ltc)} LTC</div><div class="muted" style="font-size:12px;">${esc(s.reclaimable_utxo_count)} Dead UTXOs Ready to Reclaim</div></div>
     </div>
     <div class="table-wrap">
       <table>
@@ -576,9 +611,10 @@ function renderPsbtStudio() {
         <div class="mono muted">unsigned_txid: ${esc(r.unsigned_txid)} · ${esc(r.psbt_bytes)} bytes (~${esc(r.estimated_vsize)} vB)</div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 6px;">
-        <span class="mono muted">BIP-174 PSBT (Base64)</span>
-        <div style="display:flex;gap:8px;">
+        <span class="mono muted">BIP-174 Unsigned PSBT (Base64)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="emerald-btn" data-action="wallet-sign-psbt" data-psbthex="${esc(r.psbt_hex)}" type="button">${esc(t.signInWalletBtn)}</button>
+          <button class="amber-btn" data-action="open-recovery-poster" data-query="${esc(addr)}" type="button">${esc(t.sharePosterBtn)}</button>
           <button class="ghost-btn" data-action="copy-text" data-copy="${esc(r.psbt_base64)}" type="button">${esc(t.copyBtn)}</button>
         </div>
       </div>
@@ -600,6 +636,7 @@ function renderPsbtStudio() {
             <option value="5">5 lit/vB</option>
           </select>
           <button class="amber-btn" data-action="exec-reclaim-psbt" data-address="${esc(addr)}" type="button">${esc(t.genPsbtBtn)}</button>
+          <button class="ghost-btn" data-action="open-recovery-poster" data-query="${esc(addr)}" type="button">${esc(t.sharePosterBtn)}</button>
         </div>
         ${resultBox}
       </div>
@@ -655,14 +692,14 @@ function renderAddressDrawer() {
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
   const domList = d.artifacts.canonical_domains.map(x =>
-    `<span class="badge b-ok" style="margin:2px 6px 2px 0;">${esc(x.domain)} (#${esc(x.serial)})</span>`
+    `<button class="chip" style="margin:2px 6px 2px 0;padding:3px 10px;" data-action="preview-checkout" data-handle="${esc(x.domain)}" type="button">💳 ${esc(x.domain)} (#${esc(x.serial)})</button>`
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
   const numList = d.artifacts.canonical_numbers.map(x =>
     `<span class="badge b-warn" style="margin:2px 6px 2px 0;">#${esc(x.number)} (${esc(x.pattern)})</span>`
   ).join('') || `<span class="muted">${esc(t.noneText)}</span>`;
 
-  const utxoRows = d.utxos.slice(0, 14).map(u => {
+  const utxoRows = d.utxos.slice(0, 12).map(u => {
     const [txid, vout] = u.outpoint.split(':');
     const cls = u.safety === 'PLAIN_SPENDABLE' ? 'b-ok' : (u.safety === 'PROTECTED_ASSET' ? 'b-info' : 'b-warn');
     const desc = u.inscriptions.map(i => `${i.kind}:${i.label || ''} (${i.status})`).join(', ') || 'Plain Native LTC';
@@ -707,7 +744,7 @@ function renderAddressDrawer() {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <span class="badge b-info">${esc(t.lockedTag)}</span>
-          ${firstDom ? `<button class="ghost-btn" style="padding:5px 10px;font-size:12px;" data-action="jump-payfi" data-handle="${esc(firstDom)}" type="button">${esc(t.goPayfiBtn(firstDom))}</button>` : ''}
+          ${firstDom ? `<button class="ghost-btn" style="padding:5px 10px;font-size:12px;" data-action="preview-checkout" data-handle="${esc(firstDom)}" type="button">${esc(t.goPayfiBtn(firstDom))}</button>` : ''}
         </div>
       </div>
       <div class="sbox dust">
@@ -717,14 +754,17 @@ function renderAddressDrawer() {
           <div class="muted" style="font-size:12px;">${esc(t.reclaimLtcSub(n.reclaimable_utxo_count))}</div>
         </div>
         ${n.reclaimable_utxo_count > 0
-          ? `<div><button class="amber-btn" data-action="open-psbt-reclaim" type="button">${esc(t.reclaimOpenBtn)}</button></div>`
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="amber-btn" data-action="open-psbt-reclaim" type="button">${esc(t.reclaimOpenBtn)}</button>
+              <button class="ghost-btn" style="padding:6px 10px;font-size:12px;" data-action="open-recovery-poster" data-query="${esc(d.address)}" type="button">${esc(t.sharePosterBtn)}</button>
+            </div>`
           : `<div><span class="muted" style="font-size:12px;">${esc(t.noDustTag)}</span></div>`}
       </div>
     </div>
 
     ${renderPsbtStudio()}
 
-    <div style="margin:12px 0;font-size:13px;line-height:1.9;">
+    <div style="margin:12px 0;font-size:13px;line-height:2;">
       <div><strong>${esc(t.lblLtc20)}</strong> ${tokList}</div>
       <div><strong>${esc(t.lblDomains)}</strong> ${domList}</div>
       <div><strong>${esc(t.lblNumbers)}</strong> ${numList}</div>
@@ -763,7 +803,7 @@ function renderOverview() {
       <td><span class="badge ${badgeCls}">${esc(t.alertMap[w.kind] || w.kind)}</span></td>
       <td><strong>${esc(Number(w.amount_ltc).toLocaleString())} LTC</strong></td>
       <td>${addrCell}</td>
-      <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(w.txid)}" type="button">${esc(w.txid.slice(0, 10))}...</button></td>
+      <td><button class="link-btn mono" data-action="open-tx" data-txid="${esc(w.txid)}" type="button">${esc(w.txid.slice(0, 8))}...</button></td>
     </tr>`;
   }).join('');
 
@@ -864,7 +904,7 @@ function renderMweb() {
       </div>
       <div class="two-col">
         <div class="table-wrap"><table><thead><tr><th>${esc(t.thHeight)}</th><th>Level</th><th>${esc(t.thVolume)}</th><th>${esc(t.shAlertsTitle)}</th></tr></thead><tbody>${alertRows}</tbody></table></div>
-        <div><div class="mono muted" style="margin-bottom:4px;">B2B Exchange Risk Webhook JSON:</div><pre class="code-box" style="margin:0;">${esc(JSON.stringify(sh.webhook_sample, null, 2))}</pre></div>
+        <div><div class="mono muted" style="margin-bottom:4px;">Exchange Webhook Feed JSON:</div><pre class="code-box" style="margin:0;">${esc(JSON.stringify(sh.webhook_sample, null, 2))}</pre></div>
       </div>
     </div>
     <div class="card">
@@ -942,7 +982,7 @@ function renderArtifacts() {
   const domRows = a.sns_domains.map(d => `<tr>
     <td><button class="link-btn" data-action="inspect" data-query="${esc(d.domain)}" type="button">${esc(d.domain)}</button> ${d.premium ? `<span class="badge b-warn">${esc(t.premiumBadge)}</span>` : ''}</td>
     <td>#${esc(d.serial)}</td>
-    <td><button class="link-btn mono" data-action="jump-payfi" data-handle="${esc(d.domain)}" type="button">💳 PayFi</button></td>
+    <td><button class="emerald-btn" style="padding:4px 10px;" data-action="preview-checkout" data-handle="${esc(d.domain)}" type="button">💳 Pay</button></td>
   </tr>`).join('');
 
   const numRows = a.number_clubs.map(n => `<tr>
@@ -967,13 +1007,13 @@ function renderArtifacts() {
       </div>
       ${chkHtml}
     </div>
+    <div class="two-col">
+      <div class="card"><h3><span>${esc(t.snsTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Domain</th><th>Serial</th><th>Checkout</th></tr></thead><tbody>${domRows}</tbody></table></div></div>
+      <div class="card"><h3><span>${esc(t.numTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Number</th><th>Trait</th><th>Owner</th></tr></thead><tbody>${numRows}</tbody></table></div></div>
+    </div>
     <div class="card">
       <h3><span>${esc(t.l2Title)}</span></h3>
-      <div class="table-wrap"><table><thead><tr><th>Protocol</th><th>Stack</th><th>Overview</th><th>Status</th></tr></thead><tbody>${l2rows}</tbody></table></div>
-    </div>
-    <div class="two-col">
-      <div class="card"><h3><span>${esc(t.snsTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Domain</th><th>Serial</th><th>PayFi</th></tr></thead><tbody>${domRows}</tbody></table></div></div>
-      <div class="card"><h3><span>${esc(t.numTitle)}</span></h3><div class="table-wrap"><table><thead><tr><th>Number</th><th>Trait</th><th>Owner</th></tr></thead><tbody>${numRows}</tbody></table></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Network</th><th>Stack</th><th>Overview</th><th>Status</th></tr></thead><tbody>${l2rows}</tbody></table></div>
     </div>
   `;
 }
@@ -985,18 +1025,25 @@ function renderEarn() {
   const sim = state.earnSim;
 
   const cards = vaults.map(v => `
-    <div class="archive-card" style="border-color:${sim.vault.id === v.id ? '#10b981' : 'var(--border)'};">
-      <h4><span>${esc(lang === 'zh' ? v.name_zh : v.name_en)}</span><span class="badge b-ok">${esc(v.net_apy_pct)}% APY</span></h4>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(lang === 'zh' ? v.strategy_zh : v.strategy_en)}</div>
-      <div class="kv-row"><span class="muted">Network</span><span>${esc(v.network)} (${esc(v.underlying)})</span></div>
+    <div class="selectable-card ${sim.vault.id === v.id ? 'selected-emerald' : ''}" data-action="pick-vault" data-vault="${esc(v.id)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>${esc(lang === 'zh' ? v.name_zh : v.name_en)}</strong>
+        <span class="badge b-ok" style="font-size:13px;">${esc(v.net_apy_pct)}% APY</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${esc(lang === 'zh' ? v.strategy_zh : v.strategy_en)}</div>
+      <div class="kv-row"><span class="muted">Network</span><span>${esc(v.network)}</span></div>
       <div class="kv-row"><span class="muted">TVL</span><span>${esc(v.current_tvl_ltc)} / ${esc(v.tvl_cap_ltc)} LTC</span></div>
-      <div class="kv-row"><span class="muted">Risk</span><span>${esc(lang === 'zh' ? v.risk_tier_zh : v.risk_tier_en)}</span></div>
+      <div class="kv-row"><span class="muted">Safety</span><span>${esc(lang === 'zh' ? v.risk_tier_zh : v.risk_tier_en)}</span></div>
     </div>
   `).join('');
 
   const opts = vaults.map(v =>
     `<option value="${esc(v.id)}" ${sim.vault.id === v.id ? 'selected' : ''}>${esc(lang === 'zh' ? v.name_zh : v.name_en)} (${esc(v.net_apy_pct)}% APY)</option>`
   ).join('');
+
+  const prinNum = Math.max(0.01, Number(sim.input.deposit_ltc));
+  const earnNum = Math.max(0, Number(sim.projection.earned_ltc));
+  const earnSharePct = Math.min(35, Math.max(4, (earnNum / (prinNum + earnNum)) * 100 * 3));
 
   document.getElementById('panel-earn').innerHTML = `
     <div class="card">
@@ -1020,9 +1067,14 @@ function renderEarn() {
         </select></div>
       </div>
       <button class="emerald-btn" data-action="run-earn-sim" type="button">${esc(t.calcEarnBtn)}</button>
+
       <div class="highlight-banner" style="margin-top:14px;">
-        <div style="font-size:15px;font-weight:800;color:#34d399;">${esc(t.earnResultTitle(sim.projection.earned_ltc, sim.projection.earned_usd, sim.projection.ending_balance_ltc))}</div>
-        <div class="muted" style="font-size:12px;margin-top:4px;">Vault Contract: <span class="mono">${esc(sim.evm_tx_preview.to)}</span> · Mint: <strong>${esc(sim.projection.yltc_shares_minted)} yLTC</strong></div>
+        <div style="font-size:16px;font-weight:900;color:#34d399;">${esc(t.earnResultTitle(sim.projection.earned_ltc, sim.projection.earned_usd, sim.projection.ending_balance_ltc))}</div>
+        <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0 6px;background:#050914;">
+          <div style="width:${(100 - earnSharePct).toFixed(1)}%;background:#2563eb;" title="Principal"></div>
+          <div style="width:${earnSharePct.toFixed(1)}%;background:#10b981;" title="Net Yield"></div>
+        </div>
+        <div class="muted" style="font-size:12px;">Principal: <strong>${esc(sim.input.deposit_ltc)} LTC ($${esc(sim.input.principal_usd)})</strong> + Net Interest: <strong style="color:#34d399;">+${esc(sim.projection.earned_ltc)} LTC (+$${esc(sim.projection.earned_usd)})</strong></div>
       </div>
       <div class="muted" style="font-size:12px;margin-bottom:6px;">${esc(t.earnCalldataHint)}</div>
       <div class="code-box">${esc(sim.evm_tx_preview.calldata)}</div>
@@ -1055,12 +1107,19 @@ function renderPayfi() {
           <input id="payfiHandleInput" class="inline-input" type="text" value="${esc(pf.handle)}">
           <button class="primary-btn" data-action="run-payfi-profile" type="button">${esc(t.genCardBtn)}</button>
         </div>
-        <div class="archive-card" style="border-color:#38bdf8;">
-          <h4><span style="font-size:16px;">💳 ${esc(pf.handle)}</span><span class="badge b-ok">${esc(pf.vip_tier)}</span></h4>
-          <div class="kv-row"><span class="muted">Checkout Link</span><span class="mono" style="color:#38bdf8;">${esc(pf.checkout_url)}</span></div>
-          <div class="kv-row"><span class="muted">Owner L1 Address</span><span class="mono">${esc(shortHash(pf.owner_address, 12))}</span></div>
-          <div class="kv-row"><span class="muted">Router Service Fee</span><strong>${esc(pf.router_fee_pct)} (Saved ${esc(pf.fee_discount_pct)}%)</strong></div>
-          <div class="kv-row"><span class="muted">Accepted Coins</span><span>LTC · MWEB Privacy · cbLTC · zkLTC</span></div>
+        <div class="archive-card" style="border-color:#38bdf8;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+          <div>${buildQrSvg(pf.qr_matrix_9x9)}</div>
+          <div style="flex:1;min-width:210px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:18px;">💳 ${esc(pf.handle)}</strong>
+              <span class="badge b-ok">${esc(pf.vip_tier)}</span>
+            </div>
+            <div class="kv-row"><span class="muted">URL</span><span class="mono" style="color:#38bdf8;">${esc(pf.checkout_url)}</span></div>
+            <div class="kv-row"><span class="muted">Fee / Rebate</span><strong>${esc(pf.router_fee_pct)} · +${esc(pf.referral_rebate_pct)}% Referral</strong></div>
+            <div style="margin-top:10px;">
+              <button class="emerald-btn" data-action="preview-checkout" data-handle="${esc(pf.handle)}" type="button">${esc(t.previewLiveCheckoutBtn)}</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1074,7 +1133,7 @@ function renderPayfi() {
             <option value="CBLTC_BASE" ${qt.input.source_mode === 'CBLTC_BASE' ? 'selected' : ''}>${lang === 'zh' ? 'Base 链 cbLTC' : 'Base L2 cbLTC'}</option>
           </select></div>
           <div class="field-box"><label>${esc(t.lblSettleTo)}</label><select id="payfiDstSelect">
-            <option value="USDC_BASE" ${(qt.x402_payment_intent?.settle_asset || 'USDC_BASE') === 'USDC_BASE' ? 'selected' : ''}>${lang === 'zh' ? 'USDC (Base 合规稳定币)' : 'Clean USDC (Base L2)'}</option>
+            <option value="USDC_BASE" ${(qt.x402_payment_intent?.settle_asset || 'USDC_BASE') === 'USDC_BASE' ? 'selected' : ''}>${lang === 'zh' ? '干净 USDC (Base 链)' : 'Clean USDC (Base L2)'}</option>
             <option value="USDC_ARB" ${qt.x402_payment_intent?.settle_asset === 'USDC_ARB' ? 'selected' : ''}>USDC (Arbitrum)</option>
             <option value="USDC_TRON" ${qt.x402_payment_intent?.settle_asset === 'USDC_TRON' ? 'selected' : ''}>USDT/USDC (Tron)</option>
             <option value="ZKLTC_LITVM" ${qt.x402_payment_intent?.settle_asset === 'ZKLTC_LITVM' ? 'selected' : ''}>${lang === 'zh' ? 'zkLTC (LitVM 二层)' : 'zkLTC (LitVM L2)'}</option>
@@ -1083,7 +1142,7 @@ function renderPayfi() {
         </div>
         <button class="amber-btn" data-action="run-payfi-quote" type="button">${esc(t.quoteBtn)}</button>
         <div class="highlight-banner" style="margin-top:12px;font-size:12px;">${stepsHtml}</div>
-        <div class="table-wrap"><table><thead><tr><th>Solver</th><th>Net Receive</th><th>ETA</th><th>Mechanism</th></tr></thead><tbody>${routeRows}</tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Route</th><th>Merchant Gets</th><th>Time</th><th>How It Works</th></tr></thead><tbody>${routeRows}</tbody></table></div>
       </div>
     </div>
   `;
@@ -1094,18 +1153,54 @@ function renderPerps() {
   const t = I18N[lang];
   const mkts = state.perpMarkets.markets;
   const sim = state.perpSim;
+  const curMkt = mkts.find(m => m.symbol === sim.market.symbol) || mkts[0];
 
   const mktCards = mkts.map(m => `
-    <div class="archive-card" style="border-color:${sim.market.symbol === m.symbol ? '#fbbf24' : 'var(--border)'};">
-      <h4><span>${esc(m.symbol)}</span><span class="badge b-ok">${esc(m.change_24h_pct)}</span></h4>
-      <div style="font-size:20px;font-weight:800;margin:4px 0;">$${esc(m.mark_price_usd)}</div>
+    <div class="selectable-card ${sim.market.symbol === m.symbol ? 'selected-amber' : ''}" data-action="pick-perp-market" data-symbol="${esc(m.symbol)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>${esc(m.symbol)}</strong>
+        <span class="badge b-ok">${esc(m.change_24h_pct)}</span>
+      </div>
+      <div style="font-size:21px;font-weight:900;margin:4px 0;">$${esc(m.mark_price_usd)}</div>
       <div class="muted" style="font-size:12px;">${esc(lang === 'zh' ? m.name_zh : m.name_en)}</div>
-      <div class="kv-row" style="margin-top:6px;"><span class="muted">Max Lev</span><span>${esc(m.max_leverage)}x · OI $${esc(m.open_interest_usd)}</span></div>
+      <div class="kv-row" style="margin-top:6px;"><span class="muted">24h Range</span><span>$${esc(m.low_24h_usd || m.mark_price_usd)} – $${esc(m.high_24h_usd || m.mark_price_usd)}</span></div>
     </div>
   `).join('');
 
+  // Build Live Trading Chart SVG with Green Entry Line & Red Liquidation Warning Line!
+  const series = curMkt.series_24h || [Number(curMkt.mark_price_usd), Number(curMkt.mark_price_usd)];
+  const entryPx = Number(sim.order.entry_price_usd);
+  const liqPx = Number(sim.order.liquidation_price_usd);
+  const allVals = [...series, entryPx, liqPx];
+  const minP = Math.min(...allVals) * 0.985;
+  const maxP = Math.max(...allVals) * 1.015 || 1;
+  const mapY = v => 185 - ((v - minP) / (maxP - minP)) * 155;
+  const pts = series.map((v, i) => `${(30 + (i / (series.length - 1)) * 580).toFixed(1)},${mapY(v).toFixed(1)}`).join(' ');
+  const yEntry = mapY(entryPx).toFixed(1);
+  const yLiq = mapY(liqPx).toFixed(1);
+
+  const chartSvg = `
+    <div class="chart-box" style="margin-bottom:0;">
+      <div class="chart-caption">
+        <span><strong>${esc(curMkt.symbol)}</strong> · 24H Live Price &amp; Liquidation Radar</span>
+        <span>
+          <span class="badge b-ok">Entry: $${esc(sim.order.entry_price_usd)}</span>
+          <span class="badge b-bad" style="margin-left:6px;">Liquidation: $${esc(sim.order.liquidation_price_usd)} (${esc(sim.order.leverage_x)}x ${esc(sim.order.side)})</span>
+        </span>
+      </div>
+      <svg viewBox="0 0 640 205" style="width:100%;height:215px;display:block;">
+        <polygon points="30,192 ${pts} 610,192" fill="rgba(56,189,248,0.13)"/>
+        <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="${pts}"/>
+        <line x1="25" y1="${yEntry}" x2="615" y2="${yEntry}" stroke="#10b981" stroke-width="1.8" stroke-dasharray="6,4"/>
+        <text x="32" y="${Math.max(16, Number(yEntry) - 6)}" fill="#34d399" font-size="11" font-weight="700">Entry $${esc(sim.order.entry_price_usd)}</text>
+        <line x1="25" y1="${yLiq}" x2="615" y2="${yLiq}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4"/>
+        <text x="32" y="${Math.min(196, Number(yLiq) + 14)}" fill="#f87171" font-size="11" font-weight="700">Liquidation Warning $${esc(sim.order.liquidation_price_usd)}</text>
+      </svg>
+    </div>
+  `;
+
   const mktOpts = mkts.map(m =>
-    `<option value="${esc(m.symbol)}" ${sim.market.symbol === m.symbol ? 'selected' : ''}>${esc(m.symbol)} · ${esc(lang === 'zh' ? m.name_zh : m.name_en)} ($${esc(m.mark_price_usd)})</option>`
+    `<option value="${esc(m.symbol)}" ${sim.market.symbol === m.symbol ? 'selected' : ''}>${esc(m.symbol)} ($${esc(m.mark_price_usd)})</option>`
   ).join('');
 
   document.getElementById('panel-perps').innerHTML = `
@@ -1115,78 +1210,120 @@ function renderPerps() {
         <button class="ghost-btn" data-action="view-contract" data-contract="SilverCopperPerpEngine.sol" type="button">${esc(t.viewSolBtn)}</button>
       </h3>
       <div class="section-note">${esc(t.perpsDesc)}</div>
-      <div class="four-col">${mktCards}</div>
-    </div>
-    <div class="card">
-      <h3><span>${esc(t.perpSimTitle)}</span></h3>
-      <div class="form-grid">
-        <div class="field-box"><label>${esc(t.lblMarket)}</label><select id="perpSymSelect">${mktOpts}</select></div>
-        <div class="field-box"><label>${esc(t.lblSide)}</label><select id="perpSideSelect">
-          <option value="LONG" ${sim.order.side === 'LONG' ? 'selected' : ''}>${esc(t.sideLong)}</option>
-          <option value="SHORT" ${sim.order.side === 'SHORT' ? 'selected' : ''}>${esc(t.sideShort)}</option>
-        </select></div>
-        <div class="field-box"><label>${esc(t.lblMargin)}</label><input id="perpColInput" type="text" value="${esc(sim.order.collateral_zkltc)}"></div>
-        <div class="field-box"><label>${esc(t.lblLev)}</label><select id="perpLevSelect">
-          <option value="2" ${sim.order.leverage_x === 2 ? 'selected' : ''}>2x</option>
-          <option value="5" ${sim.order.leverage_x === 5 ? 'selected' : ''}>5x</option>
-          <option value="10" ${sim.order.leverage_x === 10 ? 'selected' : ''}>10x</option>
-          <option value="15" ${sim.order.leverage_x === 15 ? 'selected' : ''}>15x</option>
-        </select></div>
+      <div class="four-col" style="margin-bottom:16px;">${mktCards}</div>
+
+      <div class="trade-grid">
+        <div>${chartSvg}</div>
+        <div class="archive-card" style="border-color:var(--border-hi);">
+          <h4 style="margin-bottom:10px;"><span>${esc(t.perpSimTitle)}</span></h4>
+          <div class="form-grid">
+            <div class="field-box"><label>${esc(t.lblMarket)}</label><select id="perpSymSelect">${mktOpts}</select></div>
+            <div class="field-box"><label>${esc(t.lblSide)}</label><select id="perpSideSelect">
+              <option value="LONG" ${sim.order.side === 'LONG' ? 'selected' : ''}>${esc(t.sideLong)}</option>
+              <option value="SHORT" ${sim.order.side === 'SHORT' ? 'selected' : ''}>${esc(t.sideShort)}</option>
+            </select></div>
+            <div class="field-box"><label>${esc(t.lblMargin)}</label><input id="perpColInput" type="text" value="${esc(sim.order.collateral_zkltc)}"></div>
+            <div class="field-box"><label>${esc(t.lblLev)}</label><select id="perpLevSelect">
+              <option value="2" ${sim.order.leverage_x === 2 ? 'selected' : ''}>2x</option>
+              <option value="5" ${sim.order.leverage_x === 5 ? 'selected' : ''}>5x</option>
+              <option value="10" ${sim.order.leverage_x === 10 ? 'selected' : ''}>10x</option>
+              <option value="15" ${sim.order.leverage_x === 15 ? 'selected' : ''}>15x</option>
+            </select></div>
+          </div>
+          <button class="amber-btn" style="width:100%;padding:10px;" data-action="run-perp-sim" type="button">${esc(t.calcPerpBtn)}</button>
+          <div style="margin-top:12px;">
+            <div class="kv-row"><span class="muted">Position Value</span><strong>$${esc(sim.order.notional_usd)} (${esc(sim.order.notional_zkltc)} LTC)</strong></div>
+            <div class="kv-row"><span class="muted">If +10% Move</span><strong style="color:${Number(sim.scenarios.price_up_10pct_pnl_zkltc) >= 0 ? '#34d399' : '#f87171'};">${esc(sim.scenarios.price_up_10pct_pnl_zkltc)} LTC ($${esc(sim.scenarios.price_up_10pct_pnl_usd)})</strong></div>
+            <div class="kv-row"><span class="muted">If -10% Move</span><strong style="color:${Number(sim.scenarios.price_down_10pct_pnl_zkltc) >= 0 ? '#34d399' : '#f87171'};">${esc(sim.scenarios.price_down_10pct_pnl_zkltc)} LTC ($${esc(sim.scenarios.price_down_10pct_pnl_usd)})</strong></div>
+          </div>
+        </div>
       </div>
-      <button class="amber-btn" data-action="run-perp-sim" type="button">${esc(t.calcPerpBtn)}</button>
-      <div class="three-col" style="margin-top:14px;">
-        <div class="archive-card"><div class="muted" style="font-size:12px;">Position Size</div><div style="font-size:18px;font-weight:800;">$${esc(sim.order.notional_usd)} (${esc(sim.order.notional_zkltc)} zkLTC)</div></div>
-        <div class="archive-card"><div class="muted" style="font-size:12px;">Entry → Liquidation Price</div><div style="font-size:18px;font-weight:800;color:#fbbf24;">$${esc(sim.order.entry_price_usd)} → $${esc(sim.order.liquidation_price_usd)}</div></div>
-        <div class="archive-card"><div class="muted" style="font-size:12px;">±10% Move PnL</div><div style="font-size:15px;font-weight:700;color:#34d399;">+10%: ${esc(sim.scenarios.price_up_10pct_pnl_zkltc)} zkLTC ($${esc(sim.scenarios.price_up_10pct_pnl_usd)})<br>-10%: ${esc(sim.scenarios.price_down_10pct_pnl_zkltc)} zkLTC</div></div>
-      </div>
-      <div class="mono muted" style="margin:10px 0 5px;">SilverCopperPerpEngine.sol · openPosition Calldata (value: ${esc(sim.evm_tx_preview.value_wei_hex)} wei):</div>
-      <div class="code-box">${esc(sim.evm_tx_preview.calldata)}</div>
     </div>
   `;
 }
 
 function renderDevelopers() {
+  if (!state.growthHub || !state.refSim) return;
   const t = I18N[lang];
+  const gh = state.growthHub;
+  const rf = state.refSim;
+
+  const tweetCards = gh.whale_broadcasts.map(p => {
+    const txt = lang === 'zh' ? p.tweet_zh : p.tweet_en;
+    return `
+      <div class="tweet-card">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span class="badge b-info">@LitepolisBot · ${esc(p.tag)}</span>
+            <span class="mono muted">Block #${esc(p.height)}</span>
+          </div>
+          <div style="font-size:13px;line-height:1.5;">${esc(txt)}</div>
+        </div>
+        <div><button class="ghost-btn" style="font-size:12px;padding:5px 11px;" data-action="copy-text" data-copy="${esc(txt)}" type="button">${esc(t.copyTweetBtn)}</button></div>
+      </div>
+    `;
+  }).join('');
+
   const presets = [
     '/v1/overview',
+    '/v1/growth/hub',
+    '/v1/growth/recovery-card?q=888.ltc',
     '/v1/bundle?q=888.ltc,whale.ltc,halving.lite',
     '/v1/shield/audit',
-    '/v1/payfi/quote?merchant=888.ltc&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE',
-    '/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=36.75&days=180',
-    '/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5',
-    '/v1/psbt/reclaim?address=888.ltc&feerate=2',
-    '/v1/contracts'
+    '/v1/payfi/quote?merchant=888.ltc&amount_ltc=20',
+    '/v1/earn/simulate?amount_ltc=36.75&days=180',
+    '/v1/perps/simulate?symbol=CUTT-USD&side=LONG&leverage=5'
   ];
   const chips = presets.map(p =>
     `<button class="chip mono" data-action="api-preset" data-endpoint="${esc(p)}" type="button">GET ${esc(p.split('?')[0])}</button>`
   ).join('');
 
-  const tierCards = t.tiers.map(([name, tag, desc]) => `
-    <div class="archive-card">
-      <h4><span>${esc(name)}</span><span class="badge b-info">${esc(tag)}</span></h4>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(desc)}</div>
-    </div>
-  `).join('');
-
   document.getElementById('panel-developers').innerHTML = `
     <div class="card">
+      <h3><span>${esc(t.growthWhaleTitle)}</span></h3>
+      <div class="section-note">${esc(t.growthWhaleDesc)}</div>
+      <div class="two-col">${tweetCards}</div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3><span>${esc(t.growthRefTitle)}</span><span class="badge b-ok">${esc(rf.rebate_share_pct)}% Revenue Share</span></h3>
+        <div class="section-note">${esc(t.growthRefDesc)}</div>
+        <div class="form-grid">
+          <div class="field-box"><label>${esc(t.lblRefHandle)}</label><input id="refHandleInput" type="text" value="${esc(rf.handle)}"></div>
+          <div class="field-box"><label>${esc(t.lblRefVol)}</label><input id="refVolInput" type="text" value="${esc(rf.referred_monthly_volume_usd)}"></div>
+        </div>
+        <button class="emerald-btn" data-action="run-ref-sim" type="button">${esc(t.calcRefBtn)}</button>
+        <div class="highlight-banner" style="margin-top:12px;">
+          <div style="font-size:16px;font-weight:800;color:#34d399;">Monthly Passive Rebate: $${esc(Number(rf.estimated_monthly_commission_usd).toLocaleString())} USD · Yearly: $${esc(Number(rf.estimated_annual_commission_usd).toLocaleString())} USD</div>
+          <div class="mono muted" style="margin-top:4px;">Referral Link: ${esc(rf.referral_url)}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>${esc(t.growthSdkTitle)}</span></h3>
+        <div class="archive-card" style="border-color:#10b981;margin-bottom:10px;">
+          <div style="font-weight:800;color:#34d399;font-size:13px;">${esc(lang === 'zh' ? gh.partner_wallet_sdk.badge_label_zh : gh.partner_wallet_sdk.badge_label_en)}</div>
+          <div class="muted" style="font-size:12px;margin-top:6px;">${esc(lang === 'zh' ? gh.partner_wallet_sdk.integration_benefit_zh : gh.partner_wallet_sdk.integration_benefit_en)}</div>
+        </div>
+        <div class="code-box">${esc(gh.partner_wallet_sdk.free_api_endpoint)}</div>
+      </div>
+    </div>
+
+    <div class="card">
       <h3><span>${esc(t.devTitle)}</span>${state.apiMs ? `<span class="badge b-ok">HTTP 200 · ${esc(state.apiMs)} ms</span>` : ''}</h3>
-      <div class="section-note">${esc(t.devDesc)}</div>
       <div class="search-bar">
         <input id="apiPathInput" class="inline-input mono" type="text" value="${esc(state.apiPath)}">
-        <button class="primary-btn" data-action="run-api" type="button">${esc(t.runApiBtn)}</button>
+        <button class="primary-btn" data-action="run-api" type="button">GET</button>
       </div>
       <div class="quick-samples" style="margin-bottom:12px;">${chips}</div>
       <pre class="code-box">${esc(state.apiOutput)}</pre>
-    </div>
-    <div class="card">
-      <h3><span>${esc(t.tiersTitle)}</span></h3>
-      <div class="two-col">${tierCards}</div>
     </div>
   `;
 }
 
 function renderAll() {
+  renderFlywheel();
   renderKPIs();
   renderBundleDrawer();
   renderAddressDrawer();
@@ -1210,10 +1347,78 @@ function closeModal() {
   document.getElementById('inspectorModal').classList.add('hidden');
 }
 
+async function openLiveCheckoutPreview(handle) {
+  const h = handle || '888.ltc';
+  const [pf, qt] = await Promise.all([
+    fetch('/v1/payfi/profile?handle=' + encodeURIComponent(h)).then(r => r.json()),
+    fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=10&source_mode=LTC_MWEB&settle_asset=USDC_BASE`).then(r => r.json())
+  ]);
+  if (pf.error || qt.error) return;
+  const html = `
+    <div class="checkout-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="logo-orb" style="width:30px;height:30px;font-size:16px;">Ł</div>
+          <strong>LITEPOLIS PAY</strong>
+        </div>
+        <span class="badge b-ok">VIP -${esc(pf.fee_discount_pct)}% Fee</span>
+      </div>
+      <div style="text-align:center;padding:12px 0;">
+        <div class="muted" style="font-size:12px;">${lang === 'zh' ? '正在向认证链上域名商户付款' : 'Paying Verified Domain Merchant'}</div>
+        <div style="font-size:26px;font-weight:900;margin:4px 0;color:#38bdf8;">${esc(pf.handle)}</div>
+        <div class="mono muted" style="font-size:11px;">${esc(pf.checkout_url)}</div>
+        <div style="margin:14px auto;display:inline-block;">${buildQrSvg(pf.qr_matrix_9x9)}</div>
+      </div>
+      <div class="archive-card" style="margin-bottom:14px;">
+        <div class="kv-row"><span class="muted">${lang === 'zh' ? '买家支付' : 'Payer Sends'}</span><strong>10 LTC (MWEB / Mainnet)</strong></div>
+        <div class="kv-row"><span class="muted">${lang === 'zh' ? '卖家实收干净稳定币' : 'Merchant Receives Clean'}</span><strong style="color:#34d399;">${esc(qt.best_route.estimated_receive)} USDC (Base)</strong></div>
+        <div class="kv-row"><span class="muted">${lang === 'zh' ? '预计到账时间' : 'Settlement Time'}</span><span>~${esc(qt.best_route.eta_seconds)}s (${esc(qt.best_route.provider)})</span></div>
+      </div>
+      <button class="primary-btn" style="width:100%;" data-action="copy-text" data-copy="${esc(pf.checkout_url)}" type="button">
+        ${lang === 'zh' ? '复制我的专属收款主页链接' : 'Copy My Checkout Link'}
+      </button>
+    </div>
+  `;
+  openModal(lang === 'zh' ? `独立收款网页实景预览 · ${pf.checkout_url}` : `Live Checkout Page Preview · ${pf.checkout_url}`, html);
+}
+
+async function openRecoveryPosterModal(query) {
+  const res = await fetch('/v1/growth/recovery-card?q=' + encodeURIComponent(query || '888.ltc'));
+  const c = await res.json();
+  if (!res.ok) return;
+  const copyTxt = lang === 'zh' ? c.share_copy_zh : c.share_copy_en;
+  const html = `
+    <div class="poster-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="badge b-warn">LITEPOLIS · 2023 WALLET TREASURE HUNT</span>
+        <span class="mono muted">${esc(c.handle)}</span>
+      </div>
+      <div style="font-size:20px;font-weight:900;margin-bottom:6px;">
+        ${lang === 'zh' ? '🎉 成功从旧钱包废铭文里找回压箱底真莱特币！' : '🎉 Reclaimed Trapped Real LTC from Old 2023 Inscriptions!'}
+      </div>
+      <div class="two-col" style="margin:14px 0;">
+        <div class="archive-card" style="border-color:#fbbf24;">
+          <div class="muted" style="font-size:12px;">${lang === 'zh' ? '无损捡回真莱特币' : 'Reclaimed Real LTC'}</div>
+          <div style="font-size:24px;font-weight:900;color:#fbbf24;">+${esc(c.reclaimable_ltc)} LTC</div>
+          <div class="muted" style="font-size:12px;">~$${esc(c.reclaimable_usd)} USD (${esc(c.reclaimable_utxo_count)} dead slips)</div>
+        </div>
+        <div class="archive-card" style="border-color:#38bdf8;">
+          <div class="muted" style="font-size:12px;">${lang === 'zh' ? '已自动上锁保护值钱资产' : 'Burn-Locked Valuable Assets'}</div>
+          <div style="font-size:24px;font-weight:900;color:#38bdf8;">${esc(c.protected_assets_count)} Assets</div>
+          <div class="muted" style="font-size:12px;">${esc(c.domains_owned)} Domains · ${esc(c.numbers_owned)} Pure Numbers</div>
+        </div>
+      </div>
+      <div class="code-box" style="margin-bottom:12px;color:#fde68a;">${esc(copyTxt)}</div>
+      <button class="amber-btn" style="width:100%;padding:11px;" data-action="copy-text" data-copy="${esc(copyTxt)}" type="button">
+        ${lang === 'zh' ? '一键复制分享文案（带我的专属返佣链接）' : 'Copy Viral Post with My Referral Link'}
+      </button>
+    </div>
+  `;
+  openModal(lang === 'zh' ? '老玩家“捡回真钱”裂变战绩海报' : 'Viral Old-Wallet LTC Recovery Card', html);
+}
+
 async function openContractModal(name) {
-  if (!state.contracts) {
-    state.contracts = await fetch('/v1/contracts').then(r => r.json());
-  }
+  if (!state.contracts) state.contracts = await fetch('/v1/contracts').then(r => r.json());
   const c = state.contracts.contracts.find(x => x.name === name);
   if (!c) return;
   openModal(`${c.name} · ${c.standard} (${c.lines} lines)`, `<pre class="code-box" style="max-height:62vh;">${esc(c.source)}</pre>`);
@@ -1285,9 +1490,7 @@ async function connectBrowserOrDemoWallet() {
         await inspectBundle(accounts.join(', '));
         return;
       }
-    } catch (_) {
-      // Fallback to multi-path showcase bundle if user cancels extension popup
-    }
+    } catch (_) {}
   }
   await inspectBundle('888.ltc, whale.ltc, halving.lite');
 }
@@ -1350,7 +1553,7 @@ async function runSafeSendPsbt(sender) {
 }
 
 async function init() {
-  const [ov, mw, sh, hv, ec, ar, arch, ev, es, pf, pq, pm, ps] = await Promise.all([
+  const [ov, mw, sh, hv, ec, ar, arch, ev, es, pf, pq, pm, ps, gh] = await Promise.all([
     fetch('/v1/overview').then(r => r.json()),
     fetch('/v1/mweb').then(r => r.json()),
     fetch('/v1/shield/audit').then(r => r.json()),
@@ -1363,7 +1566,8 @@ async function init() {
     fetch('/v1/payfi/profile?handle=888.ltc').then(r => r.json()),
     fetch('/v1/payfi/quote?merchant=888.ltc&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE').then(r => r.json()),
     fetch('/v1/perps/markets').then(r => r.json()),
-    fetch('/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5').then(r => r.json())
+    fetch('/v1/perps/simulate?symbol=CUTT-USD&side=LONG&collateral_ltc=10&leverage=5').then(r => r.json()),
+    fetch('/v1/growth/hub').then(r => r.json())
   ]);
   state.overview = ov;
   state.mweb = mw;
@@ -1378,6 +1582,8 @@ async function init() {
   state.payfiQuote = pq;
   state.perpMarkets = pm;
   state.perpSim = ps;
+  state.growthHub = gh;
+  state.refSim = gh.default_referral_sim;
   state.apiOutput = JSON.stringify(ov, null, 2);
   state.apiMs = 2;
   applyStaticLabels();
@@ -1390,10 +1596,20 @@ document.addEventListener('click', async e => {
 
   if (act === 'connect-wallet') {
     await connectBrowserOrDemoWallet();
+  } else if (act === 'inspect-og') {
+    await inspectQuery('888.ltc');
+  } else if (act === 'goto-payfi') {
+    switchTab('payfi');
+  } else if (act === 'goto-earn') {
+    switchTab('earn');
   } else if (act === 'inspect') {
     await inspectQuery(btn.dataset.query);
   } else if (act === 'inspect-bundle') {
     await inspectBundle(btn.dataset.query);
+  } else if (act === 'preview-checkout') {
+    await openLiveCheckoutPreview(btn.dataset.handle);
+  } else if (act === 'open-recovery-poster') {
+    await openRecoveryPosterModal(btn.dataset.query);
   } else if (act === 'close-bundle') {
     state.bundle = null;
     renderBundleDrawer();
@@ -1422,7 +1638,7 @@ document.addEventListener('click', async e => {
     if (provider && typeof provider.signPsbt === 'function') {
       try {
         const signed = await provider.signPsbt(btn.dataset.psbthex, { autoFinalized: false });
-        state.walletSignMsg = `Signed PSBT locally (${signed.slice(0, 24)}...) — Ready for offline review (Not broadcast).`;
+        state.walletSignMsg = `Signed PSBT locally (${signed.slice(0, 24)}...) — Ready for offline review.`;
       } catch (err) {
         state.walletSignMsg = String(err.message || err);
       }
@@ -1430,28 +1646,30 @@ document.addEventListener('click', async e => {
       state.walletSignMsg = I18N[lang].walletSignTip;
     }
     renderAddressDrawer();
+  } else if (act === 'pick-vault') {
+    const vid = btn.dataset.vault;
+    const amt = document.getElementById('earnAmtInput')?.value || state.earnSim.input.deposit_ltc;
+    const days = document.getElementById('earnDaysSelect')?.value || state.earnSim.input.horizon_days;
+    const res = await fetch(`/v1/earn/simulate?vault_id=${encodeURIComponent(vid)}&amount_ltc=${encodeURIComponent(amt)}&days=${encodeURIComponent(days)}`);
+    if (res.ok) { state.earnSim = await res.json(); renderEarn(); }
+  } else if (act === 'pick-perp-market') {
+    const sym = btn.dataset.symbol;
+    const side = document.getElementById('perpSideSelect')?.value || state.perpSim.order.side;
+    const col = document.getElementById('perpColInput')?.value || state.perpSim.order.collateral_zkltc;
+    const lev = document.getElementById('perpLevSelect')?.value || state.perpSim.order.leverage_x;
+    const res = await fetch(`/v1/perps/simulate?symbol=${encodeURIComponent(sym)}&side=${encodeURIComponent(side)}&collateral_ltc=${encodeURIComponent(col)}&leverage=${encodeURIComponent(lev)}`);
+    if (res.ok) { state.perpSim = await res.json(); renderPerps(); }
   } else if (act === 'jump-earn') {
     switchTab('earn');
     const amt = btn.dataset.amount || '36.75';
     state.earnSim = await fetch(`/v1/earn/simulate?vault_id=yltc-halving-alpha&amount_ltc=${encodeURIComponent(amt)}&days=180`).then(r => r.json());
     renderEarn();
-  } else if (act === 'jump-payfi') {
-    switchTab('payfi');
-    const h = btn.dataset.handle || '888.ltc';
-    const [pf, pq] = await Promise.all([
-      fetch('/v1/payfi/profile?handle=' + encodeURIComponent(h)).then(r => r.json()),
-      fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=20&source_mode=LTC_MWEB&settle_asset=USDC_BASE`).then(r => r.json())
-    ]);
-    if (!pf.error) state.payfiProfile = pf;
-    if (!pq.error) state.payfiQuote = pq;
-    renderPayfi();
   } else if (act === 'run-earn-sim') {
     const vid = document.getElementById('earnVaultSelect')?.value || 'yltc-halving-alpha';
     const amt = document.getElementById('earnAmtInput')?.value || '36.75';
     const days = document.getElementById('earnDaysSelect')?.value || '180';
     const res = await fetch(`/v1/earn/simulate?vault_id=${encodeURIComponent(vid)}&amount_ltc=${encodeURIComponent(amt)}&days=${encodeURIComponent(days)}`);
-    const data = await res.json();
-    if (res.ok) { state.earnSim = data; renderEarn(); }
+    if (res.ok) { state.earnSim = await res.json(); renderEarn(); }
   } else if (act === 'run-payfi-profile') {
     const h = document.getElementById('payfiHandleInput')?.value || '888.ltc';
     const [pf, pq] = await Promise.all([
@@ -1467,16 +1685,19 @@ document.addEventListener('click', async e => {
     const dst = document.getElementById('payfiDstSelect')?.value || 'USDC_BASE';
     const amt = document.getElementById('payfiAmtInput')?.value || '20';
     const res = await fetch(`/v1/payfi/quote?merchant=${encodeURIComponent(h)}&amount_ltc=${encodeURIComponent(amt)}&source_mode=${encodeURIComponent(src)}&settle_asset=${encodeURIComponent(dst)}`);
-    const data = await res.json();
-    if (res.ok) { state.payfiQuote = data; renderPayfi(); }
+    if (res.ok) { state.payfiQuote = await res.json(); renderPayfi(); }
   } else if (act === 'run-perp-sim') {
     const sym = document.getElementById('perpSymSelect')?.value || 'CUTT-USD';
     const side = document.getElementById('perpSideSelect')?.value || 'LONG';
     const col = document.getElementById('perpColInput')?.value || '10';
     const lev = document.getElementById('perpLevSelect')?.value || '5';
     const res = await fetch(`/v1/perps/simulate?symbol=${encodeURIComponent(sym)}&side=${encodeURIComponent(side)}&collateral_ltc=${encodeURIComponent(col)}&leverage=${encodeURIComponent(lev)}`);
-    const data = await res.json();
-    if (res.ok) { state.perpSim = data; renderPerps(); }
+    if (res.ok) { state.perpSim = await res.json(); renderPerps(); }
+  } else if (act === 'run-ref-sim') {
+    const h = document.getElementById('refHandleInput')?.value || '888.ltc';
+    const v = document.getElementById('refVolInput')?.value || '200000';
+    const res = await fetch(`/v1/growth/referral-sim?handle=${encodeURIComponent(h)}&volume_usd=${encodeURIComponent(v)}`);
+    if (res.ok) { state.refSim = await res.json(); renderDevelopers(); }
   } else if (act === 'copy-text') {
     if (navigator.clipboard && btn.dataset.copy) {
       await navigator.clipboard.writeText(btn.dataset.copy);
