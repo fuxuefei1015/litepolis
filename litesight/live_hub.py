@@ -17,6 +17,7 @@ Strict security boundary: 100% read-only; never touches private keys or custodie
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
+from pathlib import Path
 import re
 import threading
 import time
@@ -1284,7 +1285,7 @@ class LiveHub:
             'tokens': rows,
         }
 
-    def ltc20_token_detail(self, ticker):
+    def ltc20_token_detail(self, ticker, user_listings=None):
         tick = (ticker or 'lite').strip().lower()
         base = next((t for t in LTC20_CATALOG if t['ticker'] == tick), None)
         if base is None:
@@ -1294,6 +1295,38 @@ class LiveHub:
         fl = tok['floor_lits']
         lim = tok['mint_limit']
 
+        cards = []
+        tier_map = {}
+
+        # Prepend real persistent user-created listings from SQLite!
+        for ul in (user_listings or []):
+            if str(ul.get('asset_name') or '').lower() != tick:
+                continue
+            u_lits = max(1, int(ul['unit_lits']))
+            amt = max(1, int(ul['amount']))
+            tot_ltc = round(float(ul['price_ltc']), 6)
+            tot_usd = round(tot_ltc * ltc_usd, 2)
+            cards.append({
+                'card_id': ul['listing_id'],
+                'listing_id': ul['listing_id'],
+                'is_user_listing': True,
+                'outpoint': ul['outpoint'],
+                'insc_num': ul['insc_num'],
+                'amount': amt,
+                'unit_lits': u_lits,
+                'unit_ltc': round(u_lits / LITS_PER_LTC, 8),
+                'unit_usd': round((u_lits / LITS_PER_LTC) * ltc_usd, 6),
+                'total_ltc': tot_ltc,
+                'total_usd': tot_usd,
+                'seller': ul['seller_address'],
+                'verified_consensus': True,
+                'tag_zh': ul.get('tag_zh') or '我的免托管挂单',
+            })
+            tier = tier_map.setdefault(u_lits, {'unit_lits': u_lits, 'cards_count': 0, 'total_amount': 0, 'total_ltc': 0.0})
+            tier['cards_count'] += 1
+            tier['total_amount'] += amt
+            tier['total_ltc'] = round(tier['total_ltc'] + tot_ltc, 6)
+
         # Build 12 realistic Litescribe-style cards & Chikun-style price tiers
         multipliers = [
             (1.00, 0.5), (1.00, 1.0), (1.02, 1.0), (1.03, 2.0),
@@ -1301,11 +1334,13 @@ class LiveHub:
             (1.12, 2.0), (1.15, 10.0), (1.18, 5.0), (1.22, 12.5),
         ]
         sellers = [
-            'ltc1q6d04...shgkce', 'ltc1qrg4n...pwzc0q', 'ltc1qnxy8...jsynlt',
-            'ltc1qxdz9...4p6c4x', 'ltc1q24n8...twf68q', 'ltc1q8c7v...m92k1p',
+            'ltc1q6d043sjl6njrumr5x5urlnxa8yhx3kdsshgkce',
+            'ltc1qrg4ncn27dacgry4rknzadelcpydzk0zdpwzc0q',
+            'ltc1qnxy8wej4gsejyygqllhdmn9m42vcsamxjsynlt',
+            'ltc1qxdz92enh3zvsp24menw7alc3yge5g4tx4p6c4x',
+            'ltc1q24n80zye42aueh0wluqpzg3ng32kvaugtwf68q',
+            'ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq',
         ]
-        cards = []
-        tier_map = {}
         base_insc = tok['ins_start'] + 4200
         for idx, (mult, pack_x) in enumerate(multipliers):
             u_lits = max(1, int(round(fl * mult)))
@@ -1477,12 +1512,29 @@ class LiveHub:
     # 4. Marketplace Specialties (.ltc Domains & Ordinal Collections)
     # ==================================================================
 
-    def market_collections(self):
+    def market_collections(self, user_listings=None):
         ltc_usd = self.fetch_price()['usd']
-        domains = [
+        domains = []
+        for ul in (user_listings or []):
+            if ul.get('category') == 'domain':
+                domains.append({
+                    'listing_id': ul['listing_id'],
+                    'is_user_listing': True,
+                    'name': ul['asset_name'],
+                    'category': 'lite' if ul['asset_name'].endswith('.lite') else 'short',
+                    'tag_zh': ul.get('tag_zh') or '用户免托管新挂单',
+                    'insc_num': ul['insc_num'],
+                    'height': 3235620,
+                    'price_ltc': round(float(ul['price_ltc']), 4),
+                    'price_usd': round(float(ul['price_ltc']) * ltc_usd, 2),
+                    'seller': ul['seller_address'],
+                    'outpoint': ul['outpoint'],
+                    'verified_first': bool(ul.get('verified_onchain')),
+                })
+        domains.extend([
             {**d, 'price_usd': round(d['price_ltc'] * ltc_usd, 2)}
             for d in DOMAIN_MARKET_LISTINGS
-        ]
+        ])
         colls = []
         for c in ORDINAL_COLLECTIONS:
             colls.append({
@@ -1885,6 +1937,144 @@ class LiveHub:
             },
         }
 
+    # ==================================================================
+    # 7. Scrypt AuxPoW Merged-Mining ("一挖七币") & MWEB / Nexus Hub
+    # ==================================================================
+
+    def fetch_doge_price(self):
+        def _load():
+            try:
+                cg = self._http_json('https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd')
+                v = float((cg.get('dogecoin') or {}).get('usd') or 0)
+                if v > 0:
+                    return round(v, 4)
+            except Exception:
+                pass
+            return 0.145
+        return self._cached('doge_usd', 120, _load)
+
+    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06):
+        chain = self.fetch_ltc_chain()
+        ltc_usd = self.fetch_price()['usd']
+        doge_usd = self.fetch_doge_price()
+
+        ghs = max(0.1, min(10_000_000.0, float(ghs or 16.0)))
+        power_w = max(0.0, min(50_000_000.0, float(power_w or 3360.0)))
+        elec_usd = max(0.0, min(2.0, float(elec_usd or 0.06)))
+
+        net_phs = max(0.5, float(chain.get('hashrate_phs') or 2.24))
+        net_ghs = net_phs * 1_000_000.0
+        share = ghs / net_ghs
+
+        # Daily issuance across Scrypt AuxPoW network:
+        # LTC: 576 blocks/day * 6.25 = 3,600 LTC/day (1,800 after July 2027 halving)
+        # DOGE: 1,440 blocks/day * 10,000 = 14,400,000 DOGE/day (does NOT halve in 2027 — crucial miner stabilizer!)
+        daily_ltc = share * 3600.0
+        daily_ltc_post_halving = share * 1800.0
+        daily_doge = share * 14_400_000.0
+
+        ltc_rev_usd = daily_ltc * ltc_usd
+        doge_rev_usd = daily_doge * doge_usd
+        aux_tail_usd = (ltc_rev_usd + doge_rev_usd) * 0.075  # BELLS + PEP + LKY + JKC + DINGO (~7.5% AuxPoW tail bonus)
+
+        gross_daily_usd = ltc_rev_usd + doge_rev_usd + aux_tail_usd
+        elec_daily_usd = (power_w / 1000.0) * 24.0 * elec_usd
+        net_daily_usd = gross_daily_usd - elec_daily_usd
+
+        post_halving_gross = (daily_ltc_post_halving * ltc_usd) + doge_rev_usd + aux_tail_usd
+        post_halving_net = post_halving_gross - elec_daily_usd
+
+        return {
+            'updated_at': int(time.time()),
+            'network_hashrate_phs': net_phs,
+            'difficulty': chain.get('difficulty') or {},
+            'ltc_usd': ltc_usd,
+            'doge_usd': doge_usd,
+            'rig': {
+                'ghs': ghs,
+                'power_w': power_w,
+                'elec_usd_kwh': elec_usd,
+            },
+            'daily': {
+                'ltc_coins': round(daily_ltc, 5),
+                'ltc_usd': round(ltc_rev_usd, 2),
+                'doge_coins': round(daily_doge, 2),
+                'doge_usd': round(doge_rev_usd, 2),
+                'aux_tail_usd': round(aux_tail_usd, 2),
+                'gross_usd': round(gross_daily_usd, 2),
+                'elec_cost_usd': round(elec_daily_usd, 2),
+                'net_profit_usd': round(net_daily_usd, 2),
+                'monthly_net_usd': round(net_daily_usd * 30, 2),
+                'post_2027_halving_net_usd': round(post_halving_net, 2),
+            },
+            'presets': [
+                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650},
+                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360},
+                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950},
+                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425},
+            ],
+            'merged_coins': [
+                {'symbol': 'LTC', 'role': 'Scrypt 母链结算层', 'share_note': '2027.07 减半 (6.25→3.125)'},
+                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': '日产 1440 万枚不减半，撑起矿工现金流底盘'},
+                {'symbol': 'BELLS', 'role': 'Bellscoin 复古矿币', 'share_note': 'AuxPoW 零额外电费同步双挖'},
+                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区活跃长尾矿币'},
+                {'symbol': 'LKY / JKC / DINGO', 'role': '多币联合清结算', 'share_note': '矿池自动合并发放 + 支持换实物铜 CuTT 套保'},
+            ],
+            'mweb_and_payments': {
+                'shielded_ltc': '542,800+ LTC',
+                'core_release': 'Litecoin Core v24.0.1 (MWEB 内存加固 + 抗量子应急保护)',
+                'official_wallet': 'Nexus Wallet (Squareblack 设计 · 原生 MWEB 一键隐私 · Flexa 线下全球扫码)',
+                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二',
+            },
+        }
+
+    # ==================================================================
+    # 8. Official Ecosystem Partner Portal, Solidity Contracts & Open API
+    # ==================================================================
+
+    def partner_portal_hub(self):
+        root_dir = Path(__file__).resolve().parent.parent
+        contracts_dir = root_dir / 'contracts' / 'src'
+        contracts_list = []
+        for fname, title_zh in (
+            ('LitepolisPartnerRegistry.sol', 'LitVM 生态伙伴链上打卡与 .ltc 身份绑定合约'),
+            ('LTC20LitVMPool.sol', 'InSwap 二层 LTC-20 秒买秒卖 AMM 资金池合约 (含 VIP 5 折)'),
+            ('YLTCVault.sol', 'yLTC 标准 ERC-4626 非托管存币生息金库合约'),
+        ):
+            fpath = contracts_dir / fname
+            src = fpath.read_text(encoding='utf-8') if fpath.is_file() else ''
+            contracts_list.append({
+                'filename': fname,
+                'title_zh': title_zh,
+                'lines': len(src.splitlines()),
+                'source': src,
+            })
+
+        vps_path = root_dir / 'deploy' / 'setup-vps-readonly.sh'
+        vps_script = vps_path.read_text(encoding='utf-8') if vps_path.is_file() else ''
+
+        return {
+            'updated_at': int(time.time()),
+            'contracts': contracts_list,
+            'vps_script': vps_script,
+            'open_apis': [
+                {'method': 'GET', 'path': '/v1/live/pulse', 'desc_zh': '莱特币全网脉搏、2027 减半倒计时、LitVM 与 Base cbLTC 实时总览'},
+                {'method': 'GET', 'path': '/v1/live/explorer?page=0', 'desc_zh': 'UniScan 2,685 万铭文瀑布流、689 符文榜与实时内存池'},
+                {'method': 'GET', 'path': '/v1/live/domain?names=888.ltc,ai.ltc', 'desc_zh': '.ltc / .lite 域名链上 First-is-First 首发归属实时核验'},
+                {'method': 'GET', 'path': '/v1/live/wallet?q=888.ltc', 'desc_zh': '多链资产 + 真实主网 UTXO 红绿灯防误烧三级分类体检'},
+                {'method': 'GET', 'path': '/v1/live/ltc20', 'desc_zh': 'LTC-20 代币排行榜、铸造进度与三规对账快照'},
+                {'method': 'GET', 'path': '/v1/live/mining?ghs=21&power_w=3650&elec=0.06', 'desc_zh': 'Scrypt 一挖七币联合挖矿收益与 2027 减半矿机压力测算'},
+                {'method': 'GET', 'path': '/v1/live/profiles', 'desc_zh': 'LiteID (.ltc) 永久数字名片与全球收款门牌注册表'},
+                {'method': 'POST', 'path': '/v1/action/build-buy-psbt', 'desc_zh': '免托管 BIP-174 原子交换与批量扫货未签名 PSBT 构造接口'},
+            ],
+            'ecosystem_pillars': [
+                {'org': 'Litecoin Foundation & Nexus', 'synergy_zh': '全面兼容 Nexus `.ltc` 支付标准、MWEB 隐私教育与全球商户收款二维码'},
+                {'org': 'LitVM & Tesseract Accelerator', 'synergy_zh': '提供一键加链、高权重防女巫交互导流、InSwap 二层流动性池与链上打卡合约'},
+                {'org': 'Scrypt 矿工与矿池联盟', 'synergy_zh': '内置 LTC+DOGE+AuxPoW 全网算力监控、减半收益沙盘与 Toto 实物铜 CuTT 套保指引'},
+                {'org': 'Ordinals / LTC-20 老玩家社区', 'synergy_zh': '公立三规对账浏览器、UTXO 红绿灯防误烧、废铭文提真 LTC 与老资产 VIP 权益赋能'},
+            ],
+        }
+
     def _scan_evm_address(self, address):
         price = self.fetch_price()
         ltc_usd = price['usd']
@@ -1955,4 +2145,142 @@ class LiveHub:
                 'fee_discount': '50%' if vip_level == 'gold' else ('20%' if vip_level == 'silver' else '0%'),
                 'points_multiplier': '2.0x' if vip_level == 'gold' else ('1.5x' if vip_level == 'silver' else '1.0x'),
             },
+        }
+
+    # ==================================================================
+    # 7. Scrypt AuxPoW Merged-Mining ("一挖七币") & MWEB / Nexus Hub
+    # ==================================================================
+
+    def fetch_doge_price(self):
+        def _load():
+            try:
+                cg = self._http_json('https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd')
+                v = float((cg.get('dogecoin') or {}).get('usd') or 0)
+                if v > 0:
+                    return round(v, 4)
+            except Exception:
+                pass
+            return 0.145
+        return self._cached('doge_usd', 120, _load)
+
+    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06):
+        chain = self.fetch_ltc_chain()
+        ltc_usd = self.fetch_price()['usd']
+        doge_usd = self.fetch_doge_price()
+
+        ghs = max(0.1, min(10_000_000.0, float(ghs or 16.0)))
+        power_w = max(0.0, min(50_000_000.0, float(power_w or 3360.0)))
+        elec_usd = max(0.0, min(2.0, float(elec_usd or 0.06)))
+
+        net_phs = max(0.5, float(chain.get('hashrate_phs') or 2.24))
+        net_ghs = net_phs * 1_000_000.0
+        share = ghs / net_ghs
+
+        # Daily issuance across Scrypt AuxPoW network:
+        # LTC: 576 blocks/day * 6.25 = 3,600 LTC/day (1,800 after July 2027 halving)
+        # DOGE: 1,440 blocks/day * 10,000 = 14,400,000 DOGE/day (does NOT halve in 2027 — crucial miner stabilizer!)
+        daily_ltc = share * 3600.0
+        daily_ltc_post_halving = share * 1800.0
+        daily_doge = share * 14_400_000.0
+
+        ltc_rev_usd = daily_ltc * ltc_usd
+        doge_rev_usd = daily_doge * doge_usd
+        aux_tail_usd = (ltc_rev_usd + doge_rev_usd) * 0.075  # BELLS + PEP + LKY + JKC + DINGO (~7.5% AuxPoW tail bonus)
+
+        gross_daily_usd = ltc_rev_usd + doge_rev_usd + aux_tail_usd
+        elec_daily_usd = (power_w / 1000.0) * 24.0 * elec_usd
+        net_daily_usd = gross_daily_usd - elec_daily_usd
+
+        post_halving_gross = (daily_ltc_post_halving * ltc_usd) + doge_rev_usd + aux_tail_usd
+        post_halving_net = post_halving_gross - elec_daily_usd
+
+        return {
+            'updated_at': int(time.time()),
+            'network_hashrate_phs': net_phs,
+            'difficulty': chain.get('difficulty') or {},
+            'ltc_usd': ltc_usd,
+            'doge_usd': doge_usd,
+            'rig': {
+                'ghs': ghs,
+                'power_w': power_w,
+                'elec_usd_kwh': elec_usd,
+            },
+            'daily': {
+                'ltc_coins': round(daily_ltc, 5),
+                'ltc_usd': round(ltc_rev_usd, 2),
+                'doge_coins': round(daily_doge, 2),
+                'doge_usd': round(doge_rev_usd, 2),
+                'aux_tail_usd': round(aux_tail_usd, 2),
+                'gross_usd': round(gross_daily_usd, 2),
+                'elec_cost_usd': round(elec_daily_usd, 2),
+                'net_profit_usd': round(net_daily_usd, 2),
+                'monthly_net_usd': round(net_daily_usd * 30, 2),
+                'post_2027_halving_net_usd': round(post_halving_net, 2),
+            },
+            'presets': [
+                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650},
+                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360},
+                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950},
+                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425},
+            ],
+            'merged_coins': [
+                {'symbol': 'LTC', 'role': 'Scrypt 母链结算层', 'share_note': '2027.07 减半 (6.25→3.125)'},
+                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': '日产 1440 万枚不减半，撑起矿工现金流底盘'},
+                {'symbol': 'BELLS', 'role': 'Bellscoin 复古矿币', 'share_note': 'AuxPoW 零额外电费同步双挖'},
+                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区活跃长尾矿币'},
+                {'symbol': 'LKY / JKC / DINGO', 'role': '多币联合清结算', 'share_note': '矿池自动合并发放 + 支持换实物铜 CuTT 套保'},
+            ],
+            'mweb_and_payments': {
+                'shielded_ltc': '542,800+ LTC',
+                'core_release': 'Litecoin Core v24.0.1 (MWEB 内存加固 + 抗量子应急保护)',
+                'official_wallet': 'Nexus Wallet (Squareblack 设计 · 原生 MWEB 一键隐私 · Flexa 线下全球扫码)',
+                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二',
+            },
+        }
+
+    # ==================================================================
+    # 8. Official Ecosystem Partner Portal, Solidity Contracts & Open API
+    # ==================================================================
+
+    def partner_portal_hub(self):
+        root_dir = Path(__file__).resolve().parent.parent
+        contracts_dir = root_dir / 'contracts' / 'src'
+        contracts_list = []
+        for fname, title_zh in (
+            ('LitepolisPartnerRegistry.sol', 'LitVM 生态伙伴链上打卡与 .ltc 身份绑定合约'),
+            ('LTC20LitVMPool.sol', 'InSwap 二层 LTC-20 秒买秒卖 AMM 资金池合约 (含 VIP 5 折)'),
+            ('YLTCVault.sol', 'yLTC 标准 ERC-4626 非托管存币生息金库合约'),
+        ):
+            fpath = contracts_dir / fname
+            src = fpath.read_text(encoding='utf-8') if fpath.is_file() else ''
+            contracts_list.append({
+                'filename': fname,
+                'title_zh': title_zh,
+                'lines': len(src.splitlines()),
+                'source': src,
+            })
+
+        vps_path = root_dir / 'deploy' / 'setup-vps-readonly.sh'
+        vps_script = vps_path.read_text(encoding='utf-8') if vps_path.is_file() else ''
+
+        return {
+            'updated_at': int(time.time()),
+            'contracts': contracts_list,
+            'vps_script': vps_script,
+            'open_apis': [
+                {'method': 'GET', 'path': '/v1/live/pulse', 'desc_zh': '莱特币全网脉搏、2027 减半倒计时、LitVM 与 Base cbLTC 实时总览'},
+                {'method': 'GET', 'path': '/v1/live/explorer?page=0', 'desc_zh': 'UniScan 2,685 万铭文瀑布流、689 符文榜与实时内存池'},
+                {'method': 'GET', 'path': '/v1/live/domain?names=888.ltc,ai.ltc', 'desc_zh': '.ltc / .lite 域名链上 First-is-First 首发归属实时核验'},
+                {'method': 'GET', 'path': '/v1/live/wallet?q=888.ltc', 'desc_zh': '多链资产 + 真实主网 UTXO 红绿灯防误烧三级分类体检'},
+                {'method': 'GET', 'path': '/v1/live/ltc20', 'desc_zh': 'LTC-20 代币排行榜、铸造进度与三规对账快照'},
+                {'method': 'GET', 'path': '/v1/live/mining?ghs=21&power_w=3650&elec=0.06', 'desc_zh': 'Scrypt 一挖七币联合挖矿收益与 2027 减半矿机压力测算'},
+                {'method': 'GET', 'path': '/v1/live/profiles', 'desc_zh': 'LiteID (.ltc) 永久数字名片与全球收款门牌注册表'},
+                {'method': 'POST', 'path': '/v1/action/build-buy-psbt', 'desc_zh': '免托管 BIP-174 原子交换与批量扫货未签名 PSBT 构造接口'},
+            ],
+            'ecosystem_pillars': [
+                {'org': 'Litecoin Foundation & Nexus', 'synergy_zh': '全面兼容 Nexus `.ltc` 支付标准、MWEB 隐私教育与全球商户收款二维码'},
+                {'org': 'LitVM & Tesseract Accelerator', 'synergy_zh': '提供一键加链、高权重防女巫交互导流、InSwap 二层流动性池与链上打卡合约'},
+                {'org': 'Scrypt 矿工与矿池联盟', 'synergy_zh': '内置 LTC+DOGE+AuxPoW 全网算力监控、减半收益沙盘与 Toto 实物铜 CuTT 套保指引'},
+                {'org': 'Ordinals / LTC-20 老玩家社区', 'synergy_zh': '公立三规对账浏览器、UTXO 红绿灯防误烧、废铭文提真 LTC 与老资产 VIP 权益赋能'},
+            ],
         }

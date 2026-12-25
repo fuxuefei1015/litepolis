@@ -7,7 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, growth, live_hub, ltc20_hub, macro, payfi, perps, permavault, psbt, shield, wire
+from . import BRAND_NAME, __version__, artifacts, earn, growth, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
@@ -61,6 +61,32 @@ def _load_mainnet_archive():
 
 PERMAWEB = {'gateway': permavault.Gateway()}
 LIVE_HUB = {'hub': live_hub.LiveHub(gateway=PERMAWEB['gateway'])}
+MARKET_ENGINE = {'engine': market_engine.MarketEngine('/tmp/litesight-state-v8.sqlite3', gateway=PERMAWEB['gateway'])}
+
+
+def route_action(path, body):
+    """`POST /v1/action/*`: strictly non-custodial persistent marketplace, PSBT, LiteID & broadcast actions."""
+    eng = MARKET_ENGINE['engine']
+    try:
+        if path == '/v1/action/create-listing':
+            return 200, eng.create_listing(body)
+        if path == '/v1/action/cancel-listing':
+            return 200, eng.cancel_listing(body.get('listing_id'))
+        if path == '/v1/action/build-buy-psbt':
+            return 200, eng.build_buy_psbt(body)
+        if path == '/v1/action/build-utxo-psbt':
+            return 200, eng.build_live_utxo_psbt(body)
+        if path == '/v1/action/save-profile':
+            return 200, eng.save_profile(body)
+        if path == '/v1/action/create-inscribe-order':
+            return 200, eng.create_inscribe_order(body)
+        if path == '/v1/action/broadcast-tx':
+            return 200, eng.broadcast_raw_tx(body.get('tx_hex'))
+    except (ValueError, ConsensusError, permavault.PermavaultError) as err:
+        return 400, {'error': str(err)}
+    except OSError as err:
+        return 502, {'error': f'链上节点通信异常：{err}'}
+    return 404, {'error': 'unknown action endpoint'}
 
 
 def route_live(path, query):
@@ -87,7 +113,9 @@ def route_live(path, query):
                 search=query.get('q', ''),
             )
         if path == '/v1/live/ltc20-detail':
-            return 200, hub.ltc20_token_detail(query.get('tick', 'lite'))
+            tick = query.get('tick', 'lite')
+            uls = MARKET_ENGINE['engine'].list_open_orders(category='ltc20', asset_name=tick)
+            return 200, hub.ltc20_token_detail(tick, user_listings=uls)
         if path == '/v1/live/ltc20-preflight':
             return 200, hub.preflight_ltc20(
                 op=query.get('op', 'mint'),
@@ -96,7 +124,24 @@ def route_live(path, query):
                 repeat_count=int(query.get('repeat', '1') or 1),
             )
         if path == '/v1/live/market-collections':
-            return 200, hub.market_collections()
+            uls = MARKET_ENGINE['engine'].list_open_orders(category='domain')
+            return 200, hub.market_collections(user_listings=uls)
+        if path == '/v1/live/user-listings':
+            return 200, {'listings': MARKET_ENGINE['engine'].list_open_orders()}
+        if path == '/v1/live/mining':
+            return 200, hub.mining_and_mweb_hub(
+                ghs=float(query.get('ghs', '16') or 16),
+                power_w=float(query.get('power_w', '3360') or 3360),
+                elec_usd=float(query.get('elec', '0.06') or 0.06),
+            )
+        if path == '/v1/live/profiles':
+            return 200, {'profiles': MARKET_ENGINE['engine'].list_profiles()}
+        if path == '/v1/live/profile':
+            return 200, MARKET_ENGINE['engine'].get_profile(query.get('handle', '888.ltc'))
+        if path == '/v1/live/inscribe-orders':
+            return 200, {'orders': MARKET_ENGINE['engine'].list_inscribe_orders()}
+        if path == '/v1/live/partner-portal':
+            return 200, hub.partner_portal_hub()
         if path == '/v1/live/litvm':
             return 200, hub.litvm_hub()
         if path == '/v1/live/inswap-quote':
@@ -521,7 +566,27 @@ def make_handler(index, lock):
             self._send_bytes(status, 'application/json; charset=utf-8', raw)
 
         def do_POST(self):
-            self._send_json(405, {'error': 'Read-only portal: GET requests only'})
+            parsed = urlsplit(self.path)
+            if not parsed.path.startswith('/v1/action/'):
+                self._send_json(405, {'error': 'POST allowed only on /v1/action/* endpoints'})
+                return
+            try:
+                clen = int(self.headers.get('Content-Length') or 0)
+            except ValueError:
+                clen = 0
+            if clen <= 0 or clen > 131_072:
+                self._send_json(413, {'error': 'invalid request body size (max 128 KB)'})
+                return
+            raw_body = self.rfile.read(clen)
+            try:
+                body = json.loads(raw_body.decode('utf-8'))
+                if not isinstance(body, dict):
+                    raise ValueError('JSON object required')
+            except Exception:
+                self._send_json(400, {'error': 'invalid JSON body'})
+                return
+            status, payload = route_action(parsed.path, body)
+            self._send_json(status, payload)
 
         def do_PUT(self):
             self._send_json(405, {'error': 'Read-only portal: GET requests only'})
@@ -599,6 +664,7 @@ def main():
     a = p.parse_args()
     PERMAWEB['gateway'] = permavault.Gateway(a.gateway)
     LIVE_HUB['hub'] = live_hub.LiveHub(gateway=PERMAWEB['gateway'])
+    MARKET_ENGINE['engine'] = market_engine.MarketEngine(Path(str(a.db) + '.state.sqlite3'), gateway=PERMAWEB['gateway'])
     if a.host != '127.0.0.1':
         p.error('bind strictly to 127.0.0.1 and expose publicly via Caddy/Nginx read-only TLS proxy')
     lock = threading.Lock()

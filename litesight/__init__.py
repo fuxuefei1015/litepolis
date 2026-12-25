@@ -1,7 +1,7 @@
-"""Litepolis V6.0 — "The UniSat of Litecoin": UniScan Explorer, LTC-20 Hub, Marketplace, 5-in-1 Inscriber, InSwap L2 & UTXO Guard."""
+"""Litepolis V8.0 — Official-Grade Litecoin Flagship Ecosystem Partner Suite."""
 
-__version__ = '6.0.0'
+__version__ = '8.0.0'
 BRAND_NAME = 'Litepolis'
 BRAND_DOMAIN = 'litepolis.com'
-BRAND_TAGLINE_EN = 'The UniSat of Litecoin · UniScan 26.8M+ Inscriptions & Runes · LTC-20 · Marketplace · Inscribe · LitVM InSwap'
-BRAND_TAGLINE_ZH = '莱特币版 UniSat 超级工作台 · UniScan 浏览器 · LTC-20 · 双视图集市 · 5合1铭刻 · 二层闪兑 · UTXO 防误烧'
+BRAND_TAGLINE_EN = 'Flagship Litecoin Ecosystem Super-Hub · UniScan · Scrypt AuxPoW · LTC-20 · BIP-174 Market · LitVM · LiteID'
+BRAND_TAGLINE_ZH = '莱特币官方生态级旗舰工作台 · 3D区块与UniScan · Scrypt联挖 · LTC-20 · 真PSBT原子集市 · LitVM · LiteID门牌'

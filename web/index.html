@@ -3,49 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LITEPOLIS · 莱特币全生态超级工作台（UniScan · LTC-20 · 交易市场 · 铭刻 · 二层闪兑）</title>
+  <title>LITEPOLIS V8 · 莱特币官方生态级超级工作台（UniScan · LTC-20 · 原子集市 · 铭刻 · LitVM · LiteID）</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- 顶部实时链上脉搏状态条（对标专业链上终端） -->
+  <!-- 顶部全球链上实时脉搏带 -->
   <div class="chain-ribbon">
     <div class="container ribbon-inner" id="chainRibbon">
-      <span><i class="live-dot"></i> 正在同步莱特币主网、2,685万+ 铭文库与 LitVM 二层节点...</span>
+      <span><i class="live-dot"></i> 正在直连莱特币主网、2,685万+ 铭文索引、Scrypt 算力网与 LitVM 二层节点...</span>
     </div>
   </div>
 
-  <!-- 主导航栏 -->
+  <!-- 旗舰主导航栏 -->
   <header class="topbar">
     <div class="container topbar-inner">
       <button class="brand" data-action="nav" data-route="overview" type="button">
         <span class="brand-logo">Ł</span>
         <span class="brand-text">
-          <span class="brand-name">LITEPOLIS <em class="brand-ver">V6</em></span>
-          <span class="brand-sub">莱特币版 UniSat · 全生态总入口</span>
+          <span class="brand-name">LITEPOLIS <em class="brand-ver">PRO</em></span>
+          <span class="brand-sub" data-i18n="brandSub">莱特币全生态旗舰伙伴门户</span>
         </span>
       </button>
 
-      <nav class="nav-tabs" aria-label="核心工作台导航">
-        <button class="nav-tab active" data-action="nav" data-route="overview" type="button">首页 · 减半</button>
-        <button class="nav-tab" data-action="nav" data-route="explorer" type="button">浏览器 · UniScan</button>
-        <button class="nav-tab" data-action="nav" data-route="ltc20" type="button">LTC-20</button>
-        <button class="nav-tab" data-action="nav" data-route="market" type="button">交易市场</button>
-        <button class="nav-tab" data-action="nav" data-route="inscribe" type="button">铭刻 · Inscribe</button>
-        <button class="nav-tab" data-action="nav" data-route="inswap" type="button">闪兑 · LitVM</button>
+      <nav class="nav-tabs" aria-label="主工作台导航">
+        <button class="nav-tab active" data-action="nav" data-route="overview" type="button" data-i18n="navOverview">总览 · 减半</button>
+        <button class="nav-tab" data-action="nav" data-route="explorer" type="button" data-i18n="navExplorer">UniScan · 算力</button>
+        <button class="nav-tab" data-action="nav" data-route="ltc20" type="button" data-i18n="navLtc20">LTC-20</button>
+        <button class="nav-tab" data-action="nav" data-route="market" type="button" data-i18n="navMarket">交易市场</button>
+        <button class="nav-tab" data-action="nav" data-route="inscribe" type="button" data-i18n="navInscribe">铭刻 · 档案馆</button>
+        <button class="nav-tab" data-action="nav" data-route="inswap" type="button" data-i18n="navInswap">二层 · LitVM</button>
+        <button class="nav-tab" data-action="nav" data-route="wallet" type="button" data-i18n="navWallet">钱包 · LiteID · 生态</button>
       </nav>
 
       <form class="search-box" id="globalSearchForm" autocomplete="off">
         <span class="search-icon">⌕</span>
         <input id="globalSearchInput" type="text" spellcheck="false"
-               placeholder="搜代号 / 888.ltc / 地址 / #区块 / TXID / 铭文ID">
+               placeholder="搜代号 / 888.ltc / 地址 / #区块 / TXID">
         <kbd class="search-kbd">/</kbd>
       </form>
 
       <div class="top-actions">
-        <button class="btn-secondary btn-wallet-tab" data-action="nav" data-route="wallet" type="button" id="navWalletBtn">
-          🛡️ 钱包管家
-        </button>
-        <button id="connectWalletBtn" class="btn-primary" data-action="open-wallet-modal" type="button">
+        <button id="langToggleBtn" class="btn-ghost btn-sm" data-action="toggle-lang" type="button">EN</button>
+        <button id="connectWalletBtn" class="btn-primary" data-action="open-wallet-modal" type="button" data-i18n="connectBtn">
           连接钱包
         </button>
       </div>
@@ -55,29 +54,15 @@
   <main class="container main-content">
     <div id="toastBanner" class="toast hidden" role="status"></div>
 
-    <!-- 1. 首页 · 2027 减半与全网总览 -->
     <section id="view-overview" class="view-section"></section>
-
-    <!-- 2. 浏览器 · UniScan（2685万铭文流 · 符文 · 区块与交易透视） -->
     <section id="view-explorer" class="view-section hidden"></section>
-
-    <!-- 3. LTC-20 深度中心（排行榜 + 单币走势图/大户榜/流转记录） -->
     <section id="view-ltc20" class="view-section hidden"></section>
-
-    <!-- 4. 交易市场 Marketplace（LTC-20 双视图扫货 · 域名靓号 · 藏品合集） -->
     <section id="view-market" class="view-section hidden"></section>
-
-    <!-- 5. 铭刻中心 Inscribe（5合1刻录工作台 + 永久档案馆） -->
     <section id="view-inscribe" class="view-section hidden"></section>
-
-    <!-- 6. 二层闪兑与 LitVM（InSwap 秒买卖 + LP 池 + 空投打卡 + 生息） -->
     <section id="view-inswap" class="view-section hidden"></section>
-
-    <!-- 7. 钱包与 UTXO 防误烧管家 -->
     <section id="view-wallet" class="view-section hidden"></section>
   </main>
 
-  <!-- 通用链上透视与钱包弹窗 -->
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-dialog" id="modalDialog">
       <div class="modal-head">
@@ -90,9 +75,13 @@
 
   <footer class="container footer">
     <div>
-      <strong>LITEPOLIS V6.0</strong> · 莱特币全生态超级工作台（UniScan 铭文/符文浏览器 · LTC-20 · 免托管集市 · 5合1铭刻 · LitVM 二层闪兑 · UTXO 防误烧）
+      <strong>LITEPOLIS V8.0 · DIGITAL SILVER INFRASTRUCTURE</strong> ·
+      <span data-i18n="footerDesc">莱特币全链浏览器 · LTC-20 公立验钞 · BIP-174 免托管原子集市 · Scrypt 联合挖矿 · LitVM 二层闪兑 · LiteID 收款门牌</span>
     </div>
-    <div>100% 免托管只读安全架构 · 零私钥接触 · 资金始终留在你自己的钱包</div>
+    <div style="display:flex;gap:14px;align-items:center;">
+      <button class="btn-ghost btn-sm" data-action="jump-partner-api" type="button">⚡ Open API &amp; 合约源码</button>
+      <span data-i18n="footerSafe">100% 免托管 · 零私钥接触 · 15 年零宕机数字白银底座</span>
+    </div>
   </footer>
 
   <script src="/app.js"></script>
