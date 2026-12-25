@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LITEPOLIS · Digital Silver Ecosystem &amp; Litecoin Super-Hub</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/wallet-ext/popup.css">
 </head>
 <body>
   <!-- Top Real-Time Chain Telemetry Strip -->
@@ -100,6 +101,16 @@
     </div>
   </footer>
 
+  <!-- Official Litepolis Dual-Chain Browser Wallet Extension Drawer -->
+  <div id="lwDrawerBackdrop" class="lw-drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Litepolis Wallet">
+    <div class="lw-drawer-frame">
+      <div id="lwAppRoot" class="lw-shell"></div>
+    </div>
+  </div>
+
+  <script src="/wallet-ext/bip39_words.js"></script>
+  <script src="/wallet-ext/crypto_core.js"></script>
+  <script src="/wallet-ext/popup.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

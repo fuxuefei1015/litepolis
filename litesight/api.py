@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import threading
 import time
+import io
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
@@ -13,6 +14,7 @@ from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
 
 WEB_DIR = Path(__file__).resolve().parent.parent / 'web'
+WALLET_EXT_DIR = Path(__file__).resolve().parent.parent / 'wallet-extension'
 MAINNET_REFERENCE_HEIGHT = 3_254_820  # Late-Dec 2026 mainnet reference height when running on local showcase DB
 HISTORICAL_MAINNET_ZIP = Path('/Users/xuefeixiaobao/.gemini/antigravity/scratch/flutter20-handoff/LTC20-Jimmy/evidence/mainnet-20261215.zip')
 
@@ -21,6 +23,29 @@ STATIC_FILES = {
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
 }
+
+WALLET_EXT_FILES = {
+    '/wallet-ext/manifest.json': ('manifest.json', 'application/json; charset=utf-8'),
+    '/wallet-ext/popup.html': ('popup.html', 'text/html; charset=utf-8'),
+    '/wallet-ext/popup.css': ('popup.css', 'text/css; charset=utf-8'),
+    '/wallet-ext/bip39_words.js': ('bip39_words.js', 'application/javascript; charset=utf-8'),
+    '/wallet-ext/crypto_core.js': ('crypto_core.js', 'application/javascript; charset=utf-8'),
+    '/wallet-ext/popup.js': ('popup.js', 'application/javascript; charset=utf-8'),
+    '/wallet-ext/background.js': ('background.js', 'application/javascript; charset=utf-8'),
+    '/wallet-ext/content_script.js': ('content_script.js', 'application/javascript; charset=utf-8'),
+    '/wallet-ext/inpage_provider.js': ('inpage_provider.js', 'application/javascript; charset=utf-8'),
+}
+
+
+def _build_wallet_extension_zip():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+        if WALLET_EXT_DIR.is_dir():
+            for fp in sorted(WALLET_EXT_DIR.rglob('*')):
+                if fp.is_file() and not fp.name.startswith('.'):
+                    rel = fp.relative_to(WALLET_EXT_DIR).as_posix()
+                    zf.writestr(f'litepolis-wallet-extension/{rel}', fp.read_bytes())
+    return buf.getvalue()
 
 _ARCHIVE_CACHE = None
 
@@ -159,6 +184,8 @@ def route_live(path, query):
             return 200, {'orders': MARKET_ENGINE['engine'].list_inscribe_orders()}
         if path == '/v1/live/partner-portal':
             return 200, hub.partner_portal_hub()
+        if path == '/v1/live/wallet-extension.zip':
+            return 200, ('application/zip', _build_wallet_extension_zip())
         if path == '/v1/live/litvm':
             return 200, hub.litvm_hub()
         if path == '/v1/live/inswap-quote':
@@ -630,13 +657,23 @@ def make_handler(index, lock):
                 self._send_bytes(200, ctype, fpath.read_bytes())
                 return
 
+            if path in WALLET_EXT_FILES:
+                fname, ctype = WALLET_EXT_FILES[path]
+                fpath = WALLET_EXT_DIR / fname
+                if not fpath.is_file():
+                    self._send_json(404, {'error': 'wallet extension asset missing'})
+                    return
+                self._send_bytes(200, ctype, fpath.read_bytes())
+                return
+
             if path.startswith('/v1/live/'):
                 raw_q = parse_qs(parsed.query, keep_blank_values=True)
                 flat_q = {k: v[0] for k, v in raw_q.items() if v}
                 status, payload = route_live(path, flat_q)
                 if status == 200 and isinstance(payload, tuple):
                     mime, body = payload
-                    self._send_bytes(200, mime, body)
+                    extra = {'Content-Disposition': 'attachment; filename="litepolis-wallet-extension-v1.zip"'} if mime == 'application/zip' else None
+                    self._send_bytes(200, mime, body, extra)
                 else:
                     self._send_json(status, payload)
                 return

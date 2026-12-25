@@ -349,6 +349,9 @@
     } else {
       wBtn.innerHTML = `${ico('wallet', 14)} <span>${t('连接钱包', 'Connect')}</span>`;
     }
+    if (window.LitepolisWalletUI) {
+      window.LitepolisWalletUI.setLang(STATE.lang);
+    }
 
     $('#footerLeftText').innerHTML = `<strong>LITEPOLIS APEX</strong> · ${t(
       '莱特币全链浏览器 · LTC-20 公立账本 · 免托管原子市场 · Scrypt 联合挖矿 · LitVM 二层闪兑 · LiteID 收款门牌',
@@ -1701,28 +1704,42 @@
 
   async function sendLitvmOnchainCheckin() {
     const lv = (STATE.litvmData && STATE.litvmData.litvm) || (STATE.pulse && STATE.pulse.litvm);
-    if (!window.ethereum) {
+    const evmProv = (window.litepolis && window.litepolis.ethereum) || window.ethereum;
+    if (!evmProv) {
       openModal(
         t('LitVM 二层真实链上打卡', 'LitVM On-Chain Check-In'),
-        `<p>${t('在装有 MetaMask 或 OKX 钱包的浏览器中点击即可直接向 Chain ID 4441 发送真实链上打卡交易。', 'Click in a browser with MetaMask or OKX Wallet installed to broadcast a live check-in transaction on Chain ID 4441.')}</p>
+        `<p>${t('在装有 Litepolis Wallet、MetaMask 或 OKX 钱包的浏览器中点击即可直接向 Chain ID 4441 发送真实链上打卡交易。', 'Click with Litepolis Wallet, MetaMask or OKX Wallet to sign a live check-in transaction on Chain ID 4441.')}</p>
          <div class="code-box">RPC: ${esc(lv.rpc_url)}\nChain ID: ${lv.chain_id} (${lv.symbol})</div>`
       );
       return;
     }
     try {
-      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      let accounts = await evmProv.request({ method: 'eth_accounts' }).catch(() => []);
+      if (!accounts || !accounts.length) {
+        if (window.LitepolisWalletUI && !window.LitepolisWalletUI.isUnlocked()) {
+          window.LitepolisWalletUI.openDrawer();
+          showToast(t('请先在右上角 Litepolis 钱包中创建或解锁双链账户，再点打卡签名！', 'Create or unlock your Litepolis Wallet first, then click Check-In!'), 'info');
+          return;
+        }
+        accounts = await evmProv.request({ method: 'eth_requestAccounts' });
+      }
       const from = accounts[0];
-      try {
-        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: lv.chain_id_hex }] });
-      } catch {
-        await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: lv.chain_id_hex, chainName: lv.network_name, nativeCurrency: { name: lv.symbol, symbol: lv.symbol, decimals: 18 }, rpcUrls: [lv.rpc_url], blockExplorerUrls: [lv.explorer_url] }] });
+      if (!evmProv.isLitepolis) {
+        try {
+          await evmProv.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: lv.chain_id_hex }] });
+        } catch {
+          await evmProv.request({ method: 'wallet_addEthereumChain', params: [{ chainId: lv.chain_id_hex, chainName: lv.network_name, nativeCurrency: { name: lv.symbol, symbol: lv.symbol, decimals: 18 }, rpcUrls: [lv.rpc_url], blockExplorerUrls: [lv.explorer_url] }] });
+        }
       }
       const memo = `Litepolis:Apex:CheckIn:${Date.now()}`;
       const hexMemo = '0x' + Array.from(new TextEncoder().encode(memo)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      const txHash = await window.ethereum.request({ method: 'eth_sendTransaction', params: [{ from, to: from, value: '0x0', data: hexMemo }] });
+      const txHash = await evmProv.request({ method: 'eth_sendTransaction', params: [{ from, to: from, value: '0x0', data: hexMemo }] });
       STATE.lastCheckinTx = txHash;
       localStorage.setItem('litepolis_checkin_tx', txHash);
-      showToast(`TX: ${shortAddr(txHash, 10, 8)}`, 'success');
+      STATE.completedQuests['q_checkin'] = true;
+      localStorage.setItem('litepolis_quests_v9', JSON.stringify(STATE.completedQuests));
+      renderInswap();
+      showToast(`${t('二层打卡签名完成', 'LitVM Check-In Signed')} · TX: ${shortAddr(txHash, 10, 8)}`, 'success');
     } catch (err) {
       showToast(err.message || String(err), 'error');
     }
@@ -1748,6 +1765,22 @@
     else subHtml = renderPartnerPortalTab();
 
     $('#view-wallet').innerHTML = `
+      <div class="hero-card" style="padding:18px 20px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+              <span class="badge badge-live">${ico('shield', 12)} ${t('官方自研双链插件钱包', 'Official Dual-Chain Wallet Extension')}</span>
+              <span class="badge badge-amber">${t('专享 5 折手续费', '50% VIP Fee')}</span>
+            </div>
+            <strong style="font-size:18px;display:block;" class="silver-title">${t('Litepolis Wallet · 主网 ltc1q + LitVM 二层 0x 二合一防误烧钱包', 'Litepolis Wallet · Native Litecoin L1 + LitVM L2 Anti-Burn Extension')}</strong>
+            <div class="muted" style="font-size:12.5px;margin-top:3px;">${t('一套 12 词助记词同时掌控双链资产 · 底层焊死铭文防误烧锁 · 支持直输 .ltc 域名转账 · 本地 AES-256-GCM 离线存私钥', 'One 12-word seed for ltc1q & 0x · Hardware-grade Ordinals Anti-Burn · Direct .ltc sends · 100% local AES-256-GCM vault')}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-primary" data-action="open-ext-drawer" type="button">${ico('wallet', 14)} ${t('在线打开自家插件钱包', 'Launch Litepolis Wallet')}</button>
+            <a class="btn-silver" href="/v1/live/wallet-extension.zip" download="litepolis-wallet-extension-v1.zip">${ico('download', 14)} ${t('下载 Chrome 插件包 (.zip)', 'Download Chrome .ZIP')}</a>
+          </div>
+        </div>
+      </div>
       <div class="card" style="margin-bottom:16px;">
         <div class="subtabs">
           <button class="subtab ${STATE.walletSubTab === 'utxo' ? 'active' : ''}" data-action="w-subtab" data-sub="utxo" type="button">${ico('shield', 13)} ${t('资产防误烧 & 提取闲置币', 'Wallet Shield & Reclaim')}</button>
@@ -1925,13 +1958,28 @@
 
   // Wallet Modal
   function openWalletModal() {
+    const lwReady = !!(window.LitepolisWalletUI && window.LitepolisWalletUI.isUnlocked());
     openModal(
       t('连接莱特币或二层钱包', 'Connect Litecoin or Layer-2 Wallet'),
-      `<button class="wallet-option" data-action="connect-provider" data-prov="litescribe" type="button"><div><strong>Litescribe Wallet</strong><div class="dim" style="font-size:11.5px;">Litecoin Ordinals, LTC-20, PSBT &amp; MWEB</div></div><span class="badge ${window.litescribe ? 'badge-live' : ''}">${window.litescribe ? t('已就绪', 'Ready') : t('未安装', 'Not Found')}</span></button>
+      `<button class="wallet-option" data-action="connect-provider" data-prov="litepolis" type="button" style="border-color:rgba(56,189,248,0.55);background:linear-gradient(135deg,rgba(37,99,235,0.22),rgba(12,19,34,0.95));">
+         <div>
+           <div style="display:flex;align-items:center;gap:6px;">
+             <strong>Litepolis Wallet</strong>
+             <span class="badge badge-amber">${t('官方推荐 · 5折手续费', 'Official · 50% Off')}</span>
+           </div>
+           <div class="dim" style="font-size:11.5px;margin-top:2px;">${t('莱特主网 ltc1q + LitVM 二层 0x 双链防误烧插件钱包', 'Native Dual-Chain L1 (ltc1q) + LitVM L2 (0x) Anti-Burn Wallet')}</div>
+         </div>
+         <span class="badge badge-live">${lwReady ? t('已解锁 · 一键连', 'Unlocked') : t('立即开启', 'Open')}</span>
+       </button>
+       <button class="wallet-option" data-action="connect-provider" data-prov="litescribe" type="button"><div><strong>Litescribe Wallet</strong><div class="dim" style="font-size:11.5px;">Litecoin Ordinals, LTC-20, PSBT &amp; MWEB</div></div><span class="badge ${window.litescribe ? 'badge-live' : ''}">${window.litescribe ? t('已就绪', 'Ready') : t('未安装', 'Not Found')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="unisat" type="button"><div><strong>UniSat Compatible</strong><div class="dim" style="font-size:11.5px;">Ordinals &amp; BIP-174 Atomic Swap</div></div><span class="badge ${window.unisat ? 'badge-live' : ''}">${window.unisat ? t('已就绪', 'Ready') : t('未安装', 'Not Found')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="okx" type="button"><div><strong>OKX Web3 Wallet</strong><div class="dim" style="font-size:11.5px;">Litecoin L1 + LitVM Layer-2</div></div><span class="badge ${window.okxwallet ? 'badge-live' : ''}">${window.okxwallet ? t('已就绪', 'Ready') : t('未安装', 'Not Found')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="evm" type="button"><div><strong>MetaMask</strong><div class="dim" style="font-size:11.5px;">LitVM L2 (Chain 4441) &amp; Base cbLTC</div></div><span class="badge ${window.ethereum ? 'badge-live' : ''}">${window.ethereum ? t('已就绪', 'Ready') : t('未安装', 'Not Found')}</span></button>
-       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12px;">
+         <span class="muted">${t('想把自家钱包固定在 Chrome 右上角？', 'Pin Litepolis Wallet to Chrome toolbar?')}</span>
+         <a href="/v1/live/wallet-extension.zip" download="litepolis-wallet-extension-v1.zip" style="color:var(--accent-light);font-weight:700;text-decoration:none;">${ico('download', 12)} ${t('下载插件 (.zip)', 'Download .ZIP')}</a>
+       </div>
+       <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
          <strong style="display:block;margin-bottom:6px;">${t('免插件 · 绑定公开地址或 .ltc 域名体验：', 'Quick Read-Only Address / .ltc Bind:')}</strong>
          <div class="input-row"><input id="manualBindAddrInput" class="text-input mono" value="888.ltc"><button class="btn-primary" data-action="bind-readonly-addr" type="button">${t('立即绑定', 'Bind')}</button></div>
        </div>`
@@ -1940,7 +1988,27 @@
 
   async function connectProvider(prov) {
     try {
-      if (prov === 'litescribe' && window.litescribe) {
+      if (prov === 'litepolis') {
+        closeModal();
+        if (window.LitepolisWalletUI && window.LitepolisWalletUI.isUnlocked()) {
+          const dual = window.LitepolisWalletUI.getActiveDual();
+          if (dual) {
+            STATE.connectedWallet = { provider: 'Litepolis', address: dual.ltcAddress, evmAddress: dual.evmAddress, chain: 'LTC' };
+            renderChrome();
+            window.LitepolisWalletUI.openDrawer();
+            showToast(t('已连接 Litepolis 自家双链钱包！5 折 VIP 特权已生效。', 'Connected Litepolis Dual-Chain Wallet! 50% VIP active.'), 'success');
+            return;
+          }
+        }
+        if (window.LitepolisWalletUI) {
+          window.LitepolisWalletUI.openDrawer();
+          return;
+        }
+        if (window.litepolis) {
+          const a = await window.litepolis.requestAccounts();
+          if (a && a[0]) STATE.connectedWallet = { provider: 'Litepolis', address: a[0], chain: 'LTC' };
+        }
+      } else if (prov === 'litescribe' && window.litescribe) {
         const a = await window.litescribe.requestAccounts();
         if (a && a[0]) STATE.connectedWallet = { provider: 'Litescribe', address: a[0], chain: 'LTC' };
       } else if (prov === 'unisat' && window.unisat) {
@@ -2040,7 +2108,13 @@
     } else if (act === 'close-modal') {
       closeModal();
     } else if (act === 'open-wallet-modal') {
-      openWalletModal();
+      if (STATE.connectedWallet && STATE.connectedWallet.provider === 'Litepolis' && window.LitepolisWalletUI) {
+        window.LitepolisWalletUI.openDrawer();
+      } else {
+        openWalletModal();
+      }
+    } else if (act === 'open-ext-drawer') {
+      if (window.LitepolisWalletUI) window.LitepolisWalletUI.openDrawer();
     } else if (act === 'connect-provider') {
       connectProvider(el.dataset.prov);
     } else if (act === 'bind-readonly-addr') {
@@ -2150,15 +2224,20 @@
       launchBuyPsbtModal([{ id: el.dataset.name, price_ltc: Number(el.dataset.ltc), seller_address: el.dataset.seller || '', outpoint: el.dataset.op || '' }], el.dataset.name);
     } else if (act === 'sign-psbt-wallet') {
       const p = STATE._lastPsbt;
-      const w = window.litescribe || window.unisat;
+      const w = window.litepolis || window.litescribe || window.unisat;
       if (!w || !w.signPsbt) {
         showToast(t('未检测到插件钱包，请展开下方「高级选项」下载签名文件！', 'Plugin wallet not detected; expand Advanced below to download .psbt!'), 'info');
         return;
       }
       try {
-        const signedHex = await w.signPsbt(p.psbt_hex);
-        if ($('#modalBroadcastHex')) $('#modalBroadcastHex').value = signedHex;
-        showToast(t('签名完成！点击广播即可上链。', 'Signed! Click Broadcast to push on-chain.'), 'success');
+        const res = await w.signPsbt(p.psbt_base64 || p.psbt_hex);
+        const signedHex = (res && typeof res === 'object') ? (res.signedRawTxHex || res.signedPsbtHex) : res;
+        if ($('#modalBroadcastHex')) {
+          $('#modalBroadcastHex').value = signedHex;
+          const drawer = $('#modalBroadcastHex').closest('details');
+          if (drawer) drawer.open = true;
+        }
+        showToast(t('已在 Litepolis 自家钱包完成本地防误烧签名！可直接广播上链。', 'Signed locally in Litepolis Wallet! Ready to broadcast.'), 'success');
       } catch (err) {
         showToast(err.message || String(err), 'error');
       }
@@ -2344,6 +2423,22 @@
     if (e.key === 'Escape') {
       closeSpotlight();
       closeModal();
+    }
+  });
+
+  window.addEventListener('litepolis:accountChanged', (ev) => {
+    const pub = ev.detail;
+    if (pub && pub.ltcAddress) {
+      STATE.connectedWallet = {
+        provider: 'Litepolis',
+        address: pub.ltcAddress,
+        evmAddress: pub.evmAddress,
+        chain: 'LTC',
+      };
+      renderChrome();
+    } else if (STATE.connectedWallet && STATE.connectedWallet.provider === 'Litepolis') {
+      STATE.connectedWallet = null;
+      renderChrome();
     }
   });
 
