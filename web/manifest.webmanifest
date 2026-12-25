@@ -1,0 +1,25 @@
+{
+  "name": "Litepolis · Digital Silver Super-Hub & Wallet",
+  "short_name": "Litepolis",
+  "description": "Flagship Litecoin Ecosystem Portal & Quad-Address Dual-Chain Wallet (ltc1q, ltc1p Ordinals, .ltc Domains & LitVM L2).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050811",
+  "theme_color": "#070c18",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

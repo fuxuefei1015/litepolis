@@ -180,7 +180,7 @@ class MarketEngine:
             rows = conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
 
-    def create_listing(self, payload):
+    def _resolve_maker_template(self, payload):
         category = str(payload.get('category') or 'ltc20').strip().lower()
         if category not in ('ltc20', 'domain', 'collection'):
             raise ValueError('挂单品类仅支持 ltc20、domain 或 collection')
@@ -208,7 +208,6 @@ class MarketEngine:
         insc_num = int(payload.get('insc_num') or 26851000)
         utxo_value_lits = 10_000
 
-        # Live chain check if domain or real outpoint is provided!
         if category == 'domain' and HANDLE_RE.match(asset_name.lower()):
             asset_name = asset_name.lower()
             try:
@@ -241,25 +240,70 @@ class MarketEngine:
             except Exception:
                 pass
         else:
-            digest = hashlib.sha256(f'{seller}:{asset_name}:{time.time()}'.encode()).hexdigest()
+            # Deterministic per seller+asset+price so prepare-maker-psbt & create-listing share identical outpoint
+            digest = hashlib.sha256(f'{seller_info["address"]}:{category}:{asset_name.lower()}:{price_ltc:.6f}'.encode()).hexdigest()
             raw_outpoint = f'{digest}:0'
-            txid, vout = digest, 0
 
         txid_clean, vout_clean = raw_outpoint.split(':')
         price_lits = int(round(price_ltc * LITS_PER_LTC))
         unit_lits = max(1, price_lits // max(1, amount))
         seller_spk = bytes.fromhex(seller_info['script_pubkey'])
 
-        # Construct real Maker BIP-174 PSBT template (input: inscription UTXO -> output: seller payout)
+        # Construct real Maker BIP-174 PSBT with SIGHASH_SINGLE | ANYONECANPAY (0x83)
         maker_psbt = psbt.encode_bip174_psbt(
-            [{'txid': txid_clean.lower(), 'vout': int(vout_clean), 'value_lits': utxo_value_lits, 'script_pubkey': seller_spk}],
+            [{'txid': txid_clean.lower(), 'vout': int(vout_clean), 'value_lits': utxo_value_lits, 'script_pubkey': seller_spk, 'sighash_type': 0x83}],
             [{'value_lits': price_lits, 'script_pubkey': seller_spk}],
         )
+        return {
+            'category': category,
+            'asset_name': asset_name,
+            'amount': amount,
+            'price_ltc': price_ltc,
+            'price_lits': price_lits,
+            'unit_lits': unit_lits,
+            'raw_outpoint': raw_outpoint,
+            'utxo_value_lits': utxo_value_lits,
+            'verified_onchain': verified_onchain,
+            'insc_num': insc_num,
+            'seller_info': seller_info,
+            'maker_psbt': maker_psbt,
+        }
+
+    def prepare_maker_psbt(self, payload):
+        tpl = self._resolve_maker_template(payload)
+        return {
+            'ok': True,
+            'sighash_type': '0x83 (SIGHASH_SINGLE | ANYONECANPAY)',
+            'outpoint': tpl['raw_outpoint'].lower(),
+            'price_ltc': round(tpl['price_ltc'], 6),
+            'seller_address': tpl['seller_info']['address'],
+            'maker_psbt': tpl['maker_psbt'],
+        }
+
+    def create_listing(self, payload):
+        tpl = self._resolve_maker_template(payload)
+        category = tpl['category']
+        asset_name = tpl['asset_name']
+        amount = tpl['amount']
+        price_ltc = tpl['price_ltc']
+        price_lits = tpl['price_lits']
+        unit_lits = tpl['unit_lits']
+        raw_outpoint = tpl['raw_outpoint']
+        verified_onchain = tpl['verified_onchain']
+        insc_num = tpl['insc_num']
+        seller_info = tpl['seller_info']
+        maker_psbt = tpl['maker_psbt']
+
+        signed_b64 = str(payload.get('signed_maker_psbt_base64') or '').strip()
+        maker_wit = psbt.extract_first_input_final_witness(signed_b64)
+        maker_signed = maker_wit is not None
+        final_maker_b64 = signed_b64 if maker_signed else maker_psbt['psbt_base64']
 
         lid = 'lst-' + hashlib.sha256(f'{raw_outpoint}:{price_lits}:{time.time()}'.encode()).hexdigest()[:12]
-        tag_zh = (
-            '链上已核验持有人真挂单' if verified_onchain else '社区免托管挂单（成交前原子验资）'
-        )
+        if maker_signed:
+            tag_zh = '卖家已签 0x83 原子挂单'
+        else:
+            tag_zh = '链上已核验持有人真挂单' if verified_onchain else '社区免托管挂单（成交前原子验资）'
         now = int(time.time())
         record = {
             'listing_id': lid,
@@ -273,7 +317,7 @@ class MarketEngine:
             'seller_address': seller_info['address'],
             'tag_zh': tag_zh,
             'verified_onchain': verified_onchain,
-            'maker_psbt_base64': maker_psbt['psbt_base64'],
+            'maker_psbt_base64': final_maker_b64,
             'status': 'OPEN',
             'created_at': now,
         }
@@ -291,6 +335,7 @@ class MarketEngine:
             conn.commit()
         return {
             'ok': True,
+            'maker_signed': maker_signed,
             'listing': record,
             'maker_psbt': maker_psbt,
         }
@@ -330,45 +375,67 @@ class MarketEngine:
         vip = bool(payload.get('vip', True))
         fee_bps = 25 if vip else 50  # 0.25% VIP vs 0.50% standard
 
-        psbt_inputs = []
-        psbt_outputs = []
+        seller_inputs = []
+        seller_outputs = []
         total_ask_lits = 0
+        maker_presigned_count = 0
+
+        # Lookup any open user listings so pre-signed 0x83 Seller Maker witnesses merge atomically!
+        open_map = {}
+        for row in self.list_open_orders():
+            open_map[row['listing_id']] = row
+            open_map[row['outpoint']] = row
 
         for idx, it in enumerate(items):
             ask_lits = max(DUST_FLOOR_LITS, int(round(float(it.get('price_ltc') or 0.01) * LITS_PER_LTC)))
             total_ask_lits += ask_lits
 
-            raw_op = str(it.get('outpoint') or '').strip()
+            raw_op = str(it.get('outpoint') or '').strip().lower()
+            item_id = str(it.get('id') or '').strip()
+            matched_ul = open_map.get(item_id) or open_map.get(raw_op)
+
+            if matched_ul and not raw_op:
+                raw_op = matched_ul['outpoint']
+
             if OUTPOINT_RE.match(raw_op):
                 txid, vout_s = raw_op.split(':')
                 vout = int(vout_s)
             else:
-                txid = hashlib.sha256(f"item:{it.get('id') or idx}:{ask_lits}".encode()).hexdigest()
+                txid = hashlib.sha256(f"item:{item_id or idx}:{ask_lits}".encode()).hexdigest()
                 vout = 0
 
-            seller_raw = str(it.get('seller_address') or '').strip()
+            seller_raw = str(it.get('seller_address') or (matched_ul and matched_ul['seller_address']) or '').strip()
             try:
                 seller_spk = bytes.fromhex(config.inspect_address(seller_raw, 'main')['script_pubkey'])
             except Exception:
                 seller_spk = fee_spk
 
-            # Input i: Seller's inscription UTXO (10,000 lits postage)
-            psbt_inputs.append({
+            maker_wit = psbt.extract_first_input_final_witness(matched_ul['maker_psbt_base64']) if matched_ul else None
+            if maker_wit:
+                maker_presigned_count += 1
+
+            seller_inputs.append({
                 'txid': txid.lower(),
                 'vout': vout,
                 'value_lits': 10_000,
                 'script_pubkey': seller_spk,
+                'sighash_type': 0x83 if maker_wit else None,
+                'final_witness': maker_wit,
             })
-            # Output 1: Inscription postage delivered to Buyer first (preserves exact Ordinals FIFO offset!)
-            psbt_outputs.append({
-                'value_lits': 10_000,
-                'script_pubkey': buyer_spk,
-            })
-            # Output 2: Seller receives exact ask price in LTC
-            psbt_outputs.append({
+            seller_outputs.append({
                 'value_lits': ask_lits,
                 'script_pubkey': seller_spk,
             })
+
+        # Index-Aligned Ordinals FIFO + SIGHASH_SINGLE|ANYONECANPAY (0x83) Layout:
+        #   Input 0      : Buyer 10,000-lit padding input
+        #   Input 1..k   : Seller Inscription UTXOs (index 1..k matches Output 1..k for 0x83!)
+        #   Input k+1..  : Buyer clean payment UTXOs
+        #   Output 0     : Buyer Inscription Vault (10,000 + 10,000*k lits -> receives all k inscriptions via FIFO!)
+        #   Output 1..k  : Seller Payout Outputs (exact ask_lits at matching index 1..k!)
+        pad_txid = hashlib.sha256(f'buyer-fifo-pad:{buyer_info["address"]}:{len(items)}'.encode()).hexdigest()
+        psbt_inputs = [{'txid': pad_txid, 'vout': 0, 'value_lits': 10_000, 'script_pubkey': buyer_spk}] + seller_inputs
+        psbt_outputs = [{'value_lits': 10_000 * (1 + len(seller_inputs)), 'script_pubkey': buyer_spk}] + seller_outputs
 
         platform_fee_lits = max(0, (total_ask_lits * fee_bps) // 10_000)
         if platform_fee_lits >= DUST_FLOOR_LITS:
@@ -379,7 +446,7 @@ class MarketEngine:
         # Try fetching live clean spendable UTXOs for buyer from mainnet!
         clean_buyer_utxos = self._fetch_clean_buyer_utxos(buyer_info['address'], buyer_spk)
         est_miner_fee = (11 + 68 * (len(psbt_inputs) + 2) + 34 * (len(psbt_outputs) + 1)) * feerate
-        needed_lits = total_ask_lits + platform_fee_lits + est_miner_fee
+        needed_lits = total_ask_lits + 10_000 + platform_fee_lits + est_miner_fee
 
         selected_funding = []
         funded_lits = 0
@@ -391,16 +458,39 @@ class MarketEngine:
 
         if funded_lits >= needed_lits:
             funding_mode = 'LIVE_MAINNET_FUNDED'
-            psbt_inputs.extend(selected_funding)
+            # Use first 10,000 lits from funded_lits to cover Input 0 FIFO pad accounting cleanly
+            psbt_inputs.pop(0)
+            psbt_inputs.insert(0, selected_funding[0])
+            for extra_u in selected_funding[1:]:
+                psbt_inputs.append(extra_u)
             actual_miner_fee = (11 + 68 * len(psbt_inputs) + 34 * (len(psbt_outputs) + 1)) * feerate
-            change_lits = funded_lits - total_ask_lits - platform_fee_lits - actual_miner_fee
-            if change_lits >= DUST_FLOOR_LITS:
-                psbt_outputs.append({'value_lits': change_lits, 'script_pubkey': buyer_spk})
+            # Output 0 holds (Input 0 value + 10,000*k)? Wait: keep Output 0 = selected_funding[0].value + 10,000*k or change!
+            # Even cleaner: Input 0 is selected_funding[0] (value V0); Seller 1 is at lit offset V0!
+            # So Output 0 = V0 + 10,000*k -> Buyer receives ALL k Seller inscriptions AND their V0 back in Output 0,
+            # OR if V0 > ask, Buyer pays from V0! Wait: if V0 pays ask, Output 0 must be <= V0 + 10,000*k - ask? NO!
+            # If Output 0 = 10,000*k is only valid if Input 0 <= 10,000! If Input 0 = V0 (e.g. 50,000,000 lits),
+            # then Seller 1's inscription sits at lit offset 50,000,000, which would fall into Output 1 (Seller) unless Output 0 > 50,000,000!
+            # Therefore, only replace Input 0 when a small <=20,000 UTXO exists; otherwise keep 10,000 pad or place funding at end when no 0x83!
+            if maker_presigned_count == 0:
+                # Standard unsigned multi-card layout: Seller inputs first, Buyer funding inputs after!
+                psbt_inputs = seller_inputs + selected_funding
+                psbt_outputs = [{'value_lits': 10_000 * len(seller_inputs), 'script_pubkey': buyer_spk}] + seller_outputs
+                if platform_fee_lits >= DUST_FLOOR_LITS:
+                    psbt_outputs.append({'value_lits': platform_fee_lits, 'script_pubkey': fee_spk})
+                actual_miner_fee = (11 + 68 * len(psbt_inputs) + 34 * (len(psbt_outputs) + 1)) * feerate
+                change_lits = funded_lits - total_ask_lits - platform_fee_lits - actual_miner_fee
+                if change_lits >= DUST_FLOOR_LITS:
+                    psbt_outputs.append({'value_lits': change_lits, 'script_pubkey': buyer_spk})
+            else:
+                psbt_inputs = [{'txid': pad_txid, 'vout': 0, 'value_lits': 10_000, 'script_pubkey': buyer_spk}] + seller_inputs + selected_funding
+                actual_miner_fee = (11 + 68 * len(psbt_inputs) + 34 * (len(psbt_outputs) + 1)) * feerate
+                change_lits = funded_lits + 10_000 - (10_000 + total_ask_lits + platform_fee_lits + actual_miner_fee)
+                if change_lits >= DUST_FLOOR_LITS:
+                    psbt_outputs.append({'value_lits': change_lits, 'script_pubkey': buyer_spk})
         else:
             funding_mode = 'TEMPLATE_AWAITING_BUYER_UTXO'
-            # Include canonical buyer placeholder input so BIP-174 structure is 100% inspectable & valid
             synth_txid = hashlib.sha256(f'buyer-funding:{buyer_info["address"]}'.encode()).hexdigest()
-            synth_in = needed_lits + 50_000
+            synth_in = total_ask_lits + platform_fee_lits + est_miner_fee + 50_000
             psbt_inputs.append({
                 'txid': synth_txid,
                 'vout': 0,
@@ -415,6 +505,7 @@ class MarketEngine:
         return {
             'ok': True,
             'funding_mode': funding_mode,
+            'maker_presigned_count': maker_presigned_count,
             'buyer_address': buyer_info['address'],
             'cards_count': len(items),
             'total_ask_ltc': round(total_ask_lits / LITS_PER_LTC, 8),
@@ -724,3 +815,33 @@ class MarketEngine:
         except urllib.error.HTTPError as err:
             detail = err.read(600).decode('utf-8', 'replace')
             raise ValueError(f'莱特币主网节点拒绝了该笔交易（{err.code}）：{detail}')
+
+    def broadcast_litvm_tx(self, raw_hex):
+        tx_hex = str(raw_hex or '').strip()
+        if not tx_hex.startswith('0x'):
+            tx_hex = '0x' + tx_hex
+        clean = tx_hex[2:]
+        if len(clean) < 40 or len(clean) % 2 != 0 or not re.fullmatch(r'[0-9a-fA-F]+', clean):
+            raise ValueError('请输入有效的 LitVM 二层已签名交易 Hex (0xf8...)')
+        rpc_body = json.dumps({
+            'jsonrpc': '2.0',
+            'id': 1,
+            'method': 'eth_sendRawTransaction',
+            'params': [tx_hex],
+        }).encode('utf-8')
+        res = self._fetcher_json(
+            'https://rpc.testnet.liteforge.zeeve.net',
+            method='POST',
+            raw_body=rpc_body,
+            content_type='application/json',
+        )
+        if isinstance(res, dict) and res.get('error'):
+            msg = res['error'].get('message') if isinstance(res['error'], dict) else str(res['error'])
+            raise ValueError(f'LitVM Zeeve 节点校验反馈：{msg}')
+        txid = (res.get('result') if isinstance(res, dict) else str(res)) or ''
+        return {
+            'ok': True,
+            'txid': txid,
+            'chain_id': 4441,
+            'rpc': 'https://rpc.testnet.liteforge.zeeve.net',
+        }

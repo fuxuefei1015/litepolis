@@ -59,10 +59,14 @@ def encode_bip174_psbt(inputs, outputs):
     psbt.extend(_kv(b'\x00', unsigned_tx))
     psbt.append(0x00)
 
-    # 3. Per-input maps: 0x01 (PSBT_IN_WITNESS_UTXO) -> amount(8 LE) + compact(len(spk)) + spk
+    # 3. Per-input maps: 0x01 (PSBT_IN_WITNESS_UTXO), optional 0x03 (SIGHASH_TYPE), optional 0x08 (FINAL_SCRIPTWITNESS)
     for inp in inputs:
         wit_utxo = int(inp['value_lits']).to_bytes(8, 'little') + _compact(len(inp['script_pubkey'])) + inp['script_pubkey']
         psbt.extend(_kv(b'\x01', wit_utxo))
+        if inp.get('sighash_type') is not None:
+            psbt.extend(_kv(b'\x03', int(inp['sighash_type']).to_bytes(4, 'little')))
+        if inp.get('final_witness'):
+            psbt.extend(_kv(b'\x08', bytes(inp['final_witness'])))
         psbt.append(0x00)
 
     # 4. Per-output maps: empty (0x00 each)
@@ -80,6 +84,51 @@ def encode_bip174_psbt(inputs, outputs):
         'psbt_bytes': len(raw_psbt),
         'estimated_vsize': est_vsize,
     }
+
+
+def _read_compact(raw, off):
+    first = raw[off]
+    if first < 253:
+        return first, off + 1
+    if first == 0xFD:
+        return int.from_bytes(raw[off + 1:off + 3], 'little'), off + 3
+    if first == 0xFE:
+        return int.from_bytes(raw[off + 1:off + 5], 'little'), off + 5
+    return int.from_bytes(raw[off + 1:off + 9], 'little'), off + 9
+
+
+def extract_first_input_final_witness(psbt_base64):
+    """Extract key 0x08 (`PSBT_IN_FINAL_SCRIPTWITNESS`) from Input 0 of a seller-signed Maker PSBT."""
+    if not psbt_base64:
+        return None
+    try:
+        raw = base64.b64decode(str(psbt_base64).strip())
+        if not raw.startswith(b'psbt\xff'):
+            return None
+        off = 5
+        # Skip global map
+        while off < len(raw):
+            klen, off = _read_compact(raw, off)
+            if klen == 0:
+                break
+            off += klen
+            vlen, off = _read_compact(raw, off)
+            off += vlen
+        # Read Input 0 map
+        while off < len(raw):
+            klen, off = _read_compact(raw, off)
+            if klen == 0:
+                break
+            key = raw[off:off + klen]
+            off += klen
+            vlen, off = _read_compact(raw, off)
+            val = raw[off:off + vlen]
+            off += vlen
+            if key == b'\x08' and len(val) >= 32:
+                return val
+    except Exception:
+        return None
+    return None
 
 
 def build_dust_reclaim_psbt(index, address_or_domain, *, feerate_lit_vb=2):

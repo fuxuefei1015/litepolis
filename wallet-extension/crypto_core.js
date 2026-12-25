@@ -1,18 +1,20 @@
 /**
- * Litepolis Wallet — Self-Contained Dual-Chain Cryptographic Core (Zero External Dependencies)
+ * Litepolis Wallet V10.0 — Ultimate Self-Contained Dual-Chain Cryptographic Core
  *
- * Implements real, standards-compliant cryptography entirely locally in JavaScript:
+ * Zero External Dependencies · 100% Local Client-Side Execution:
  *  1. BIP-39 (12/24-word Mnemonic Generation, Checksum Verification & PBKDF2-HMAC-SHA512 Seed)
- *  2. Pure BigInt secp256k1 Elliptic Curve + RFC-6979 Deterministic ECDSA (Low-S BIP-62 / EIP-2)
- *  3. Pure JS Hash Suite: SHA-256, SHA-256d, HMAC-SHA256, HMAC-SHA512, RIPEMD-160, Ethereum Keccak-256
- *  4. BIP-32 Hierarchical Deterministic Derivation:
- *       - Litecoin Mainnet Native SegWit (BIP-84): m/84'/2'/0'/0/{index} -> Bech32 ltc1q... + WIF (0xb0)
- *       - LitVM Layer-2 / EVM (BIP-44):            m/44'/60'/0'/0/{index} -> EIP-55 0x...
+ *  2. Pure BigInt secp256k1 + RFC-6979 ECDSA (Low-S) + BIP-340 Schnorr Signatures
+ *  3. Pure JS Hash Suite: SHA-256, SHA-256d, Tagged-Hash, HMAC-SHA256/512, RIPEMD-160, Keccak-256
+ *  4. Quad-Standard Deterministic Derivation from One Seed:
+ *       - Litecoin Native SegWit (BIP-84):   m/84'/2'/0'/0/{index} -> ltc1q... (Bech32 v0)
+ *       - Litecoin Taproot Ordinals (BIP-86): m/86'/2'/0'/0/{index} -> ltc1p... (Bech32m v1, BIP-341 TapTweak)
+ *       - Litecoin Legacy (BIP-44):          m/44'/2'/0'/0/{index} -> L...     (Base58Check 0x30)
+ *       - LitVM Layer-2 / EVM (BIP-44):      m/44'/60'/0'/0/{index} -> 0x...   (EIP-55 Chain 4441)
  *  5. AES-256-GCM Local Encrypted Vault (PBKDF2-HMAC-SHA256 100,000 iterations)
- *  6. BIP-174 PSBT Parser + BIP-143 SegWit v0 P2WPKH Signer & Finalizer (outputs signed PSBT + raw SegWit TX hex)
- *  7. LitVM Layer-2 (Chain ID 4441) RLP Encoder + EIP-155 Transaction Signer & personal_sign
- *
- * Security Guarantee: Private keys and seed phrases NEVER leave local device memory / encrypted storage.
+ *  6. BIP-174 PSBT Parser + Maker (0x83 SIGHASH_SINGLE|ANYONECANPAY) & Taker Atomic Co-Signer
+ *  7. Self-Custodial Ordinals Inscription Commit + Reveal Taproot Script-Path Builder & Signer
+ *  8. LitVM Layer-2 (Chain ID 4441) Solidity ABI Encoder + EIP-155 RLP Signer
+ *  9. ISO/IEC 18004 Real Camera-Scannable QR Code SVG Encoder (GF(256) Reed-Solomon)
  */
 (function (root) {
   'use strict';
@@ -20,7 +22,7 @@
   const cryptoObj = root.crypto || (typeof require === 'function' ? require('crypto').webcrypto : null);
 
   // =========================================================================
-  // 1. Byte & Hex Helpers
+  // 1. Byte & Integer Helpers
   // =========================================================================
   function hexToBytes(hex) {
     const clean = String(hex || '').replace(/^0x/i, '').trim();
@@ -117,7 +119,7 @@
   }
 
   // =========================================================================
-  // 2. Pure Synchronous SHA-256, HMAC-SHA256, RIPEMD-160 & Keccak-256
+  // 2. Pure Synchronous SHA-256, Tagged-Hash, HMAC-SHA256, RIPEMD-160 & Keccak-256
   // =========================================================================
   const SHA256_K = new Uint32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -181,6 +183,15 @@
     return sha256(sha256(msg));
   }
 
+  const TAG_CACHE = {};
+  function taggedHash(tag, ...msgs) {
+    if (!TAG_CACHE[tag]) {
+      const th = sha256(utf8ToBytes(tag));
+      TAG_CACHE[tag] = concatBytes(th, th);
+    }
+    return sha256(concatBytes(TAG_CACHE[tag], ...msgs));
+  }
+
   function hmacSha256(keyBytes, msgBytes) {
     let k = keyBytes instanceof Uint8Array ? keyBytes : utf8ToBytes(keyBytes);
     if (k.length > 64) k = sha256(k);
@@ -194,7 +205,7 @@
     return sha256(concatBytes(opad, sha256(concatBytes(ipad, msgBytes))));
   }
 
-  // RIPEMD-160 (for Bitcoin/Litecoin HASH160)
+  // RIPEMD-160
   const RMD_ZL = [
     0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15, 7,4,13,1,10,6,15,3,12,0,9,5,2,14,11,8,
     3,10,14,4,9,15,8,1,2,7,0,6,13,11,5,12, 1,9,11,10,0,8,12,4,13,3,7,15,14,5,6,2,
@@ -215,11 +226,7 @@
     9,7,15,11,8,6,6,14,12,13,5,14,13,13,7,5, 15,5,8,11,14,14,6,14,6,9,12,9,12,5,15,8,
     8,5,12,9,12,5,14,6,8,13,6,5,15,13,11,11,
   ];
-
-  function rotl32(x, n) {
-    return ((x << n) | (x >>> (32 - n))) >>> 0;
-  }
-
+  function rotl32(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
   function rmdF(j, x, y, z) {
     if (j < 16) return (x ^ y ^ z) >>> 0;
     if (j < 32) return ((x & y) | (~x & z)) >>> 0;
@@ -259,11 +266,8 @@
         ar = er; er = dr; dr = rotl32(cr, 10); cr = br; br = tr;
       }
       const t = (h1 + cl + dr) >>> 0;
-      h1 = (h2 + dl + er) >>> 0;
-      h2 = (h3 + el + ar) >>> 0;
-      h3 = (h4 + al + br) >>> 0;
-      h4 = (h0 + bl + cr) >>> 0;
-      h0 = t;
+      h1 = (h2 + dl + er) >>> 0; h2 = (h3 + el + ar) >>> 0;
+      h3 = (h4 + al + br) >>> 0; h4 = (h0 + bl + cr) >>> 0; h0 = t;
     }
 
     const out = new Uint8Array(20);
@@ -276,7 +280,7 @@
     return ripemd160(sha256(bytes));
   }
 
-  // Keccak-256 (Ethereum / LitVM EVM standard, padding 0x01)
+  // Keccak-256 (Ethereum / LitVM EVM standard)
   const KECCAK_RC = [
     0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
     0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
@@ -285,17 +289,13 @@
     0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
     0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
   ];
-  const KECCAK_ROT = [
-    0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14,
-  ];
+  const KECCAK_ROT = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
   const MASK64 = 0xffffffffffffffffn;
-  function rotl64(x, n) {
-    return n === 0 ? x : (((x << BigInt(n)) | (x >> BigInt(64 - n))) & MASK64);
-  }
+  function rotl64(x, n) { return n === 0 ? x : (((x << BigInt(n)) | (x >> BigInt(64 - n))) & MASK64); }
 
   function keccak256(msg) {
     const data = msg instanceof Uint8Array ? msg : utf8ToBytes(msg);
-    const rate = 136; // 1088 bits
+    const rate = 136;
     const padLen = Math.ceil((data.length + 1) / rate) * rate;
     const buf = new Uint8Array(padLen);
     buf.set(data);
@@ -314,26 +314,21 @@
         for (let x = 0; x < 5; x++) D[x] = C[(x + 4) % 5] ^ rotl64(C[(x + 1) % 5], 1);
         for (let i = 0; i < 25; i++) S[i] ^= D[i % 5];
         for (let x = 0; x < 5; x++) {
-          for (let y = 0; y < 5; y++) {
-            B[y + ((2 * x + 3 * y) % 5) * 5] = rotl64(S[x + y * 5], KECCAK_ROT[x + y * 5]);
-          }
+          for (let y = 0; y < 5; y++) B[y + ((2 * x + 3 * y) % 5) * 5] = rotl64(S[x + y * 5], KECCAK_ROT[x + y * 5]);
         }
         for (let x = 0; x < 5; x++) {
-          for (let y = 0; y < 5; y++) {
-            S[x + y * 5] = B[x + y * 5] ^ ((~B[((x + 1) % 5) + y * 5] & MASK64) & B[((x + 2) % 5) + y * 5]);
-          }
+          for (let y = 0; y < 5; y++) S[x + y * 5] = B[x + y * 5] ^ ((~B[((x + 1) % 5) + y * 5] & MASK64) & B[((x + 2) % 5) + y * 5]);
         }
         S[0] ^= KECCAK_RC[round];
       }
     }
-
     const out = new Uint8Array(32);
     for (let i = 0; i < 4; i++) out.set(u64le(S[i]), i * 8);
     return out;
   }
 
   // =========================================================================
-  // 3. Pure BigInt secp256k1 + RFC-6979 Deterministic ECDSA
+  // 3. secp256k1 + RFC-6979 ECDSA + BIP-340 Schnorr & BIP-341 TapTweak
   // =========================================================================
   const CURVE_P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
   const CURVE_N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -344,6 +339,18 @@
   function mod(a, m = CURVE_P) {
     const r = a % m;
     return r >= 0n ? r : r + m;
+  }
+
+  function modPow(base, exp, m = CURVE_P) {
+    let res = 1n;
+    let b = mod(base, m);
+    let e = exp;
+    while (e > 0n) {
+      if (e & 1n) res = (res * b) % m;
+      b = (b * b) % m;
+      e >>= 1n;
+    }
+    return res;
   }
 
   function modInv(a, m = CURVE_P) {
@@ -374,7 +381,6 @@
     return out;
   }
 
-  // Jacobian coordinates [X, Y, Z] for fast constant-structure point multiplication
   function jacDouble(p) {
     const [X1, Y1, Z1] = p;
     if (Y1 === 0n || Z1 === 0n) return [0n, 1n, 0n];
@@ -407,20 +413,42 @@
     return [X3, Y3, Z3];
   }
 
-  function pointMultiplyG(scalarBig) {
+  function jacToAffine(p) {
+    if (p[2] === 0n) throw new Error('Point at infinity');
+    const zInv = modInv(p[2], CURVE_P);
+    const zInv2 = mod(zInv * zInv);
+    const zInv3 = mod(zInv2 * zInv);
+    return { x: mod(p[0] * zInv2), y: mod(p[1] * zInv3) };
+  }
+
+  function pointMultiply(basePt, scalarBig) {
     let k = mod(scalarBig, CURVE_N);
-    if (k === 0n) throw new Error('Invalid zero private scalar');
+    if (k === 0n) throw new Error('Invalid zero scalar');
     let res = [0n, 1n, 0n];
-    let addend = [CURVE_GX, CURVE_GY, 1n];
+    let addend = [basePt.x, basePt.y, 1n];
     while (k > 0n) {
       if (k & 1n) res = jacAdd(res, addend);
       addend = jacDouble(addend);
       k >>= 1n;
     }
-    const zInv = modInv(res[2], CURVE_P);
-    const zInv2 = mod(zInv * zInv);
-    const zInv3 = mod(zInv2 * zInv);
-    return { x: mod(res[0] * zInv2), y: mod(res[1] * zInv3) };
+    return jacToAffine(res);
+  }
+
+  function pointMultiplyG(scalarBig) {
+    return pointMultiply({ x: CURVE_GX, y: CURVE_GY }, scalarBig);
+  }
+
+  function pointAddAffine(p1, p2) {
+    return jacToAffine(jacAdd([p1.x, p1.y, 1n], [p2.x, p2.y, 1n]));
+  }
+
+  function liftXEvenY(xBytes32) {
+    const x = bytesToBigIntBE(xBytes32);
+    if (x >= CURVE_P) throw new Error('x >= p');
+    const c = mod(mod(x * x) * x + 7n, CURVE_P);
+    const y = modPow(c, (CURVE_P + 1n) / 4n, CURVE_P);
+    if (mod(y * y, CURVE_P) !== c) throw new Error('Invalid x-only pubkey');
+    return { x, y: (y & 1n) === 0n ? y : CURVE_P - y };
   }
 
   function getPublicKey(privKey32, compressed = true) {
@@ -434,7 +462,50 @@
     return concatBytes(new Uint8Array([0x04]), bigIntTo32BytesBE(pt.x), bigIntTo32BytesBE(pt.y));
   }
 
-  // RFC-6979 Deterministic ECDSA Signer (returns { r, s, recid, der })
+  // BIP-340 Schnorr Signature (64 bytes: R.x || s)
+  function schnorrSignBip340(msg32, privKey32, auxRand32 = new Uint8Array(32)) {
+    const d0 = bytesToBigIntBE(privKey32);
+    if (d0 <= 0n || d0 >= CURVE_N) throw new Error('Invalid Schnorr key');
+    const P = pointMultiplyG(d0);
+    const d = (P.y & 1n) === 0n ? d0 : CURVE_N - d0;
+    const dBytes = bigIntTo32BytesBE(d);
+    const pxBytes = bigIntTo32BytesBE(P.x);
+    const aHash = taggedHash('BIP0340/aux', auxRand32);
+    const t = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) t[i] = dBytes[i] ^ aHash[i];
+    const rand = taggedHash('BIP0340/nonce', t, pxBytes, msg32);
+    const k0 = mod(bytesToBigIntBE(rand), CURVE_N);
+    if (k0 === 0n) throw new Error('Zero Schnorr nonce');
+    const R = pointMultiplyG(k0);
+    const k = (R.y & 1n) === 0n ? k0 : CURVE_N - k0;
+    const rxBytes = bigIntTo32BytesBE(R.x);
+    const e = mod(bytesToBigIntBE(taggedHash('BIP0340/challenge', rxBytes, pxBytes, msg32)), CURVE_N);
+    const s = mod(k + e * d, CURVE_N);
+    return concatBytes(rxBytes, bigIntTo32BytesBE(s));
+  }
+
+  // BIP-341 TapTweak (key-path if merkleRoot32 is null, or script-tree merkle root!)
+  function computeTaprootTweak(privKey32, merkleRoot32 = null) {
+    const d0 = bytesToBigIntBE(privKey32);
+    const P = pointMultiplyG(d0);
+    const d = (P.y & 1n) === 0n ? d0 : CURVE_N - d0;
+    const internalXOnly = bigIntTo32BytesBE(P.x);
+    const tweakBytes = merkleRoot32
+      ? taggedHash('TapTweak', internalXOnly, merkleRoot32)
+      : taggedHash('TapTweak', internalXOnly);
+    const t = bytesToBigIntBE(tweakBytes);
+    if (t >= CURVE_N) throw new Error('TapTweak overflow');
+    const Q = pointAddAffine({ x: P.x, y: (P.y & 1n) === 0n ? P.y : CURVE_P - P.y }, pointMultiplyG(t));
+    const parity = Number(Q.y & 1n);
+    const tweakedPriv = mod(d + t, CURVE_N);
+    return {
+      internalXOnly,
+      outputXOnly: bigIntTo32BytesBE(Q.x),
+      parity,
+      tweakedPrivBytes: bigIntTo32BytesBE(tweakedPriv),
+    };
+  }
+
   function ecdsaSign(msgHash32, privKey32) {
     const xInt = bytesToBigIntBE(privKey32);
     const xBytes = bigIntTo32BytesBE(xInt);
@@ -445,7 +516,7 @@
     let K = new Uint8Array(32).fill(0x00);
     K = hmacSha256(K, concatBytes(V, new Uint8Array([0x00]), xBytes, h1Bytes));
     V = hmacSha256(K, V);
-    K = hmacSha256(K, concatBytes(V, new Uint8Array([0x01]), xBytes, h1Bytes));
+    K = hmacSha256(K, concatBytes(new Uint8Array(V), new Uint8Array([0x01]), xBytes, h1Bytes));
     V = hmacSha256(K, V);
 
     while (true) {
@@ -463,8 +534,7 @@
               recid ^= 1;
             }
             return {
-              r,
-              s,
+              r, s,
               rBytes: bigIntTo32BytesBE(r),
               sBytes: bigIntTo32BytesBE(s),
               recid,
@@ -493,7 +563,7 @@
   }
 
   // =========================================================================
-  // 4. Address Codecs: Litecoin Bech32 (ltc1q...), Base58Check WIF & EIP-55 0x
+  // 4. Address Codecs: Bech32 (ltc1q), Bech32m (ltc1p Taproot), Base58 (L..), EIP-55 (0x..)
   // =========================================================================
   const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
   const BECH32_GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
@@ -536,6 +606,7 @@
     return ret;
   }
 
+  // BIP-173 (v0 -> const 1) & BIP-350 Bech32m (v1+ Taproot -> const 0x2bc830a3)
   function encodeSegwitAddress(hrp, witVer, witProgBytes) {
     const words = [witVer, ...convertBits(witProgBytes, 8, 5, true)];
     const specConst = witVer === 0 ? 1 : 0x2bc830a3;
@@ -559,7 +630,7 @@
     const pm = bech32Polymod([...bech32HrpExpand(hrp), ...data]);
     const witVer = data[0];
     if ((witVer === 0 && pm !== 1) || (witVer > 0 && pm !== 0x2bc830a3)) {
-      throw new Error('Bech32 checksum mismatch');
+      throw new Error('Bech32/Bech32m checksum mismatch');
     }
     const prog = new Uint8Array(convertBits(data.slice(1, -6), 5, 8, false));
     return { hrp, witnessVersion: witVer, witnessProgram: prog };
@@ -572,8 +643,7 @@
     let num = bytesToBigIntBE(full);
     let str = '';
     while (num > 0n) {
-      const rem = Number(num % 58n);
-      str = B58_ALPHABET[rem] + str;
+      str = B58_ALPHABET[Number(num % 58n)] + str;
       num /= 58n;
     }
     for (let i = 0; i < full.length && full[i] === 0; i++) str = '1' + str;
@@ -589,7 +659,7 @@
     }
     let hex = num.toString(16);
     if (hex.length % 2 !== 0) hex = '0' + hex;
-    let body = hex === '00' ? new Uint8Array(0) : hexToBytes(hex);
+    const body = hex === '00' ? new Uint8Array(0) : hexToBytes(hex);
     let zeros = 0;
     while (zeros < addr.length && addr[zeros] === '1') zeros++;
     const full = concatBytes(new Uint8Array(zeros), body);
@@ -612,20 +682,14 @@
     const ver = payload[0];
     const h20 = payload.slice(1);
     if (h20.length !== 20) throw new Error('Invalid legacy hash length');
-    // Litecoin P2PKH (0x30 = 'L') -> OP_DUP OP_HASH160 <20> OP_EQUALVERIFY OP_CHECKSIG
     if (ver === 0x30) return concatBytes(new Uint8Array([0x76, 0xa9, 0x14]), h20, new Uint8Array([0x88, 0xac]));
-    // Litecoin P2SH (0x32 = 'M' or 0x05 = '3') -> OP_HASH160 <20> OP_EQUAL
     if (ver === 0x32 || ver === 0x05) return concatBytes(new Uint8Array([0xa9, 0x14]), h20, new Uint8Array([0x87]));
     throw new Error('Unsupported Litecoin address version');
   }
 
   function scriptPubKeyToAddress(spk) {
-    if (spk.length === 22 && spk[0] === 0x00 && spk[1] === 0x14) {
-      return encodeSegwitAddress('ltc', 0, spk.slice(2));
-    }
-    if (spk.length === 34 && spk[0] === 0x51 && spk[1] === 0x20) {
-      return encodeSegwitAddress('ltc', 1, spk.slice(2));
-    }
+    if (spk.length === 22 && spk[0] === 0x00 && spk[1] === 0x14) return encodeSegwitAddress('ltc', 0, spk.slice(2));
+    if (spk.length === 34 && spk[0] === 0x51 && spk[1] === 0x20) return encodeSegwitAddress('ltc', 1, spk.slice(2));
     if (spk.length === 25 && spk[0] === 0x76 && spk[1] === 0xa9 && spk[2] === 0x14) {
       return base58CheckEncode(concatBytes(new Uint8Array([0x30]), spk.slice(3, 23)));
     }
@@ -639,9 +703,7 @@
     const lowerHex = bytesToHex(raw20Bytes);
     const hashHex = bytesToHex(keccak256(utf8ToBytes(lowerHex)));
     let out = '0x';
-    for (let i = 0; i < 40; i++) {
-      out += parseInt(hashHex[i], 16) >= 8 ? lowerHex[i].toUpperCase() : lowerHex[i];
-    }
+    for (let i = 0; i < 40; i++) out += parseInt(hashHex[i], 16) >= 8 ? lowerHex[i].toUpperCase() : lowerHex[i];
     return out;
   }
 
@@ -650,7 +712,6 @@
     const h160 = hash160(pubCompressed);
     const ltcAddress = encodeSegwitAddress('ltc', 0, h160);
     const scriptPubKey = concatBytes(new Uint8Array([0x00, 0x14]), h160);
-    // Litecoin Mainnet WIF prefix = 0xb0, compressed flag = 0x01
     const wif = base58CheckEncode(concatBytes(new Uint8Array([0xb0]), privKey32, new Uint8Array([0x01])));
     return {
       address: ltcAddress,
@@ -661,18 +722,38 @@
     };
   }
 
-  function privKeyToEvmAccount(privKey32) {
-    const pubUncompressed = getPublicKey(privKey32, false); // 65 bytes (0x04 + 64B)
-    const addrHash = keccak256(pubUncompressed.slice(1));
-    const evmAddress = toEip55Address(addrHash.slice(12));
+  function privKeyToTaprootAccount(privKey32) {
+    const tap = computeTaprootTweak(privKey32, null);
+    const taprootAddress = encodeSegwitAddress('ltc', 1, tap.outputXOnly);
+    const scriptPubKey = concatBytes(new Uint8Array([0x51, 0x20]), tap.outputXOnly);
     return {
-      address: evmAddress,
+      address: taprootAddress,
+      internalXOnlyHex: bytesToHex(tap.internalXOnly),
+      outputXOnlyHex: bytesToHex(tap.outputXOnly),
+      scriptPubKeyHex: bytesToHex(scriptPubKey),
+      tweakedPrivHex: bytesToHex(tap.tweakedPrivBytes),
+    };
+  }
+
+  function privKeyToLegacyAccount(privKey32) {
+    const pubCompressed = getPublicKey(privKey32, true);
+    const h160 = hash160(pubCompressed);
+    return {
+      address: base58CheckEncode(concatBytes(new Uint8Array([0x30]), h160)),
+    };
+  }
+
+  function privKeyToEvmAccount(privKey32) {
+    const pubUncompressed = getPublicKey(privKey32, false);
+    const addrHash = keccak256(pubUncompressed.slice(1));
+    return {
+      address: toEip55Address(addrHash.slice(12)),
       privateKeyHex: '0x' + bytesToHex(privKey32),
     };
   }
 
   // =========================================================================
-  // 5. BIP-39 & BIP-32 (WebCrypto PBKDF2-HMAC-SHA512 + HMAC-SHA512)
+  // 5. BIP-39 & BIP-32 Quad-Path Derivation (ltc1q + ltc1p + L... + 0x...)
   // =========================================================================
   function getWordlist() {
     const wl = root.BIP39_WORDLIST;
@@ -691,9 +772,7 @@
     for (const b of ent) bits += b.toString(2).padStart(8, '0');
     bits += hash[0].toString(2).padStart(8, '0').slice(0, csBits);
     const words = [];
-    for (let i = 0; i < bits.length; i += 11) {
-      words.push(wl[parseInt(bits.slice(i, i + 11), 2)]);
-    }
+    for (let i = 0; i < bits.length; i += 11) words.push(wl[parseInt(bits.slice(i, i + 11), 2)]);
     return words.join(' ');
   }
 
@@ -711,8 +790,7 @@
     const csBits = words.length * 11 - entBits;
     const ent = new Uint8Array(entBits / 8);
     for (let i = 0; i < ent.length; i++) ent[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
-    const expectedCs = sha256(ent)[0].toString(2).padStart(8, '0').slice(0, csBits);
-    return bits.slice(entBits) === expectedCs;
+    return bits.slice(entBits) === sha256(ent)[0].toString(2).padStart(8, '0').slice(0, csBits);
   }
 
   async function mnemonicToSeed(mnemonic, passphrase = '') {
@@ -729,8 +807,7 @@
 
   async function hmacSha512Async(keyBytes, dataBytes) {
     const k = await cryptoObj.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
-    const sig = await cryptoObj.subtle.sign('HMAC', k, dataBytes);
-    return new Uint8Array(sig);
+    return new Uint8Array(await cryptoObj.subtle.sign('HMAC', k, dataBytes));
   }
 
   async function deriveBip32Path(seed64, pathStr) {
@@ -742,7 +819,6 @@
     for (const seg of segments) {
       const hardened = seg.endsWith("'") || seg.endsWith('h');
       const idxNum = parseInt(seg.replace(/['h]$/i, ''), 10);
-      if (Number.isNaN(idxNum) || idxNum < 0) throw new Error('Invalid BIP-32 segment: ' + seg);
       const index = hardened ? (0x80000000 + idxNum) >>> 0 : idxNum >>> 0;
       const idxBE = new Uint8Array([(index >>> 24) & 0xff, (index >>> 16) & 0xff, (index >>> 8) & 0xff, index & 0xff]);
       const data = hardened
@@ -762,17 +838,25 @@
     if (!validateMnemonic(mnemonic)) throw new Error('Invalid BIP-39 mnemonic checksum or word count');
     const seed = await mnemonicToSeed(mnemonic);
     const ltcPath = `m/84'/2'/0'/0/${accountIndex}`;
+    const tapPath = `m/86'/2'/0'/0/${accountIndex}`;
+    const legPath = `m/44'/2'/0'/0/${accountIndex}`;
     const evmPath = `m/44'/60'/0'/0/${accountIndex}`;
-    const [ltcNode, evmNode] = await Promise.all([
+    const [ltcNode, tapNode, legNode, evmNode] = await Promise.all([
       deriveBip32Path(seed, ltcPath),
+      deriveBip32Path(seed, tapPath),
+      deriveBip32Path(seed, legPath),
       deriveBip32Path(seed, evmPath),
     ]);
     const ltc = privKeyToLtcAccount(ltcNode.privateKey);
+    const tap = privKeyToTaprootAccount(tapNode.privateKey);
+    const leg = privKeyToLegacyAccount(legNode.privateKey);
     const evm = privKeyToEvmAccount(evmNode.privateKey);
     return {
       index: accountIndex,
       name: label || `Account ${accountIndex + 1}`,
       ltcPath,
+      tapPath,
+      legPath,
       evmPath,
       ltcAddress: ltc.address,
       ltcPubkeyHex: ltc.pubkeyHex,
@@ -780,18 +864,22 @@
       ltcScriptPubKeyHex: ltc.scriptPubKeyHex,
       ltcWif: ltc.wif,
       ltcPrivHex: bytesToHex(ltcNode.privateKey),
+      taprootAddress: tap.address,
+      taprootInternalXOnlyHex: tap.internalXOnlyHex,
+      taprootScriptPubKeyHex: tap.scriptPubKeyHex,
+      taprootPrivHex: bytesToHex(tapNode.privateKey),
+      taprootTweakedPrivHex: tap.tweakedPrivHex,
+      legacyAddress: leg.address,
       evmAddress: evm.address,
       evmPrivHex: evm.privateKeyHex,
     };
   }
 
   // =========================================================================
-  // 6. AES-256-GCM Local Encrypted Vault (100,000 PBKDF2 Rounds)
+  // 6. AES-256-GCM Local Encrypted Vault
   // =========================================================================
   async function encryptVault(payloadObj, password) {
-    if (!password || String(password).length < 6) {
-      throw new Error('Vault password must be at least 6 characters');
-    }
+    if (!password || String(password).length < 6) throw new Error('Vault password must be at least 6 characters');
     const salt = new Uint8Array(16);
     const iv = new Uint8Array(12);
     cryptoObj.getRandomValues(salt);
@@ -804,33 +892,22 @@
       false,
       ['encrypt']
     );
-    const pt = utf8ToBytes(JSON.stringify(payloadObj));
-    const ct = new Uint8Array(await cryptoObj.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, pt));
-    return {
-      version: 1,
-      cipher: 'AES-256-GCM',
-      kdf: 'PBKDF2-SHA256-100000',
-      saltHex: bytesToHex(salt),
-      ivHex: bytesToHex(iv),
-      ctBase64: bytesToBase64(ct),
-    };
+    const ct = new Uint8Array(await cryptoObj.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, utf8ToBytes(JSON.stringify(payloadObj))));
+    return { version: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-100000', saltHex: bytesToHex(salt), ivHex: bytesToHex(iv), ctBase64: bytesToBase64(ct) };
   }
 
   async function decryptVault(bundle, password) {
     if (!bundle || !bundle.ctBase64) throw new Error('Empty encrypted vault');
-    const salt = hexToBytes(bundle.saltHex);
-    const iv = hexToBytes(bundle.ivHex);
-    const ct = base64ToBytes(bundle.ctBase64);
     const pwKey = await cryptoObj.subtle.importKey('raw', utf8ToBytes(password), 'PBKDF2', false, ['deriveKey']);
     const aesKey = await cryptoObj.subtle.deriveKey(
-      { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt: hexToBytes(bundle.saltHex), iterations: 100000, hash: 'SHA-256' },
       pwKey,
       { name: 'AES-GCM', length: 256 },
       false,
       ['decrypt']
     );
     try {
-      const pt = new Uint8Array(await cryptoObj.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct));
+      const pt = new Uint8Array(await cryptoObj.subtle.decrypt({ name: 'AES-GCM', iv: hexToBytes(bundle.ivHex) }, aesKey, base64ToBytes(bundle.ctBase64)));
       return JSON.parse(new TextDecoder().decode(pt));
     } catch {
       throw new Error('Incorrect wallet password');
@@ -838,7 +915,7 @@
   }
 
   // =========================================================================
-  // 7. BIP-174 PSBT Parser + BIP-143 SegWit v0 P2WPKH Signer & Finalizer
+  // 7. BIP-174 PSBT + Two-Sided Atomic Swap (0x83 Maker -> Buyer Co-Sign)
   // =========================================================================
   function parseUnsignedTx(txBytes) {
     let off = 0;
@@ -860,11 +937,7 @@
       const valueLits = readU64LE(txBytes, off); off += 8;
       const spkLen = readCompactSize(txBytes, off); off += spkLen.size;
       const scriptPubKey = txBytes.slice(off, off + spkLen.value); off += spkLen.value;
-      outputs.push({
-        valueLits,
-        scriptPubKey,
-        address: scriptPubKeyToAddress(scriptPubKey),
-      });
+      outputs.push({ valueLits, scriptPubKey, address: scriptPubKeyToAddress(scriptPubKey) });
     }
     const locktime = readU32LE(txBytes, off);
     return { version, inputs, outputs, locktime, txid: bytesToHex(sha256d(txBytes).reverse()) };
@@ -902,7 +975,8 @@
     for (let i = 0; i < tx.inputs.length; i++) {
       const m = readMap();
       let witnessUtxo = null;
-      let sighashType = 0x01; // SIGHASH_ALL
+      let sighashType = 0x01;
+      let finalWitness = null;
       for (const e of m) {
         if (e.key[0] === 0x01 && e.key.length === 1) {
           const valLits = readU64LE(e.val, 0);
@@ -911,9 +985,11 @@
           witnessUtxo = { valueLits: valLits, scriptPubKey: spk, address: scriptPubKeyToAddress(spk) };
         } else if (e.key[0] === 0x03 && e.key.length === 1 && e.val.length >= 4) {
           sighashType = readU32LE(e.val, 0);
+        } else if (e.key[0] === 0x08 && e.key.length === 1) {
+          finalWitness = e.val;
         }
       }
-      inputMaps.push({ entries: m, witnessUtxo, sighashType });
+      inputMaps.push({ entries: m, witnessUtxo, sighashType, finalWitness });
     }
     const outputMaps = [];
     for (let i = 0; i < tx.outputs.length; i++) outputMaps.push(readMap());
@@ -921,11 +997,11 @@
     const totalInLits = inputMaps.reduce((s, im) => s + (im.witnessUtxo ? im.witnessUtxo.valueLits : 0n), 0n);
     const totalOutLits = tx.outputs.reduce((s, o) => s + o.valueLits, 0n);
     const feeLits = totalInLits >= totalOutLits ? totalInLits - totalOutLits : 0n;
+    const preSignedInputs = inputMaps.filter((im) => !!im.finalWitness).length;
 
-    return { raw, globalMap, tx, inputMaps, outputMaps, totalInLits, totalOutLits, feeLits };
+    return { raw, globalMap, tx, inputMaps, outputMaps, totalInLits, totalOutLits, feeLits, preSignedInputs };
   }
 
-  // BIP-143 SegWit v0 Sighash
   function computeBip143Sighash(tx, inputMaps, inputIndex, scriptCode, valueLits, sighashType) {
     const baseType = sighashType & 0x1f;
     const anyoneCanPay = (sighashType & 0x80) !== 0;
@@ -949,7 +1025,7 @@
     }
 
     const inp = tx.inputs[inputIndex];
-    const preimage = concatBytes(
+    return sha256d(concatBytes(
       u32le(tx.version),
       hashPrevouts,
       hashSequence,
@@ -962,11 +1038,14 @@
       hashOutputs,
       u32le(tx.locktime),
       u32le(sighashType)
-    );
-    return sha256d(preimage);
+    ));
   }
 
-  function signPsbtWithAccount(psbtBase64OrHex, ltcPrivHex, signAllIfDemo = true) {
+  function signPsbtWithAccount(psbtBase64OrHex, ltcPrivHex, optsOrBool = true) {
+    const opts = typeof optsOrBool === 'boolean' ? { signAllIfDemo: optsOrBool } : (optsOrBool || {});
+    const signAllIfDemo = opts.signAllIfDemo !== false;
+    const sighashOverride = opts.sighashType || null;
+
     const privKey = hexToBytes(ltcPrivHex);
     const pubKey = getPublicKey(privKey, true);
     const myH160 = hash160(pubKey);
@@ -974,27 +1053,32 @@
     const parsed = decodePsbt(psbtBase64OrHex);
 
     let signedCount = 0;
+    let preservedMakerCount = 0;
     const witnesses = [];
 
-    // Check if any input explicitly belongs to our wallet's P2WPKH scriptPubKey
-    const hasMatchingInput = parsed.inputMaps.some(
-      (im) => im.witnessUtxo && bytesToHex(im.witnessUtxo.scriptPubKey) === mySpkHex
+    const hasMatchingUnsignedInput = parsed.inputMaps.some(
+      (im) => !im.finalWitness && im.witnessUtxo && bytesToHex(im.witnessUtxo.scriptPubKey) === mySpkHex
     );
 
     parsed.inputMaps.forEach((im, idx) => {
+      // Preserve Seller's pre-signed Maker 0x83 witness untouched during Buyer co-signing!
+      if (im.finalWitness) {
+        preservedMakerCount++;
+        witnesses.push(im.finalWitness);
+        return;
+      }
       const wu = im.witnessUtxo;
       const isMine = wu && bytesToHex(wu.scriptPubKey) === mySpkHex;
-      if (wu && (isMine || (!hasMatchingInput && signAllIfDemo))) {
+      if (wu && (isMine || (!hasMatchingUnsignedInput && signAllIfDemo))) {
         const targetH160 = (wu.scriptPubKey.length === 22 && wu.scriptPubKey[0] === 0x00)
           ? wu.scriptPubKey.slice(2)
           : myH160;
         const scriptCode = concatBytes(new Uint8Array([0x76, 0xa9, 0x14]), targetH160, new Uint8Array([0x88, 0xac]));
-        const sighashType = im.sighashType || 0x01;
+        const sighashType = sighashOverride || im.sighashType || 0x01;
         const digest = computeBip143Sighash(parsed.tx, parsed.inputMaps, idx, scriptCode, wu.valueLits, sighashType);
         const sig = ecdsaSign(digest, privKey);
         const sigWithHashType = concatBytes(sig.der, new Uint8Array([sighashType & 0xff]));
 
-        // Attach PSBT_IN_PARTIAL_SIG (0x02 || pubkey -> sig) & PSBT_IN_FINAL_SCRIPTWITNESS (0x08)
         const witnessStack = concatBytes(
           new Uint8Array([0x02]),
           writeCompactSize(sigWithHashType.length),
@@ -1002,24 +1086,19 @@
           writeCompactSize(pubKey.length),
           pubKey
         );
-        im.entries = im.entries.filter((e) => e.key[0] !== 0x08);
+        im.entries = im.entries.filter((e) => e.key[0] !== 0x08 && e.key[0] !== 0x02);
         im.entries.push({ key: concatBytes(new Uint8Array([0x02]), pubKey), val: sigWithHashType });
         im.entries.push({ key: new Uint8Array([0x08]), val: witnessStack });
-        witnesses.push([sigWithHashType, pubKey]);
+        witnesses.push(witnessStack);
         signedCount++;
       } else {
-        // Keep existing final witness if already signed by maker
-        const existingWit = im.entries.find((e) => e.key.length === 1 && e.key[0] === 0x08);
-        witnesses.push(existingWit ? existingWit.val : null);
+        witnesses.push(new Uint8Array([0x00]));
       }
     });
 
-    // Re-serialize signed BIP-174 PSBT
     function encodeMap(entries) {
       const parts = [];
-      for (const e of entries) {
-        parts.push(writeCompactSize(e.key.length), e.key, writeCompactSize(e.val.length), e.val);
-      }
+      for (const e of entries) parts.push(writeCompactSize(e.key.length), e.key, writeCompactSize(e.val.length), e.val);
       parts.push(new Uint8Array([0x00]));
       return concatBytes(...parts);
     }
@@ -1031,10 +1110,9 @@
       ...parsed.outputMaps.map((om) => encodeMap(om))
     );
 
-    // Serialize finalized BIP-144 SegWit raw transaction hex
     const rawTxParts = [
       u32le(parsed.tx.version),
-      new Uint8Array([0x00, 0x01]), // SegWit marker & flag
+      new Uint8Array([0x00, 0x01]),
       writeCompactSize(parsed.tx.inputs.length),
     ];
     for (const inp of parsed.tx.inputs) {
@@ -1044,21 +1122,13 @@
     for (const out of parsed.tx.outputs) {
       rawTxParts.push(u64le(out.valueLits), writeCompactSize(out.scriptPubKey.length), out.scriptPubKey);
     }
-    for (const w of witnesses) {
-      if (Array.isArray(w)) {
-        rawTxParts.push(new Uint8Array([w.length]));
-        for (const item of w) rawTxParts.push(writeCompactSize(item.length), item);
-      } else if (w instanceof Uint8Array) {
-        rawTxParts.push(w);
-      } else {
-        rawTxParts.push(new Uint8Array([0x00]));
-      }
-    }
+    for (const w of witnesses) rawTxParts.push(w);
     rawTxParts.push(u32le(parsed.tx.locktime));
     const signedRawTxBytes = concatBytes(...rawTxParts);
 
     return {
       signedInputs: signedCount,
+      preservedMakerInputs: preservedMakerCount,
       txid: parsed.tx.txid,
       feeLits: Number(parsed.feeLits),
       signedPsbtBase64: bytesToBase64(signedPsbtBytes),
@@ -1067,7 +1137,6 @@
     };
   }
 
-  // Build & sign a fresh burn-protected Litecoin P2WPKH transfer from plain UTXOs
   function buildAndSignLtcTransfer({ utxos, toAddress, amountLits, feeRateLitVb = 1, changeAddress, ltcPrivHex }) {
     const recipSpk = addressToScriptPubKey(toAddress);
     const changeSpk = addressToScriptPubKey(changeAddress);
@@ -1091,15 +1160,12 @@
     const change = acc - target - fee2;
     if (change >= 5460n) outputs.push({ valueLits: change, scriptPubKey: changeSpk });
 
-    // Build unsigned BIP-174 PSBT and sign it via signPsbtWithAccount
     const txParts = [u32le(2), writeCompactSize(selected.length)];
     for (const inp of selected) {
       txParts.push(hexToBytes(inp.txid).reverse(), u32le(inp.vout), new Uint8Array([0x00]), u32le(0xfffffffd));
     }
     txParts.push(writeCompactSize(outputs.length));
-    for (const o of outputs) {
-      txParts.push(u64le(o.valueLits), writeCompactSize(o.scriptPubKey.length), o.scriptPubKey);
-    }
+    for (const o of outputs) txParts.push(u64le(o.valueLits), writeCompactSize(o.scriptPubKey.length), o.scriptPubKey);
     txParts.push(u32le(0));
     const unsignedTx = concatBytes(...txParts);
 
@@ -1118,30 +1184,221 @@
     }
     for (let i = 0; i < outputs.length; i++) psbtParts.push(new Uint8Array([0x00]));
 
-    const unsignedB64 = bytesToBase64(concatBytes(...psbtParts));
-    return signPsbtWithAccount(unsignedB64, ltcPrivHex, true);
+    return signPsbtWithAccount(bytesToBase64(concatBytes(...psbtParts)), ltcPrivHex, true);
+  }
+
+  // =========================================================================
+  // 8. Direct Self-Custodial Ordinals Inscription (Taproot Commit + Reveal)
+  // =========================================================================
+  function pushScriptData(dataBytes) {
+    const n = dataBytes.length;
+    if (n === 0) return new Uint8Array([0x00]); // OP_0
+    if (n <= 75) return concatBytes(new Uint8Array([n]), dataBytes);
+    if (n <= 255) return concatBytes(new Uint8Array([0x4c, n]), dataBytes); // OP_PUSHDATA1
+    return concatBytes(new Uint8Array([0x4d, n & 0xff, (n >>> 8) & 0xff]), dataBytes); // OP_PUSHDATA2
+  }
+
+  function buildOrdinalsTapScript(internalXOnly32, contentTypeStr, payloadBytes) {
+    const chunks = [];
+    for (let off = 0; off < payloadBytes.length; off += 520) {
+      chunks.push(pushScriptData(payloadBytes.slice(off, off + 520)));
+    }
+    if (chunks.length === 0) chunks.push(new Uint8Array([0x00]));
+    // <internalXOnly32> OP_CHECKSIG OP_FALSE OP_IF "ord" 0x01 <contentType> OP_0 <chunks...> OP_ENDIF
+    return concatBytes(
+      pushScriptData(internalXOnly32),
+      new Uint8Array([0xac]), // OP_CHECKSIG
+      new Uint8Array([0x00, 0x63]), // OP_FALSE OP_IF
+      pushScriptData(utf8ToBytes('ord')),
+      new Uint8Array([0x01, 0x01]), // tag 1 = content-type
+      pushScriptData(utf8ToBytes(contentTypeStr)),
+      new Uint8Array([0x00]), // OP_0 body separator
+      ...chunks,
+      new Uint8Array([0x68]) // OP_ENDIF
+    );
+  }
+
+  // BIP-341 Taproot Script-Path Sighash (ext_flag = 1, SIGHASH_DEFAULT = 0x00)
+  function computeBip341ScriptSighash({ version, locktime, prevHashLE, prevVout, prevSpk, prevValLits, sequence, outSpk, outValLits, tapleafHash32 }) {
+    const shaPrevouts = sha256(concatBytes(prevHashLE, u32le(prevVout)));
+    const shaAmounts = sha256(u64le(prevValLits));
+    const shaScriptPubKeys = sha256(concatBytes(writeCompactSize(prevSpk.length), prevSpk));
+    const shaSequences = sha256(u32le(sequence));
+    const shaOutputs = sha256(concatBytes(u64le(outValLits), writeCompactSize(outSpk.length), outSpk));
+
+    const sigMsg = concatBytes(
+      new Uint8Array([0x00]), // epoch 0
+      new Uint8Array([0x00]), // SIGHASH_DEFAULT
+      u32le(version),
+      u32le(locktime),
+      shaPrevouts,
+      shaAmounts,
+      shaScriptPubKeys,
+      shaSequences,
+      shaOutputs,
+      new Uint8Array([0x02]), // spend_type = (ext_flag=1)*2 + annex=0
+      u32le(0),               // input_index = 0
+      tapleafHash32,
+      new Uint8Array([0x00]), // key_version = 0
+      u32le(0xffffffff)       // codesep_pos = -1
+    );
+    return taggedHash('TapSighash', sigMsg);
+  }
+
+  function buildAndSignOrdinalInscription({
+    fundingUtxos,
+    contentType = 'text/plain;charset=utf-8',
+    payloadBytes,
+    recipientAddress,
+    changeAddress,
+    feeRateLitVb = 1,
+    ltcPrivHex,
+    taprootPrivHex,
+  }) {
+    const body = payloadBytes instanceof Uint8Array ? payloadBytes : utf8ToBytes(payloadBytes);
+    const tapPriv = hexToBytes(taprootPrivHex || ltcPrivHex);
+    const P = pointMultiplyG(bytesToBigIntBE(tapPriv));
+    const internalXOnly = bigIntTo32BytesBE(P.x);
+
+    const ordScript = buildOrdinalsTapScript(internalXOnly, contentType, body);
+    const tapleafHash = taggedHash('TapLeaf', new Uint8Array([0xc0]), writeCompactSize(ordScript.length), ordScript);
+    const tapCommit = computeTaprootTweak(tapPriv, tapleafHash);
+    const commitSpk = concatBytes(new Uint8Array([0x51, 0x20]), tapCommit.outputXOnly);
+    const commitAddress = encodeSegwitAddress('ltc', 1, tapCommit.outputXOnly);
+
+    const postageLits = 10000;
+    const rate = Math.max(1, Math.round(feeRateLitVb));
+    const revealVsize = Math.ceil((180 + ordScript.length) / 4) + 52;
+    const revealFeeLits = revealVsize * rate;
+    const commitValueLits = postageLits + revealFeeLits;
+
+    // 1. Build & Sign Commit TX (spending plain P2WPKH UTXOs -> commitAddress)
+    const commitSigned = buildAndSignLtcTransfer({
+      utxos: fundingUtxos,
+      toAddress: commitAddress,
+      amountLits: commitValueLits,
+      feeRateLitVb: rate,
+      changeAddress,
+      ltcPrivHex,
+    });
+
+    // 2. Build & Sign Reveal TX (spending commitSigned:0 -> recipientAddress with postageLits)
+    const commitTxidBytesLE = hexToBytes(commitSigned.txid).reverse();
+    const recipSpk = addressToScriptPubKey(recipientAddress);
+    const revealSighash = computeBip341ScriptSighash({
+      version: 2,
+      locktime: 0,
+      prevHashLE: commitTxidBytesLE,
+      prevVout: 0,
+      prevSpk: commitSpk,
+      prevValLits: BigInt(commitValueLits),
+      sequence: 0xfffffffd,
+      outSpk: recipSpk,
+      outValLits: BigInt(postageLits),
+      tapleafHash32: tapleafHash,
+    });
+
+    const schnorrSig = schnorrSignBip340(revealSighash, tapPriv);
+    const controlBlock = concatBytes(new Uint8Array([0xc0 | tapCommit.parity]), internalXOnly);
+
+    const revealNoWit = concatBytes(
+      u32le(2),
+      new Uint8Array([0x01]),
+      commitTxidBytesLE,
+      u32le(0),
+      new Uint8Array([0x00]),
+      u32le(0xfffffffd),
+      new Uint8Array([0x01]),
+      u64le(postageLits),
+      writeCompactSize(recipSpk.length),
+      recipSpk,
+      u32le(0)
+    );
+    const revealTxid = bytesToHex(sha256d(revealNoWit).reverse());
+
+    const revealRawBytes = concatBytes(
+      u32le(2),
+      new Uint8Array([0x00, 0x01]),
+      new Uint8Array([0x01]),
+      commitTxidBytesLE,
+      u32le(0),
+      new Uint8Array([0x00]),
+      u32le(0xfffffffd),
+      new Uint8Array([0x01]),
+      u64le(postageLits),
+      writeCompactSize(recipSpk.length),
+      recipSpk,
+      new Uint8Array([0x03]), // 3 witness items: [sig, ordScript, controlBlock]
+      writeCompactSize(schnorrSig.length), schnorrSig,
+      writeCompactSize(ordScript.length), ordScript,
+      writeCompactSize(controlBlock.length), controlBlock,
+      u32le(0)
+    );
+
+    return {
+      inscriptionId: `${revealTxid}i0`,
+      commitAddress,
+      commitTxid: commitSigned.txid,
+      commitRawTxHex: commitSigned.signedRawTxHex,
+      revealTxid,
+      revealRawTxHex: bytesToHex(revealRawBytes),
+      postageLits,
+      revealFeeLits,
+      commitValueLits,
+      envelopeBytes: ordScript.length,
+    };
   }
 
   function signLitecoinMessage(message, ltcPrivHex) {
     const prefix = utf8ToBytes('\x19Litecoin Signed Message:\n');
     const msgBytes = utf8ToBytes(message);
-    const payload = concatBytes(prefix, writeCompactSize(msgBytes.length), msgBytes);
-    const digest = sha256d(payload);
+    const digest = sha256d(concatBytes(prefix, writeCompactSize(msgBytes.length), msgBytes));
     const sig = ecdsaSign(digest, hexToBytes(ltcPrivHex));
-    // Header byte: 27 + recid + 4 (compressed) = 31 + recid
-    const full = concatBytes(new Uint8Array([31 + sig.recid]), sig.rBytes, sig.sBytes);
-    return bytesToBase64(full);
+    return bytesToBase64(concatBytes(new Uint8Array([31 + sig.recid]), sig.rBytes, sig.sBytes));
   }
 
   // =========================================================================
-  // 8. LitVM Layer-2 (EVM Chain ID 4441) RLP, personal_sign & EIP-155 Signer
+  // 9. LitVM Layer-2 Solidity ABI Calldata Encoder + EIP-155 RLP Signer
   // =========================================================================
+  function abiWord32(bigOrHex) {
+    if (typeof bigOrHex === 'string' && bigOrHex.startsWith('0x')) {
+      const clean = bigOrHex.slice(2).padStart(64, '0').slice(-64);
+      return hexToBytes(clean);
+    }
+    return bigIntTo32BytesBE(BigInt(bigOrHex || 0));
+  }
+
+  function encodeInswapCalldata({ poolId, side = 'BUY', amountInWei, minOutUnits, recipientEvm }) {
+    const poolHash = '0x' + bytesToHex(keccak256(utf8ToBytes(String(poolId || 'wlite-zkltc'))));
+    const recipWord = abiWord32(recipientEvm || '0x000000000000000000000000000000000000dEaD');
+    if (String(side).toUpperCase() === 'BUY') {
+      const sel = keccak256(utf8ToBytes('swapExactZkLTCForTokens(bytes32,uint256,address)')).slice(0, 4);
+      return {
+        methodSig: 'swapExactZkLTCForTokens(bytes32,uint256,address)',
+        valueWei: BigInt(amountInWei || 0),
+        dataHex: '0x' + bytesToHex(concatBytes(sel, abiWord32(poolHash), abiWord32(minOutUnits || 1), recipWord)),
+      };
+    }
+    const sel = keccak256(utf8ToBytes('swapExactTokensForZkLTC(bytes32,uint256,uint256,address)')).slice(0, 4);
+    return {
+      methodSig: 'swapExactTokensForZkLTC(bytes32,uint256,uint256,address)',
+      valueWei: 0n,
+      dataHex: '0x' + bytesToHex(concatBytes(sel, abiWord32(poolHash), abiWord32(amountInWei || 0), abiWord32(minOutUnits || 1), recipWord)),
+    };
+  }
+
   function bigIntToMinBytes(n) {
-    let v = BigInt(n || 0);
+    const v = BigInt(n || 0);
     if (v === 0n) return new Uint8Array(0);
     let hex = v.toString(16);
     if (hex.length % 2 !== 0) hex = '0' + hex;
     return hexToBytes(hex);
+  }
+
+  function rlpLengthPrefix(len, offset) {
+    if (len < 56) return new Uint8Array([offset + len]);
+    const lenBytes = bigIntToMinBytes(len);
+    return concatBytes(new Uint8Array([offset + 55 + lenBytes.length]), lenBytes);
   }
 
   function rlpEncode(item) {
@@ -1156,23 +1413,13 @@
       : String(item || '').startsWith('0x')
       ? hexToBytes(String(item).slice(2).length % 2 ? '0' + String(item).slice(2) : String(item))
       : utf8ToBytes(item);
-
     if (b.length === 1 && b[0] < 0x80) return b;
     return concatBytes(rlpLengthPrefix(b.length, 0x80), b);
   }
 
-  function rlpLengthPrefix(len, offset) {
-    if (len < 56) return new Uint8Array([offset + len]);
-    const lenBytes = bigIntToMinBytes(len);
-    return concatBytes(new Uint8Array([offset + 55 + lenBytes.length]), lenBytes);
-  }
-
   function signEvmPersonalMessage(messageOrHex, evmPrivHex) {
-    const raw = String(messageOrHex || '').startsWith('0x')
-      ? hexToBytes(messageOrHex)
-      : utf8ToBytes(messageOrHex);
-    const prefix = utf8ToBytes(`\x19Ethereum Signed Message:\n${raw.length}`);
-    const digest = keccak256(concatBytes(prefix, raw));
+    const raw = String(messageOrHex || '').startsWith('0x') ? hexToBytes(messageOrHex) : utf8ToBytes(messageOrHex);
+    const digest = keccak256(concatBytes(utf8ToBytes(`\x19Ethereum Signed Message:\n${raw.length}`), raw));
     const sig = ecdsaSign(digest, hexToBytes(evmPrivHex));
     return '0x' + bytesToHex(concatBytes(sig.rBytes, sig.sBytes, new Uint8Array([27 + sig.recid])));
   }
@@ -1181,49 +1428,216 @@
     const chainId = BigInt(txParams.chainId || 4441);
     const nonce = BigInt(txParams.nonce || 0);
     const gasPrice = BigInt(txParams.gasPrice || 1000000000n);
-    const gasLimit = BigInt(txParams.gasLimit || txParams.gas || 65000n);
+    const gasLimit = BigInt(txParams.gasLimit || txParams.gas || 95000n);
     const toBytes = txParams.to ? hexToBytes(txParams.to) : new Uint8Array(0);
     const value = BigInt(txParams.value || 0);
     const dataBytes = txParams.data && txParams.data !== '0x' ? hexToBytes(txParams.data) : new Uint8Array(0);
 
-    const unsignedRlp = rlpEncode([
-      nonce,
-      gasPrice,
-      gasLimit,
-      toBytes,
-      value,
-      dataBytes,
-      chainId,
-      new Uint8Array(0),
-      new Uint8Array(0),
-    ]);
-    const sighash = keccak256(unsignedRlp);
-    const sig = ecdsaSign(sighash, hexToBytes(evmPrivHex));
+    const unsignedRlp = rlpEncode([nonce, gasPrice, gasLimit, toBytes, value, dataBytes, chainId, new Uint8Array(0), new Uint8Array(0)]);
+    const sig = ecdsaSign(keccak256(unsignedRlp), hexToBytes(evmPrivHex));
     const v = chainId * 2n + 35n + BigInt(sig.recid);
-
-    const trimLeadingZeros = (b) => {
-      let i = 0;
-      while (i < b.length && b[i] === 0) i++;
-      return b.slice(i);
-    };
-
-    const signedRlp = rlpEncode([
-      nonce,
-      gasPrice,
-      gasLimit,
-      toBytes,
-      value,
-      dataBytes,
-      v,
-      trimLeadingZeros(sig.rBytes),
-      trimLeadingZeros(sig.sBytes),
-    ]);
-    const txHash = '0x' + bytesToHex(keccak256(signedRlp));
+    const trimZeros = (b) => { let i = 0; while (i < b.length && b[i] === 0) i++; return b.slice(i); };
+    const signedRlp = rlpEncode([nonce, gasPrice, gasLimit, toBytes, value, dataBytes, v, trimZeros(sig.rBytes), trimZeros(sig.sBytes)]);
     return {
       rawTransaction: '0x' + bytesToHex(signedRlp),
-      txHash,
+      txHash: '0x' + bytesToHex(keccak256(signedRlp)),
       chainId: Number(chainId),
     };
+  }
+
+  // =========================================================================
+  // 10. Real Phone-Scannable ISO/IEC 18004 QR Code SVG Generator (Versions 1..6, Level L)
+  // =========================================================================
+  const QR_VERSIONS = [
+    null,
+    { size: 21, totalCodewords: 26, ecCodewords: 7, align: [] },
+    { size: 25, totalCodewords: 44, ecCodewords: 10, align: [6, 18] },
+    { size: 29, totalCodewords: 70, ecCodewords: 15, align: [6, 22] },
+    { size: 33, totalCodewords: 100, ecCodewords: 20, align: [6, 26] },
+    { size: 37, totalCodewords: 134, ecCodewords: 26, align: [6, 30] },
+    { size: 41, totalCodewords: 172, ecCodewords: 36, align: [6, 34] }, // 2 blocks of (68 data, 18 ec)
+  ];
+
+  const GF_EXP = new Uint8Array(512);
+  const GF_LOG = new Uint8Array(256);
+  (() => {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  })();
+
+  function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function rsGeneratorPoly(degree) {
+    let poly = [1];
+    for (let i = 0; i < degree; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      const factor = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], factor);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsRemainder(dataBytes, ecLen) {
+    const gen = rsGeneratorPoly(ecLen);
+    const rem = new Uint8Array(ecLen);
+    for (const b of dataBytes) {
+      const factor = b ^ rem[0];
+      rem.copyWithin(0, 1);
+      rem[ecLen - 1] = 0;
+      for (let i = 0; i < ecLen; i++) rem[i] ^= gfMul(gen[i + 1], factor);
+    }
+    return rem;
+  }
+
+  function encodeQrMatrix(text) {
+    const payload = utf8ToBytes(String(text || ''));
+    let ver = 1;
+    while (ver <= 6) {
+      const cap = QR_VERSIONS[ver].totalCodewords - QR_VERSIONS[ver].ecCodewords - 2;
+      if (payload.length <= cap) break;
+      ver++;
+    }
+    if (ver > 6) return encodeQrMatrix(String(text || '').slice(0, 130));
+    const spec = QR_VERSIONS[ver];
+    const dataCap = spec.totalCodewords - spec.ecCodewords;
+
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    pushBits(0b0100, 4); // Byte mode
+    pushBits(payload.length, 8);
+    for (const b of payload) pushBits(b, 8);
+    for (let i = 0; i < 4 && bits.length < dataCap * 8; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+
+    const dataCw = new Uint8Array(dataCap);
+    for (let i = 0; i < bits.length / 8; i++) {
+      let byte = 0;
+      for (let b = 0; b < 8; b++) byte = (byte << 1) | bits[i * 8 + b];
+      dataCw[i] = byte;
+    }
+    const pads = [0xec, 0x11];
+    for (let i = bits.length / 8, p = 0; i < dataCap; i++, p++) dataCw[i] = pads[p & 1];
+
+    let finalCw;
+    if (ver === 6) {
+      const b1 = dataCw.slice(0, 68), b2 = dataCw.slice(68, 136);
+      const ec1 = rsRemainder(b1, 18), ec2 = rsRemainder(b2, 18);
+      finalCw = new Uint8Array(172);
+      let k = 0;
+      for (let i = 0; i < 68; i++) { finalCw[k++] = b1[i]; finalCw[k++] = b2[i]; }
+      for (let i = 0; i < 18; i++) { finalCw[k++] = ec1[i]; finalCw[k++] = ec2[i]; }
+    } else {
+      finalCw = concatBytes(dataCw, rsRemainder(dataCw, spec.ecCodewords));
+    }
+
+    const sz = spec.size;
+    const grid = Array.from({ length: sz }, () => new Uint8Array(sz));
+    const reserved = Array.from({ length: sz }, () => new Uint8Array(sz));
+    const setMod = (r, c, dark) => {
+      if (r >= 0 && r < sz && c >= 0 && c < sz) {
+        grid[r][c] = dark ? 1 : 0;
+        reserved[r][c] = 1;
+      }
+    };
+
+    const drawFinder = (r0, c0) => {
+      for (let dr = -1; dr <= 7; dr++) {
+        for (let dc = -1; dc <= 7; dc++) {
+          const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6);
+          const inInner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+          setMod(r0 + dr, c0 + dc, inOuter || inInner);
+        }
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, sz - 7);
+    drawFinder(sz - 7, 0);
+
+    if (spec.align.length) {
+      for (const ar of spec.align) {
+        for (const ac of spec.align) {
+          if (reserved[ar][ac]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setMod(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+          }
+        }
+      }
+    }
+
+    for (let i = 8; i < sz - 8; i++) {
+      if (!reserved[6][i]) setMod(6, i, i % 2 === 0);
+      if (!reserved[i][6]) setMod(i, 6, i % 2 === 0);
+    }
+
+    // Reserve format info bits + dark module
+    for (let i = 0; i < 9; i++) {
+      if (!reserved[8][i]) reserved[8][i] = 1;
+      if (!reserved[i][8]) reserved[i][8] = 1;
+    }
+    for (let i = 0; i < 8; i++) {
+      reserved[8][sz - 1 - i] = 1;
+      reserved[sz - 1 - i][8] = 1;
+    }
+    setMod(sz - 8, 8, true);
+
+    // Place data bits (mask 0: (r + c) % 2 === 0)
+    const stream = [];
+    for (const cw of finalCw) for (let b = 7; b >= 0; b--) stream.push((cw >>> b) & 1);
+    let bitIdx = 0;
+    let upward = true;
+    for (let col = sz - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < sz; step++) {
+        const r = upward ? (sz - 1 - step) : step;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!reserved[r][c]) {
+            const bit = bitIdx < stream.length ? stream[bitIdx++] : 0;
+            grid[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+          }
+        }
+      }
+      upward = !upward;
+    }
+
+    // Format string for EC Level L (01) + Mask 0 (000) -> 0x77c4 (111011111000100)
+    const fmt = 0x77c4;
+    const fmtPos1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const fmtPos2 = [[sz-1,8],[sz-2,8],[sz-3,8],[sz-4,8],[sz-5,8],[sz-6,8],[sz-7,8],[8,sz-8],[8,sz-7],[8,sz-6],[8,sz-5],[8,sz-4],[8,sz-3],[8,sz-2],[8,sz-1]];
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >>> (14 - i)) & 1;
+      grid[fmtPos1[i][0]][fmtPos1[i][1]] = bit;
+      grid[fmtPos2[i][0]][fmtPos2[i][1]] = bit;
+    }
+    return grid;
+  }
+
+  function encodeQrSvg(text, pxSize = 148) {
+    const grid = encodeQrMatrix(text);
+    const n = grid.length;
+    const quiet = 2;
+    const total = n + quiet * 2;
+    let pathD = '';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (grid[r][c]) pathD += `M${c + quiet},${r + quiet}h1v1h-1z`;
+      }
+    }
+    return `<svg width="${pxSize}" height="${pxSize}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" style="background:#ffffff;border-radius:11px;padding:4px;flex-shrink:0;"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${pathD}" fill="#050811"/></svg>`;
   }
 
   root.LitepolisCrypto = {
@@ -1234,17 +1648,22 @@
     base64ToBytes,
     sha256,
     sha256d,
+    taggedHash,
     ripemd160,
     hash160,
     keccak256,
     getPublicKey,
     ecdsaSign,
+    schnorrSignBip340,
+    computeTaprootTweak,
     encodeSegwitAddress,
     decodeSegwitAddress,
     addressToScriptPubKey,
     scriptPubKeyToAddress,
     toEip55Address,
     privKeyToLtcAccount,
+    privKeyToTaprootAccount,
+    privKeyToLegacyAccount,
     privKeyToEvmAccount,
     generateMnemonic,
     validateMnemonic,
@@ -1256,8 +1675,12 @@
     decodePsbt,
     signPsbtWithAccount,
     buildAndSignLtcTransfer,
+    buildAndSignOrdinalInscription,
     signLitecoinMessage,
+    encodeInswapCalldata,
     signEvmPersonalMessage,
     signEip155Transaction,
+    encodeQrMatrix,
+    encodeQrSvg,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

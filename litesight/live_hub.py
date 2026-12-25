@@ -1320,6 +1320,7 @@ class LiveHub:
                 'total_usd': tot_usd,
                 'seller': ul['seller_address'],
                 'verified_consensus': True,
+                'maker_signed': '0x83' in (ul.get('tag_zh') or ''),
                 'tag_zh': ul.get('tag_zh') or '我的免托管挂单',
             })
             tier = tier_map.setdefault(u_lits, {'unit_lits': u_lits, 'cards_count': 0, 'total_amount': 0, 'total_ltc': 0.0})
@@ -1540,6 +1541,7 @@ class LiveHub:
                     'price_usd': round(float(ul['price_ltc']) * ltc_usd, 2),
                     'seller': ul['seller_address'],
                     'outpoint': ul['outpoint'],
+                    'maker_signed': '0x83' in (ul.get('tag_zh') or ''),
                     'verified_first': bool(ul.get('verified_onchain')),
                 })
         domains.extend([

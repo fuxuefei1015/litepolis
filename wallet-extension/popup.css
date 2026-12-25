@@ -218,14 +218,14 @@
 .lw-shield-lbl { font-size: 10px; color: #94a3b8; }
 .lw-shield-val { font-size: 12px; font-weight: 700; margin-top: 2px; }
 
-/* Navigation Tabs */
+/* Navigation Tabs (5-column dock: Assets, Receive, Send, Swap, Security) */
 .lw-nav {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-top: 1px solid rgba(148, 163, 184, 0.16);
   background: rgba(8, 13, 24, 0.96);
-  padding: 6px 8px;
-  gap: 4px;
+  padding: 6px 6px;
+  gap: 3px;
   position: sticky;
   bottom: 0;
 }

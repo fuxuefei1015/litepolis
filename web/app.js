@@ -117,6 +117,9 @@
     '链上网页': 'HTML',
     '二进制': 'Binary',
     'LitVM 跨链锁仓池': 'LitVM Bridge Vault',
+    '卖家已签 0x83 原子挂单': 'Seller 0x83 Atomic Signed',
+    '链上已核验持有人真挂单': 'Verified On-Chain Holder Listing',
+    '社区免托管挂单（成交前原子验资）': 'Non-Custodial Atomic Listing',
     '个人免托管实盘挂单': 'User Non-Custodial Listing',
     'Antminer L11 Pro (旗舰 21G)': 'Antminer L11 Pro (Flagship 21G)',
     'Antminer L9 (主流 16G)': 'Antminer L9 (Mainstream 16G)',
@@ -272,25 +275,10 @@
   }
 
   function buildVisualMatrixSvg(seedStr, size = 104) {
-    let h = 2166136261;
-    for (let i = 0; i < seedStr.length; i++) {
-      h ^= seedStr.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+    if (window.LitepolisCrypto && window.LitepolisCrypto.encodeQrSvg) {
+      return window.LitepolisCrypto.encodeQrSvg(seedStr, size);
     }
-    const cells = 13;
-    const step = size / cells;
-    let rects = '';
-    const isFinder = (r, c) => (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3);
-    for (let r = 0; r < cells; r++) {
-      for (let c = 0; c < cells; c++) {
-        h ^= (r * 31 + c * 17) & 255;
-        h = Math.imul(h, 16777619);
-        if (isFinder(r, c) || ((h >>> 3) & 1) === 1) {
-          rects += `<rect x="${(c * step + 1).toFixed(1)}" y="${(r * step + 1).toFixed(1)}" width="${(step - 1.6).toFixed(1)}" height="${(step - 1.6).toFixed(1)}" rx="1.4" fill="${isFinder(r, c) ? '#38bdf8' : '#e2e8f0'}"/>`;
-        }
-      }
-    }
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:#04070e;padding:6px;border-radius:11px;border:1px solid rgba(226,232,240,0.22);flex-shrink:0;">${rects}</svg>`;
+    return `<div style="width:${size}px;height:${size}px;background:#fff;border-radius:10px;"></div>`;
   }
 
   async function apiGet(path) {
@@ -1237,7 +1225,7 @@
           <div class="poker-card ${isSel ? 'swept' : ''} ${c.is_user_listing ? 'user-own' : ''}" data-action="toggle-card" data-card="${esc(c.card_id)}">
             <div class="poker-top">
               <span class="mono muted">#${fmtNum(c.insc_num)}</span>
-              ${c.is_user_listing ? `<span class="badge badge-amber">${t('我的挂单', 'My Listing')}</span>` : `<span class="badge ${isSel ? 'badge-blue' : 'badge-live'}">${isSel ? t('已选', 'Selected') : t('已验真', 'Verified')}</span>`}
+              ${c.is_user_listing ? `<span class="badge ${c.maker_signed ? 'badge-live' : 'badge-amber'}">${c.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('我的挂单', 'My Listing')}</span>` : `<span class="badge ${isSel ? 'badge-blue' : 'badge-live'}">${isSel ? t('已选', 'Selected') : t('已验真', 'Verified')}</span>`}
             </div>
             <div class="poker-center">
               <div class="poker-amt num">${fmtNum(c.amount)}</div>
@@ -1299,7 +1287,7 @@
     const list = (colls.domains || []).filter((d) => STATE.domainCat === 'all' || d.category === STATE.domainCat);
     const cards = list.map((d) => `
       <div class="poker-card ${d.is_user_listing ? 'user-own' : ''}">
-        <div class="poker-top"><span class="mono muted">#${fmtNum(d.insc_num)}</span>${d.is_user_listing ? `<span class="badge badge-amber">${t('我的挂单', 'My Listing')}</span>` : `<span class="badge badge-live">${t('首发真品', 'First-is-First')}</span>`}</div>
+        <div class="poker-top"><span class="mono muted">#${fmtNum(d.insc_num)}</span>${d.is_user_listing ? `<span class="badge ${d.maker_signed ? 'badge-live' : 'badge-amber'}">${d.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('我的挂单', 'My Listing')}</span>` : `<span class="badge badge-live">${t('首发真品', 'First-is-First')}</span>`}</div>
         <div class="poker-center"><div class="poker-amt" style="color:#f8fafc;">${esc(d.name)}</div><div class="muted" style="font-size:11px;margin-top:4px;">${esc(trBackend(d.tag_zh))}</div></div>
         <div>
           <div class="poker-foot" style="margin-bottom:8px;"><strong class="num" style="font-size:15px;">${d.price_ltc} LTC</strong><span class="dim num" style="font-size:11px;">≈ $${fmtNum(d.price_usd, 0)}</span></div>
@@ -1358,24 +1346,41 @@
          </div>
          <div style="margin-bottom:12px;"><label class="muted" style="font-size:12px;">${t('你的收款莱特币地址', 'Your Payout LTC Address')}</label><input id="lstSellerField" class="text-input mono" style="margin-top:4px;" value="${esc(defSeller)}" required></div>
          <details class="pro-drawer" style="margin-bottom:14px;"><summary>${t('高级选项：指定铭文所在 UTXO (选填)', 'Advanced: Specify Exact Inscription UTXO (Optional)')}</summary><input id="lstOutpointField" class="text-input mono" placeholder="txid:vout"></details>
-         <button class="btn-primary btn-lg" style="width:100%;" type="submit">${t('确认发布上架', 'Publish Listing')}</button>
+         <button class="btn-primary btn-lg" style="width:100%;" type="submit">${ico('shield', 14)} ${t('唤起钱包签发 0x83 免托管卖单并上架', 'Sign 0x83 Atomic Maker Listing & Publish')}</button>
        </form>`
     );
     $('#createListingForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const basePayload = {
+        category: $('#lstCatField').value,
+        asset_name: $('#lstNameField').value.trim(),
+        amount: $('#lstAmtField').value,
+        price_ltc: $('#lstPriceField').value,
+        seller_address: $('#lstSellerField').value.trim(),
+        outpoint: ($('#lstOutpointField') && $('#lstOutpointField').value.trim()) || '',
+      };
       try {
+        let signedMakerB64 = '';
+        const w = window.litepolis || window.litescribe || window.unisat;
+        if (w && w.signPsbt) {
+          const prep = await apiPost('/v1/action/prepare-maker-psbt', basePayload);
+          const sigRes = await w.signPsbt(prep.maker_psbt.psbt_base64, { sighashType: 0x83 });
+          signedMakerB64 = (sigRes && typeof sigRes === 'object') ? (sigRes.signedPsbtBase64 || '') : '';
+          basePayload.outpoint = prep.outpoint;
+        }
         const res = await apiPost('/v1/action/create-listing', {
-          category: $('#lstCatField').value,
-          asset_name: $('#lstNameField').value.trim(),
-          amount: $('#lstAmtField').value,
-          price_ltc: $('#lstPriceField').value,
-          seller_address: $('#lstSellerField').value.trim(),
-          outpoint: ($('#lstOutpointField') && $('#lstOutpointField').value.trim()) || '',
+          ...basePayload,
+          signed_maker_psbt_base64: signedMakerB64,
         });
         STATE.marketTab = res.listing.category === 'domain' ? 'domains' : 'ltc20';
         if (STATE.marketTab === 'ltc20') STATE.marketTicker = res.listing.asset_name;
         closeModal();
-        showToast(t('上架成功！已排在交易市场首位。', 'Listing published to the top of the orderbook!'), 'success');
+        showToast(
+          res.maker_signed
+            ? t('0x83 免托管卖单已在钱包离线签名并置顶上架！买家可直接拼单成交。', '0x83 Atomic Maker Listing signed & published to top of orderbook!')
+            : t('上架成功！已排在交易市场首位。', 'Listing published to the top of the orderbook!'),
+          'success'
+        );
         loadMarket();
       } catch (err) {
         showToast(err.message, 'error');
@@ -1395,7 +1400,9 @@
       openModal(
         `${t('确认购买', 'Checkout')} · ${summaryTitle}`,
         `<div class="toast success" style="margin-bottom:12px;">
-           ${ico('shield', 14)} ${t('防误烧与防假货保护已开启：自动隔离保护你钱包里的全部铭文资产。', 'Asset Shield Active: All inscriptions in your wallet are isolated from payment inputs.')}
+           ${ico('shield', 14)} ${res.maker_presigned_count > 0
+             ? t(`双边原子拼单就绪：已合并卖家预签 0x83 授权 ×${res.maker_presigned_count}，你只需补齐买家付款签名即可直接上链过户！`, `Two-Sided Atomic Merge Ready: Merged ${res.maker_presigned_count} Seller 0x83 signature(s) — co-sign to settle on-chain!`)
+             : t('防误烧与防假货保护已开启：自动隔离保护你钱包里的全部铭文资产。', 'Asset Shield Active: All inscriptions in your wallet are isolated from payment inputs.')}
          </div>
          <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;">
            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="muted">${t('购买内容', 'Order')}</span><strong>${esc(summaryTitle)}</strong></div>
@@ -1568,9 +1575,15 @@
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="muted">${t('铭文押金 (留你钱包)', 'Postage (Kept)')}</span><span class="mono">${est.postageLtc} LTC</span></div>
             <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:14px;"><strong>${t('预计总计', 'Total')}</strong><strong class="mono">${est.totalLtc} LTC (≈ $${est.totalUsd})</strong></div>
           </div>
-          <button class="btn-primary btn-lg" style="width:100%;" data-action="create-real-inscribe-order" type="button" ${STATE.inscribeTab === 'ltc20' && pf && !pf.ok ? 'disabled' : ''}>
-            ${ico('pen', 14)} ${t('一键创建刻录订单', 'Create Inscription Order')}
+          <button class="btn-primary btn-lg" style="width:100%;" data-action="direct-wallet-inscribe" type="button" ${STATE.inscribeTab === 'ltc20' && pf && !pf.ok ? 'disabled' : ''}>
+            ${ico('pen', 14)} ${t('唤起钱包直接铭刻上链 (免命令行)', 'Inscribe Directly via Wallet')}
           </button>
+          <details class="pro-drawer">
+            <summary>${t('高级选项：仅生成命令行批量工单 (.yaml 下载)', 'Advanced: Generate ord CLI Batch YAML Only')}</summary>
+            <button class="btn-secondary btn-sm" style="width:100%;" data-action="create-real-inscribe-order" type="button" ${STATE.inscribeTab === 'ltc20' && pf && !pf.ok ? 'disabled' : ''}>
+              ${ico('download', 13)} ${t('生成并下载 .yaml 批量工单', 'Save & Download .yaml Batch File')}
+            </button>
+          </details>
         </div>
       </div>
       <div class="card"><div class="section-head"><h2 class="section-title">${t('我的铭刻订单记录', 'Inscription Order History')}</h2></div>${ordersHtml ? `<div class="table-wrap"><table><thead><tr><th>ID</th><th>${t('内容', 'Order')}</th><th>${t('接收地址', 'Recipient')}</th><th>LTC</th><th></th></tr></thead><tbody>${ordersHtml}</tbody></table></div>` : `<div class="muted">${t('暂无历史记录', 'No orders yet')}</div>`}</div>`;
@@ -1778,6 +1791,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn-primary" data-action="open-ext-drawer" type="button">${ico('wallet', 14)} ${t('在线打开自家插件钱包', 'Launch Litepolis Wallet')}</button>
             <a class="btn-silver" href="/v1/live/wallet-extension.zip" download="litepolis-wallet-extension-v1.zip">${ico('download', 14)} ${t('下载 Chrome 插件包 (.zip)', 'Download Chrome .ZIP')}</a>
+            <button class="btn-secondary" data-action="install-pwa-app" type="button">${ico('spark', 14)} ${t('添加到手机 / 桌面 App', 'Install Mobile / Desktop App')}</button>
           </div>
         </div>
       </div>
@@ -2221,7 +2235,7 @@
       const chosen = cards.filter((c) => STATE.selectedCards[c.card_id]).map((c) => ({ id: c.card_id, price_ltc: c.total_ltc, seller_address: c.seller, outpoint: c.outpoint || '' }));
       launchBuyPsbtModal(chosen, `${STATE.marketTicker.toUpperCase()} × ${chosen.length}`);
     } else if (act === 'buy-single-psbt') {
-      launchBuyPsbtModal([{ id: el.dataset.name, price_ltc: Number(el.dataset.ltc), seller_address: el.dataset.seller || '', outpoint: el.dataset.op || '' }], el.dataset.name);
+      launchBuyPsbtModal([{ id: el.dataset.lid || el.dataset.name, price_ltc: Number(el.dataset.ltc), seller_address: el.dataset.seller || '', outpoint: el.dataset.op || '' }], el.dataset.name);
     } else if (act === 'sign-psbt-wallet') {
       const p = STATE._lastPsbt;
       const w = window.litepolis || window.litescribe || window.unisat;
@@ -2310,6 +2324,73 @@
     } else if (act === 'fee-tier') {
       STATE.feeTier = el.dataset.tier;
       renderInscribe();
+    } else if (act === 'direct-wallet-inscribe') {
+      const est = estimateOrderCheckout();
+      if (!window.litepolis || !window.litepolis.inscribe) {
+        if (window.LitepolisWalletUI) window.LitepolisWalletUI.openDrawer();
+        showToast(t('请先打开并解锁 Litepolis 自家钱包即可一键直接铭刻！', 'Open & unlock Litepolis Wallet to inscribe directly!'), 'info');
+        return;
+      }
+      try {
+        const inscRes = await window.litepolis.inscribe({
+          contentType: 'text/plain;charset=utf-8',
+          payloadText: (est.itemsPayload && est.itemsPayload[0]) || est.summaryLabel,
+          summary: est.summaryLabel,
+          feeRate: est.rate,
+          recipient: STATE.recipientAddr,
+        });
+        STATE._lastDirectInsc = inscRes;
+        const saved = await apiPost('/v1/action/create-inscribe-order', {
+          mode: STATE.inscribeTab,
+          summary: `${est.summaryLabel} [${inscRes.inscriptionId.slice(0, 10)}...i0]`,
+          recipient: inscRes.recipientAddress || STATE.recipientAddr,
+          fee_rate: est.rate,
+          total_ltc: est.totalLtc,
+          items: est.itemsPayload,
+        });
+        STATE.inscribeOrders = (await apiGet('/v1/live/inscribe-orders')).orders || [];
+        renderInscribe();
+        openModal(
+          t('钱包双笔直刻签名完成 (Commit + Reveal)', 'Direct Wallet Inscription Signed'),
+          `<div class="toast success" style="margin-bottom:12px;">
+             ${ico('check', 14)} ${inscRes.isFunded
+               ? t('实盘 Commit + Reveal 双笔交易已在本地离线签名就绪！', 'Live Funded Commit + Reveal TXs signed locally!')
+               : t('沙盘 Commit + Reveal 双笔交易已在本地离线签名就绪（充值真 LTC 后点击广播即可直上主网）！', 'Commit + Reveal TapScript TXs signed locally (fund wallet to broadcast live on mainnet)!')}
+           </div>
+           <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:13px;font-size:12.5px;">
+             <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="muted">${t('新铭文 ID', 'Inscription ID')}</span><strong class="mono">${shortAddr(inscRes.inscriptionId, 12, 8)}</strong></div>
+             <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="muted">${t('Taproot 承诺地址', 'Taproot Commit')}</span><span class="mono">${shortAddr(inscRes.commitAddress, 10, 8)}</span></div>
+             <div style="display:flex;justify-content:space-between;"><span class="muted">${t('到账铭文仓', 'Recipient Vault')}</span><span class="mono">${shortAddr(inscRes.recipientAddress, 10, 8)}</span></div>
+           </div>
+           <button class="btn-primary btn-lg" style="width:100%;" data-action="broadcast-commit-reveal" type="button">
+             ${ico('bolt', 14)} ${t('一键顺序广播 Commit + Reveal 上主网', 'Broadcast Commit + Reveal to Mainnet')}
+           </button>
+           <div id="inscBroadcastFeedback" class="muted" style="font-size:11.5px;margin-top:8px;"></div>
+           <details class="pro-drawer">
+             <summary>${t('查看 Commit / Reveal 原始签名交易 Hex 与备份工单', 'View Raw Commit / Reveal Signed Hex & YAML')}</summary>
+             <div class="muted" style="font-size:11px;margin-bottom:3px;">Commit TX (${esc(inscRes.commitTxid)}):</div>
+             <div class="code-box" style="max-height:70px;margin-bottom:8px;">${esc(inscRes.commitRawTxHex)}</div>
+             <div class="muted" style="font-size:11px;margin-bottom:3px;">Reveal TX (${esc(inscRes.revealTxid)}):</div>
+             <div class="code-box" style="max-height:70px;margin-bottom:8px;">${esc(inscRes.revealRawTxHex)}</div>
+             <button class="btn-secondary btn-sm" data-action="dl-order-yaml" data-oid="${esc(saved.order.order_id)}" type="button">${ico('download', 12)} ${t('下载 .yaml 备份', 'Download .yaml')}</button>
+           </details>`
+        );
+      } catch (err) {
+        showToast(err.message || String(err), 'error');
+      }
+    } else if (act === 'broadcast-commit-reveal') {
+      const ir = STATE._lastDirectInsc;
+      if (!ir) return;
+      const fb = $('#inscBroadcastFeedback');
+      if (fb) fb.textContent = t('正在向莱特币主网节点提交 Commit 交易...', 'Relaying Commit TX to Litecoin Mainnet...');
+      try {
+        const cRes = await apiPost('/v1/action/broadcast-tx', { tx_hex: ir.commitRawTxHex });
+        const rRes = await apiPost('/v1/action/broadcast-tx', { tx_hex: ir.revealRawTxHex });
+        if (fb) fb.textContent = `Commit TX: ${cRes.txid} | Reveal TX: ${rRes.txid}`;
+        showToast(t('Commit + Reveal 已成功广播上主网！', 'Commit + Reveal broadcast accepted!'), 'success');
+      } catch (err) {
+        if (fb) fb.textContent = err.message;
+      }
     } else if (act === 'create-real-inscribe-order') {
       const est = estimateOrderCheckout();
       try {
@@ -2339,7 +2420,85 @@
       refreshSwapQuote();
     } else if (act === 'exec-inswap') {
       const sq = STATE.swapQuote;
-      openModal('LitVM InSwap', `<p>${sq ? sq.amount_in : ''} ${sq ? esc(sq.in_symbol) : ''} → <strong>${sq ? fmtNum(sq.amount_out, 2) : ''} ${sq ? esc(sq.out_symbol) : ''}</strong></p><div class="code-box">Contract: LTC20LitVMPool.sol (Chain ID 4441)</div>`);
+      if (!sq) return;
+      const evmProv = (window.litepolis && window.litepolis.ethereum) || window.ethereum;
+      if (!evmProv || !window.LitepolisCrypto) {
+        openModal('LitVM InSwap', `<p>${sq.amount_in} ${esc(sq.in_symbol)} → <strong>${fmtNum(sq.amount_out, 2)} ${esc(sq.out_symbol)}</strong></p><div class="code-box">Contract: LTC20LitVMPool.sol (Chain ID 4441)</div>`);
+        return;
+      }
+      try {
+        let accounts = await evmProv.request({ method: 'eth_accounts' }).catch(() => []);
+        if (!accounts || !accounts.length) {
+          if (window.LitepolisWalletUI && !window.LitepolisWalletUI.isUnlocked()) {
+            window.LitepolisWalletUI.openDrawer();
+            showToast(t('请先解锁或创建 Litepolis 钱包以签名二层兑换合约！', 'Unlock or create Litepolis Wallet to sign AMM swap!'), 'info');
+            return;
+          }
+          accounts = await evmProv.request({ method: 'eth_requestAccounts' });
+        }
+        const fromEvm = accounts[0] || '0x000000000000000000000000000000000000dEaD';
+        const amtInWei = BigInt(Math.max(1, Math.round(Number(sq.amount_in || 1) * (STATE.swapSide === 'BUY' ? 1e18 : 1))));
+        const minOut = BigInt(Math.max(1, Math.floor(Number(sq.amount_out || 1) * 0.99)));
+        const abi = window.LitepolisCrypto.encodeInswapCalldata({
+          poolId: STATE.swapPool,
+          side: STATE.swapSide,
+          amountInWei: amtInWei,
+          minOutUnits: minOut,
+          recipientEvm: fromEvm,
+        });
+        const txRes = await evmProv.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: fromEvm,
+            to: '0x4441000000000000000000000000000000002027',
+            value: '0x' + abi.valueWei.toString(16),
+            data: abi.dataHex,
+            returnFull: true,
+          }],
+        });
+        const txHash = typeof txRes === 'object' ? txRes.txHash : txRes;
+        const rawTx = typeof txRes === 'object' ? txRes.rawTransaction : '';
+        STATE._lastLitvmRawTx = rawTx;
+        STATE.completedQuests['q_swap'] = true;
+        localStorage.setItem('litepolis_quests_v9', JSON.stringify(STATE.completedQuests));
+        renderInswap();
+        openModal(
+          t('二层 AMM 智能合约兑换已签名', 'LitVM AMM Contract Swap Signed'),
+          `<div class="toast success" style="margin-bottom:12px;">${ico('check', 14)} ${esc(abi.methodSig)}</div>
+           <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:12px;font-size:12.5px;">
+             <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="muted">${t('兑换明细', 'Swap')}</span><strong>${sq.amount_in} ${esc(sq.in_symbol)} → ${fmtNum(sq.amount_out, 2)} ${esc(sq.out_symbol)}</strong></div>
+             <div style="display:flex;justify-content:space-between;"><span class="muted">TX Hash</span><span class="mono">${shortAddr(txHash, 10, 8)}</span></div>
+           </div>
+           ${rawTx ? `<button class="btn-primary btn-lg" style="width:100%;" data-action="broadcast-litvm-modal" type="button">${ico('bolt', 14)} ${t('向 LitVM Zeeve 节点实时广播', 'Broadcast to LitVM Zeeve RPC')}</button><div id="litvmModalFeedback" class="muted" style="font-size:11.5px;margin-top:8px;"></div><details class="pro-drawer"><summary>${t('查看 ABI Calldata 与已签名 RLP 原始交易', 'View ABI Calldata & Signed RLP Raw TX')}</summary><div class="code-box" style="max-height:90px;">Calldata: ${esc(abi.dataHex)}\n\nRawTX: ${esc(rawTx)}</div></details>` : ''}`
+        );
+      } catch (err) {
+        showToast(err.message || String(err), 'error');
+      }
+    } else if (act === 'broadcast-litvm-modal') {
+      const fb = $('#litvmModalFeedback');
+      if (fb) fb.textContent = t('正在提交至 LitVM Zeeve RPC (Chain 4441)...', 'Relaying to LitVM Zeeve RPC...');
+      try {
+        const r = await apiPost('/v1/action/broadcast-litvm-tx', { tx_hex: STATE._lastLitvmRawTx });
+        if (fb) fb.textContent = `RPC TXID: ${r.txid}`;
+        showToast(`LitVM TX: ${shortAddr(r.txid, 10, 8)}`, 'success');
+      } catch (err) {
+        if (fb) fb.textContent = err.message;
+      }
+    } else if (act === 'install-pwa-app') {
+      if (STATE._deferredPwaPrompt) {
+        STATE._deferredPwaPrompt.prompt();
+        STATE._deferredPwaPrompt = null;
+        return;
+      }
+      openModal(
+        t('一键安装到手机或电脑桌面 (独立全屏 App)', 'Install Standalone Mobile & Desktop App'),
+        `<div class="toast success" style="margin-bottom:12px;">${ico('check', 14)} ${t('本站已内置原生级 PWA 桌面与手机独立应用引擎', 'Standalone Fullscreen PWA App Ready')}</div>
+         <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:13px;line-height:1.65;">
+           <p style="margin:0 0 8px;"><strong>${t('苹果 iPhone / iPad (Safari)：', 'iPhone / iPad (Safari):')}</strong><br>${t('点击浏览器底部「分享」按钮 → 选择「添加到主屏幕」，桌面即刻生成蓝色 Ł 独立全屏钱包 App。', 'Tap Share -> "Add to Home Screen" to install the fullscreen Litepolis App.')}</p>
+           <p style="margin:0 0 8px;"><strong>${t('安卓手机 (Chrome / 系统浏览器)：', 'Android (Chrome):')}</strong><br>${t('点击右上角菜单 → 选择「安装应用 / 添加到主屏幕」。', 'Tap browser menu -> "Install App / Add to Home Screen".')}</p>
+           <p style="margin:0;"><strong>${t('电脑端 (Chrome / Edge)：', 'Desktop (Chrome / Edge):')}</strong><br>${t('点击地址栏右侧的「安装 Litepolis」小电脑图标即可作为独立桌面客户端运行。', 'Click the Install icon on the right side of the URL bar.')}</p>
+         </div>`
+      );
     } else if (act === 'toggle-quest') {
       const qid = el.dataset.quest;
       STATE.completedQuests[qid] = !STATE.completedQuests[qid];
@@ -2441,6 +2600,15 @@
       renderChrome();
     }
   });
+
+  window.addEventListener('beforeinstallprompt', (ev) => {
+    ev.preventDefault();
+    STATE._deferredPwaPrompt = ev;
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
 
   renderChrome();
   loadOverview();

@@ -800,3 +800,6 @@ tr.clickable-row:hover td { background: rgba(255, 255, 255, 0.035); }
   color: var(--text-dim);
 }
 .domain-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border); font-size: 12px; }
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .mobile-dock { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+}

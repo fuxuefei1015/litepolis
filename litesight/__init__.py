@@ -1,6 +1,6 @@
-"""Litepolis V9.0 APEX — Official-Grade Litecoin Flagship Ecosystem Partner Suite."""
+"""Litepolis V10.0 ULTIMATE — Official-Grade Litecoin Flagship Ecosystem Super-Hub & Quad-Address Dual-Chain Wallet."""
 
-__version__ = '9.0.0'
+__version__ = '10.0.0'
 BRAND_NAME = 'Litepolis'
 BRAND_DOMAIN = 'litepolis.com'
 BRAND_TAGLINE_EN = 'Flagship Litecoin Ecosystem Super-Hub · UniScan · Scrypt AuxPoW · LTC-20 · BIP-174 Market · LitVM · LiteID'

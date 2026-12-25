@@ -51,7 +51,7 @@
 
   window.litepolis = {
     isLitepolis: true,
-    version: '1.0.0',
+    version: '10.0.0',
     mode: 'extension',
     requestAccounts: () => rpcCall('requestAccounts'),
     getAccounts: () => rpcCall('getAccounts'),
@@ -59,6 +59,7 @@
     getDualAccounts: () => rpcCall('getDualAccounts'),
     signMessage: (message, type = 'ecdsa') => rpcCall('signMessage', { message, type }),
     signPsbt: (psbtHexOrBase64, options = {}) => rpcCall('signPsbt', { psbt: psbtHexOrBase64, options }),
+    inscribe: (params = {}) => rpcCall('inscribe', params),
     sendLitecoin: (toAddress, lits, options = {}) => rpcCall('sendLitecoin', { toAddress, lits, options }),
     ethereum: ethereumProvider,
     on: ethereumProvider.on,

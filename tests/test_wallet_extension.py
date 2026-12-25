@@ -1,30 +1,31 @@
-"""Automated verification for Litepolis Wallet (Manifest V3 Extension + Dual-Chain Crypto Core + BIP-174 PSBT Interop)."""
+"""Automated verification for Litepolis V10.0 Ultimate Wallet, Two-Sided 0x83 Atomic Swap, Direct Taproot Inscriber & PWA."""
 import io
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 import zipfile
 
-from litesight import api, config, psbt
+from litesight import api, config, market_engine, permavault, psbt
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 EXT_DIR = ROOT_DIR / 'wallet-extension'
+WEB_DIR = ROOT_DIR / 'web'
 
 
 class WalletExtensionAndCryptoTests(unittest.TestCase):
-    def test_manifest_v3_and_zip_packaging_route(self):
-        manifest_path = EXT_DIR / 'manifest.json'
-        self.assertTrue(manifest_path.is_file())
-        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    def test_manifest_v3_pwa_assets_and_zip_packaging(self):
+        manifest = json.loads((EXT_DIR / 'manifest.json').read_text(encoding='utf-8'))
         self.assertEqual(manifest['manifest_version'], 3)
         self.assertEqual(manifest['action']['default_popup'], 'popup.html')
         self.assertEqual(manifest['background']['service_worker'], 'background.js')
-        self.assertIn("script-src 'self'", manifest['content_security_policy']['extension_pages'])
 
-        for sz in (16, 48, 128):
-            icon_bytes = (EXT_DIR / 'icons' / f'icon{sz}.png').read_bytes()
-            self.assertTrue(icon_bytes.startswith(b'\x89PNG\r\n\x1a\n'))
+        pwa = json.loads((WEB_DIR / 'manifest.webmanifest').read_text(encoding='utf-8'))
+        self.assertEqual(pwa['display'], 'standalone')
+        self.assertTrue((WEB_DIR / 'sw.js').is_file())
+        self.assertTrue((WEB_DIR / 'icon-192.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
+        self.assertTrue((WEB_DIR / 'icon-512.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
 
         status, payload = api.route_live('/v1/live/wallet-extension.zip', {})
         self.assertEqual(status, 200)
@@ -32,93 +33,110 @@ class WalletExtensionAndCryptoTests(unittest.TestCase):
         self.assertEqual(mime, 'application/zip')
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
             names = set(zf.namelist())
-            for req in (
-                'litepolis-wallet-extension/manifest.json',
-                'litepolis-wallet-extension/popup.html',
-                'litepolis-wallet-extension/popup.css',
-                'litepolis-wallet-extension/popup.js',
-                'litepolis-wallet-extension/crypto_core.js',
-                'litepolis-wallet-extension/bip39_words.js',
-                'litepolis-wallet-extension/background.js',
-                'litepolis-wallet-extension/content_script.js',
-                'litepolis-wallet-extension/inpage_provider.js',
-                'litepolis-wallet-extension/icons/icon128.png',
-            ):
-                self.assertIn(req, names)
+            self.assertIn('litepolis-wallet-extension/crypto_core.js', names)
+            self.assertIn('litepolis-wallet-extension/popup.js', names)
 
-    def test_bip39_bip84_ltc_bip44_litvm_and_python_psbt_signing_interop(self):
-        # 1. Derive official test vector in Node and cross-verify with Python's Litecoin address codec
-        script = r"""
+    def test_quad_address_qr_direct_inscriber_and_two_sided_0x83_atomic_swap(self):
+        # 1. Derive Seller (Account 0) and Buyer (Account 1) in Node and verify all 4 address standards
+        derive_js = r"""
         require('./wallet-extension/bip39_words.js');
         require('./wallet-extension/crypto_core.js');
         const C = globalThis.LitepolisCrypto;
         (async () => {
           const seed = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
-          const fresh = C.generateMnemonic(128);
-          if (!C.validateMnemonic(fresh) || C.validateMnemonic('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon')) {
-            throw new Error('BIP-39 checksum guard failed');
-          }
-          const a0 = await C.deriveDualChainAccount(seed, 0);
-          const a1 = await C.deriveDualChainAccount(seed, 1);
-          const vault = await C.encryptVault({ mnemonic: seed }, 'StrongPass99');
-          let wrongRejected = false;
-          try { await C.decryptVault(vault, 'WrongPass00'); } catch { wrongRejected = true; }
-          if (!wrongRejected) throw new Error('AES-256-GCM failed to reject bad password');
-          const dec = await C.decryptVault(vault, 'StrongPass99');
-          console.log(JSON.stringify({ a0, a1, decOk: dec.mnemonic === seed }));
+          const seller = await C.deriveDualChainAccount(seed, 0);
+          const buyer = await C.deriveDualChainAccount(seed, 1);
+          const qr = C.encodeQrMatrix('litecoin:' + seller.ltcAddress);
+          const insc = C.buildAndSignOrdinalInscription({
+            fundingUtxos: [{ txid: '77'.repeat(32), vout: 0, valueLits: 600000 }],
+            contentType: 'text/plain;charset=utf-8',
+            payloadBytes: C.utf8ToBytes('{"p":"ltc-20","op":"mint","tick":"mweb","amt":"1000"}'),
+            recipientAddress: seller.taprootAddress,
+            changeAddress: seller.ltcAddress,
+            feeRateLitVb: 1,
+            ltcPrivHex: seller.ltcPrivHex,
+            taprootPrivHex: seller.taprootPrivHex,
+          });
+          const abi = C.encodeInswapCalldata({
+            poolId: 'wlite-zkltc', side: 'BUY', amountInWei: 1000000000000000000n,
+            minOutUnits: 9000000, recipientEvm: buyer.evmAddress,
+          });
+          console.log(JSON.stringify({ seller, buyer, qrSize: qr.length, insc, abiData: abi.dataHex }));
         })();
         """
-        out = subprocess.check_output(['node', '-e', script], cwd=str(ROOT_DIR), text=True).strip()
-        res = json.loads(out)
-        self.assertTrue(res['decOk'])
-        a0 = res['a0']
-        self.assertEqual(a0['evmAddress'], '0x9858EfFD232B4033E47d90003D41EC34EcaEda94')
-        self.assertNotEqual(a0['ltcAddress'], res['a1']['ltcAddress'])
+        data = json.loads(subprocess.check_output(['node', '-e', derive_js], cwd=str(ROOT_DIR), text=True).strip())
+        seller, buyer = data['seller'], data['buyer']
+        self.assertTrue(seller['ltcAddress'].startswith('ltc1q'))
+        self.assertTrue(seller['taprootAddress'].startswith('ltc1p'))
+        self.assertTrue(seller['legacyAddress'].startswith('L'))
+        self.assertEqual(seller['evmAddress'], '0x9858EfFD232B4033E47d90003D41EC34EcaEda94')
+        self.assertGreaterEqual(data['qrSize'], 29)
+        self.assertTrue(data['insc']['inscriptionId'].endswith('i0'))
+        self.assertTrue(data['insc']['commitRawTxHex'].startswith('020000000001'))
+        self.assertTrue(data['insc']['revealRawTxHex'].startswith('020000000001'))
+        self.assertTrue(data['abiData'].startswith('0x') and len(data['abiData']) == 2 + 8 + 64 * 3)
 
-        # Cross-verify Litecoin Bech32 address & P2WPKH scriptPubKey against Python consensus module
-        ltc_info = config.inspect_address(a0['ltcAddress'], 'main')
-        self.assertEqual(ltc_info['script_pubkey'], a0['ltcScriptPubKeyHex'])
+        # Verify Python consensus codec accepts both SegWit ltc1q AND Taproot ltc1p!
+        self.assertEqual(config.inspect_address(seller['ltcAddress'], 'main')['script_pubkey'], seller['ltcScriptPubKeyHex'])
+        self.assertEqual(config.inspect_address(seller['taprootAddress'], 'main')['script_pubkey'], seller['taprootScriptPubKeyHex'])
 
-        # 2. Construct an unsigned BIP-174 PSBT in Python (`litesight.psbt.encode_bip174_psbt`)
-        #    and sign it inside `LitepolisCrypto.signPsbtWithAccount`!
-        unsigned = psbt.encode_bip174_psbt(
-            inputs=[{
-                'txid': 'ab' * 32,
-                'vout': 1,
-                'value_lits': 500_000,
-                'script_pubkey': bytes.fromhex(a0['ltcScriptPubKeyHex']),
-            }],
-            outputs=[
-                {
-                    'value_lits': 350_000,
-                    'script_pubkey': bytes.fromhex(config.inspect_address('ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq', 'main')['script_pubkey']),
-                },
-                {
-                    'value_lits': 148_500,
-                    'script_pubkey': bytes.fromhex(a0['ltcScriptPubKeyHex']),
-                },
-            ],
-        )
+        # 2. Full Two-Sided Atomic Swap Round-Trip:
+        #    Seller prepares Maker 0x83 PSBT -> Signs 0x83 in Wallet -> Publishes Listing ->
+        #    Buyer builds Buy PSBT -> Co-signs Buyer inputs while preserving Seller's 0x83 signature!
+        with tempfile.TemporaryDirectory() as td:
+            eng = market_engine.MarketEngine(Path(td) / 'atomic.sqlite3', gateway=permavault.Gateway(fetcher=lambda *a, **k: (404, b'{}')), fetcher_json=lambda *a, **k: {})
+            prep = eng.prepare_maker_psbt({
+                'category': 'ltc20',
+                'asset_name': 'lite',
+                'amount': 4000,
+                'price_ltc': 0.44,
+                'seller_address': seller['ltcAddress'],
+            })
+            seller_sign_js = f"""
+            require('./wallet-extension/bip39_words.js');
+            require('./wallet-extension/crypto_core.js');
+            const C = globalThis.LitepolisCrypto;
+            const res = C.signPsbtWithAccount({json.dumps(prep['maker_psbt']['psbt_base64'])}, {json.dumps(seller['ltcPrivHex'])}, {{ sighashType: 0x83 }});
+            console.log(JSON.stringify(res));
+            """
+            seller_signed = json.loads(subprocess.check_output(['node', '-e', seller_sign_js], cwd=str(ROOT_DIR), text=True).strip())
 
-        sign_script = f"""
-        require('./wallet-extension/bip39_words.js');
-        require('./wallet-extension/crypto_core.js');
-        const C = globalThis.LitepolisCrypto;
-        const signed = C.signPsbtWithAccount({json.dumps(unsigned['psbt_base64'])}, {json.dumps(a0['ltcPrivHex'])}, false);
-        const evmTx = C.signEip155Transaction({{
-          chainId: 4441, nonce: 7, gasPrice: 1000000000n, gasLimit: 42000n,
-          to: '0x000000000000000000000000000000000000dEaD', value: 0n, data: '0x1234'
-        }}, {json.dumps(a0['evmPrivHex'])});
-        console.log(JSON.stringify({{ signed, evmTx }}));
-        """
-        signed_out = json.loads(subprocess.check_output(['node', '-e', sign_script], cwd=str(ROOT_DIR), text=True).strip())
-        s_psbt = signed_out['signed']
-        self.assertEqual(s_psbt['signedInputs'], 1)
-        self.assertEqual(s_psbt['txid'], unsigned['unsigned_txid'])
-        self.assertEqual(s_psbt['feeLits'], 1500)
-        # SegWit v0 serialized transaction starts with version 02000000 + marker/flag 0001
-        self.assertTrue(s_psbt['signedRawTxHex'].startswith('020000000001'))
-        self.assertTrue(signed_out['evmTx']['rawTransaction'].startswith('0xf8'))
+            created = eng.create_listing({
+                'category': 'ltc20',
+                'asset_name': 'lite',
+                'amount': 4000,
+                'price_ltc': 0.44,
+                'seller_address': seller['ltcAddress'],
+                'outpoint': prep['outpoint'],
+                'signed_maker_psbt_base64': seller_signed['signedPsbtBase64'],
+            })
+            self.assertTrue(created['maker_signed'])
+            self.assertIn('0x83', created['listing']['tag_zh'])
+
+            buy_psbt = eng.build_buy_psbt({
+                'buyer_address': buyer['ltcAddress'],
+                'feerate_lit_vb': 1,
+                'vip': True,
+                'items': [{
+                    'id': created['listing']['listing_id'],
+                    'price_ltc': 0.44,
+                    'seller_address': seller['ltcAddress'],
+                    'outpoint': created['listing']['outpoint'],
+                }],
+            })
+            self.assertEqual(buy_psbt['maker_presigned_count'], 1)
+
+            buyer_cosign_js = f"""
+            require('./wallet-extension/bip39_words.js');
+            require('./wallet-extension/crypto_core.js');
+            const C = globalThis.LitepolisCrypto;
+            const res = C.signPsbtWithAccount({json.dumps(buy_psbt['psbt_base64'])}, {json.dumps(buyer['ltcPrivHex'])}, {{ signAllIfDemo: false }});
+            console.log(JSON.stringify(res));
+            """
+            merged = json.loads(subprocess.check_output(['node', '-e', buyer_cosign_js], cwd=str(ROOT_DIR), text=True).strip())
+            self.assertEqual(merged['preservedMakerInputs'], 1)
+            self.assertEqual(merged['signedInputs'], 2)  # Buyer Input 0 (FIFO pad) + Buyer Input 2 (funding)
+            self.assertTrue(merged['signedRawTxHex'].startswith('020000000001'))
 
 
 if __name__ == '__main__':

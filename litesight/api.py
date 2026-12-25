@@ -22,6 +22,10 @@ STATIC_FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
+    '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json; charset=utf-8'),
+    '/sw.js': ('sw.js', 'application/javascript; charset=utf-8'),
+    '/icon-192.png': ('icon-192.png', 'image/png'),
+    '/icon-512.png': ('icon-512.png', 'image/png'),
 }
 
 WALLET_EXT_FILES = {
@@ -110,6 +114,8 @@ def route_action(path, body):
     """`POST /v1/action/*`: strictly non-custodial persistent marketplace, PSBT, LiteID & broadcast actions."""
     eng = MARKET_ENGINE['engine']
     try:
+        if path == '/v1/action/prepare-maker-psbt':
+            return 200, eng.prepare_maker_psbt(body)
         if path == '/v1/action/create-listing':
             return 200, eng.create_listing(body)
         if path == '/v1/action/cancel-listing':
@@ -124,6 +130,8 @@ def route_action(path, body):
             return 200, eng.create_inscribe_order(body)
         if path == '/v1/action/broadcast-tx':
             return 200, eng.broadcast_raw_tx(body.get('tx_hex'))
+        if path == '/v1/action/broadcast-litvm-tx':
+            return 200, eng.broadcast_litvm_tx(body.get('tx_hex'))
     except (ValueError, ConsensusError, permavault.PermavaultError) as err:
         return 400, {'error': str(err)}
     except OSError as err:
@@ -600,7 +608,7 @@ def make_handler(index, lock):
             self.send_header('X-Frame-Options', 'DENY')
             self.send_header(
                 'Content-Security-Policy',
-                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
             )
             self.end_headers()
             self.wfile.write(body)
