@@ -96,11 +96,14 @@ a:hover { text-decoration: underline; }
 .topbar-inner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 62px;
+  gap: 8px;
+  min-height: 60px;
   padding-top: 6px;
   padding-bottom: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+@media (max-width: 1180px) {
+  .topbar-inner { flex-wrap: wrap; }
 }
 
 .brand {
@@ -147,9 +150,9 @@ a:hover { text-decoration: underline; }
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-muted);
-  font-size: 12.8px;
+  font-size: 12.2px;
   font-weight: 600;
-  padding: 7px 10px;
+  padding: 6px 8px;
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
@@ -164,8 +167,8 @@ a:hover { text-decoration: underline; }
 }
 
 .search-box {
-  flex: 1 1 175px;
-  max-width: 245px;
+  flex: 1 1 150px;
+  max-width: 210px;
   display: flex;
   align-items: center;
   gap: 6px;
