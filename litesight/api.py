@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import threading
+import time
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
@@ -62,6 +63,22 @@ def _load_mainnet_archive():
 PERMAWEB = {'gateway': permavault.Gateway()}
 LIVE_HUB = {'hub': live_hub.LiveHub(gateway=PERMAWEB['gateway'])}
 MARKET_ENGINE = {'engine': market_engine.MarketEngine('/tmp/litesight-state-v8.sqlite3', gateway=PERMAWEB['gateway'])}
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS = {}
+
+
+def _allow_write_rate(client_ip, limit=45, window_sec=60):
+    now = time.time()
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_BUCKETS.get(client_ip, ()) if now - t < window_sec]
+        if len(hits) >= limit:
+            _RATE_BUCKETS[client_ip] = hits
+            return False
+        hits.append(now)
+        if len(_RATE_BUCKETS) > 1024:
+            _RATE_BUCKETS.clear()
+        _RATE_BUCKETS[client_ip] = hits
+        return True
 
 
 def route_action(path, body):
@@ -569,6 +586,10 @@ def make_handler(index, lock):
             parsed = urlsplit(self.path)
             if not parsed.path.startswith('/v1/action/'):
                 self._send_json(405, {'error': 'POST allowed only on /v1/action/* endpoints'})
+                return
+            client_ip = (self.client_address[0] if self.client_address else '127.0.0.1')
+            if not _allow_write_rate(client_ip):
+                self._send_json(429, {'error': '操作过于频繁，请稍候再试 / Rate limit exceeded'})
                 return
             try:
                 clen = int(self.headers.get('Content-Length') or 0)

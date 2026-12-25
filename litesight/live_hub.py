@@ -1453,14 +1453,16 @@ class LiveHub:
                 return {
                     'ok': False,
                     'level': 'danger',
-                    'verdict_zh': f'❌ 拦截成功：${tick.upper()} 早在 {existing["deployed"]} 就已被部署！重复部署 100% 无效，直接帮你省下冤枉手续费。',
+                    'verdict_zh': f'防废单拦截：${tick.upper()} 早在 {existing["deployed"]} 就已被部署，重复部署无效，已直接为您拦截省下手续费。',
+                    'verdict_en': f'Guard Blocked: ${tick.upper()} was already deployed on {existing["deployed"]}. Duplicate deploy is invalid — fee saved.',
                     'existing': existing,
                 }
             payload = {'p': 'ltc-20', 'op': 'deploy', 'tick': tick, 'max': '21000000', 'lim': str(int(amt_num or 1000))}
             return {
                 'ok': True,
                 'level': 'safe',
-                'verdict_zh': f'✅ 绿灯通过：当前未发现 ${tick.upper()} 部署记录，可安全发起首次部署！',
+                'verdict_zh': f'绿灯通过：当前未发现 ${tick.upper()} 部署记录，可安全发起首次部署。',
+                'verdict_en': f'Clear to Deploy: No existing ${tick.upper()} deployment found on-chain.',
                 'payload': json.dumps(payload),
                 'quote': q,
             }
@@ -1470,14 +1472,16 @@ class LiveHub:
                 return {
                     'ok': False,
                     'level': 'danger',
-                    'verdict_zh': f'❌ 防废单拦截：${tick.upper()} 已 100% 全部铸造完毕（共 {existing["max_supply"]:,} 枚）！现在去刻 Mint 出来的是无效废卡，请直接去「交易市场」或「二层闪兑」购买真币。',
+                    'verdict_zh': f'防废单拦截：${tick.upper()} 已 100% 全部铸造完毕（共 {existing["max_supply"]:,} 枚）！现在刻录出来的是无效废卡，请前往「交易市场」或「二层闪兑」购买。',
+                    'verdict_en': f'Sold-Out Guard: ${tick.upper()} is 100% minted ({existing["max_supply"]:,} max supply). Minting now creates an invalid card — buy on Market or InSwap instead.',
                     'existing': existing,
                 }
             if existing and amt_num > existing['mint_limit']:
                 return {
                     'ok': False,
                     'level': 'danger',
-                    'verdict_zh': f'❌ 超出单张限额：${tick.upper()} 规定单张最多铸造 {existing["mint_limit"]} 枚（你填了 {int(amt_num)}），超额刻录会被判无效！已提醒你改回上限以内。',
+                    'verdict_zh': f'超出单张限额：${tick.upper()} 单张最多铸造 {existing["mint_limit"]} 枚（当前填写 {int(amt_num)}），超额刻录会被判无效，请调回上限以内。',
+                    'verdict_en': f'Limit Guard: ${tick.upper()} max per mint is {existing["mint_limit"]} (entered {int(amt_num)}). Reduce amount within limit.',
                     'existing': existing,
                 }
             lim_val = int(amt_num) if amt_num > 0 else (existing['mint_limit'] if existing else 1000)
@@ -1487,10 +1491,16 @@ class LiveHub:
                 if existing
                 else f'将生成 {rep} 张标准铸造铭文。'
             )
+            rem_note_en = (
+                f'{100.0 - existing["minted_pct"]:.1f}% supply remaining — batching {rep} cards for {lim_val * rep:,} {tick.upper()}.'
+                if existing
+                else f'Generating {rep} standard mint inscription(s).'
+            )
             return {
                 'ok': True,
                 'level': 'safe',
-                'verdict_zh': f'✅ 绿灯可抢打：{rem_note}',
+                'verdict_zh': f'预检绿灯可抢打：{rem_note}',
+                'verdict_en': f'Preflight Passed: {rem_note_en}',
                 'payload': json.dumps(payload),
                 'repeat': rep,
                 'total_minted': lim_val * rep,
@@ -1503,7 +1513,8 @@ class LiveHub:
         return {
             'ok': True,
             'level': 'safe',
-            'verdict_zh': f'✅ 标准转账铭文就绪：刻录确认后，该张 {val_int:,} {tick.upper()} 铭文即可用来上架挂单或直接转给买家。',
+            'verdict_zh': f'标准转账铭文就绪：刻录确认后，该张 {val_int:,} {tick.upper()} 铭文即可上架挂单或直接转给买家。',
+            'verdict_en': f'Transfer Card Ready: Once confirmed, this {val_int:,} {tick.upper()} inscription can be listed or transferred.',
             'payload': json.dumps(payload),
             'quote': q,
         }
@@ -1833,7 +1844,7 @@ class LiveHub:
                     active = [n for n in all_names if n.get('verdict') == 'valid_first']
                     dups = [n for n in all_names if n.get('verdict') == 'later_duplicate']
                     for n in active:
-                        valid_insc_labels[n.get('inscription_id')] = f"✅ 头号域名 {n.get('name')}"
+                        valid_insc_labels[n.get('inscription_id')] = f"头号域名 {n.get('name')}"
                     for n in dups:
                         dup_insc_ids.add(n.get('inscription_id'))
                     domains_summary = {
@@ -1858,21 +1869,21 @@ class LiveHub:
             runes = u.get('runes') or {}
             if not inscs and not runes:
                 cat = 'safe'
-                label = '🟢 纯净 LTC（可安全自由花费）'
+                label = '纯净 LTC（可安全自由花费）'
                 safe_lits += val
             elif inscs and all(i in dup_insc_ids for i in inscs) and not runes:
                 cat = 'reclaimable'
-                label = '♻️ 重名无效废铭文（可安全提取垫底 LTC）'
+                label = '重名无效废铭文（可安全提取垫底 LTC）'
                 reclaimable_lits += val
             else:
                 cat = 'protected'
                 first_label = next((valid_insc_labels[i] for i in inscs if i in valid_insc_labels), None)
                 if first_label:
-                    label = f'🛡️ 自动加锁保护 · {first_label}'
+                    label = f'自动加锁保护 · {first_label}'
                 elif runes:
-                    label = f'🛡️ 自动加锁保护 · 含符文资产 ({len(runes)} 种)'
+                    label = f'自动加锁保护 · 含符文资产 ({len(runes)} 种)'
                 else:
-                    label = f'🛡️ 自动加锁保护 · 含 {len(inscs)} 张链上铭文'
+                    label = f'自动加锁保护 · 含 {len(inscs)} 张链上铭文'
                 protected_lits += val
 
             if len(utxo_rows) < 30:

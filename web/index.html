@@ -3,50 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LITEPOLIS V8 · 莱特币官方生态级超级工作台（UniScan · LTC-20 · 原子集市 · 铭刻 · LitVM · LiteID）</title>
+  <title>LITEPOLIS · Digital Silver Ecosystem &amp; Litecoin Super-Hub</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- 顶部全球链上实时脉搏带 -->
+  <!-- Top Real-Time Chain Telemetry Strip -->
   <div class="chain-ribbon">
     <div class="container ribbon-inner" id="chainRibbon">
-      <span><i class="live-dot"></i> 正在直连莱特币主网、2,685万+ 铭文索引、Scrypt 算力网与 LitVM 二层节点...</span>
+      <span class="ribbon-item"><i class="live-dot"></i> Synchronizing Litecoin Mainnet &amp; LitVM L2...</span>
     </div>
   </div>
 
-  <!-- 旗舰主导航栏 -->
+  <!-- Primary Glass Topbar (Single-row on BOTH desktop and narrow/mobile!) -->
   <header class="topbar">
     <div class="container topbar-inner">
       <button class="brand" data-action="nav" data-route="overview" type="button">
-        <span class="brand-logo">Ł</span>
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
+            <path d="M18.4 6.5L13.7 21.8H24.2L23.2 25.5H8.2L11.1 16.2L8.4 17.1L9.2 14.3L12 13.4L14.2 6.5H18.4Z" fill="url(#ltcSilverGrad)"/>
+            <defs>
+              <linearGradient id="ltcSilverGrad" x1="8" y1="6" x2="24" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="60%" stop-color="#E2E8F0"/>
+                <stop offset="100%" stop-color="#93C5FD"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
         <span class="brand-text">
-          <span class="brand-name">LITEPOLIS <em class="brand-ver">PRO</em></span>
-          <span class="brand-sub" data-i18n="brandSub">莱特币全生态旗舰伙伴门户</span>
+          <span class="brand-name">LITEPOLIS <em class="brand-ver">APEX</em></span>
+          <span class="brand-sub" id="brandSubText">莱特币全球旗舰生态门户</span>
         </span>
       </button>
 
-      <nav class="nav-tabs" aria-label="主工作台导航">
-        <button class="nav-tab active" data-action="nav" data-route="overview" type="button" data-i18n="navOverview">总览 · 减半</button>
-        <button class="nav-tab" data-action="nav" data-route="explorer" type="button" data-i18n="navExplorer">UniScan · 算力</button>
-        <button class="nav-tab" data-action="nav" data-route="ltc20" type="button" data-i18n="navLtc20">LTC-20</button>
-        <button class="nav-tab" data-action="nav" data-route="market" type="button" data-i18n="navMarket">交易市场</button>
-        <button class="nav-tab" data-action="nav" data-route="inscribe" type="button" data-i18n="navInscribe">铭刻 · 档案馆</button>
-        <button class="nav-tab" data-action="nav" data-route="inswap" type="button" data-i18n="navInswap">二层 · LitVM</button>
-        <button class="nav-tab" data-action="nav" data-route="wallet" type="button" data-i18n="navWallet">钱包 · LiteID · 生态</button>
-      </nav>
+      <!-- Desktop Navigation (hidden on <=960px where native bottom dock activates) -->
+      <nav class="nav-tabs" id="desktopNav" aria-label="Primary Navigation"></nav>
 
-      <form class="search-box" id="globalSearchForm" autocomplete="off">
-        <span class="search-icon">⌕</span>
-        <input id="globalSearchInput" type="text" spellcheck="false"
-               placeholder="搜代号 / 888.ltc / 地址 / #区块 / TXID">
+      <!-- Spotlight Trigger Pill -->
+      <button class="spotlight-trigger" data-action="open-spotlight" type="button" id="spotlightBtn">
+        <span id="spotlightTriggerIcon"></span>
+        <span class="spotlight-placeholder" id="spotlightPlaceholder">搜索代币 / .ltc / 地址 / 区块</span>
         <kbd class="search-kbd">/</kbd>
-      </form>
+      </button>
 
       <div class="top-actions">
         <button id="langToggleBtn" class="btn-ghost btn-sm" data-action="toggle-lang" type="button">EN</button>
-        <button id="connectWalletBtn" class="btn-primary" data-action="open-wallet-modal" type="button" data-i18n="connectBtn">
-          连接钱包
-        </button>
+        <button id="connectWalletBtn" class="btn-primary" data-action="open-wallet-modal" type="button">连接钱包</button>
       </div>
     </div>
   </header>
@@ -54,33 +56,47 @@
   <main class="container main-content">
     <div id="toastBanner" class="toast hidden" role="status"></div>
 
-    <section id="view-overview" class="view-section"></section>
-    <section id="view-explorer" class="view-section hidden"></section>
-    <section id="view-ltc20" class="view-section hidden"></section>
-    <section id="view-market" class="view-section hidden"></section>
-    <section id="view-inscribe" class="view-section hidden"></section>
-    <section id="view-inswap" class="view-section hidden"></section>
-    <section id="view-wallet" class="view-section hidden"></section>
+    <section id="view-overview" class="view-section fade-in"></section>
+    <section id="view-explorer" class="view-section fade-in hidden"></section>
+    <section id="view-ltc20" class="view-section fade-in hidden"></section>
+    <section id="view-market" class="view-section fade-in hidden"></section>
+    <section id="view-inscribe" class="view-section fade-in hidden"></section>
+    <section id="view-inswap" class="view-section fade-in hidden"></section>
+    <section id="view-wallet" class="view-section fade-in hidden"></section>
   </main>
 
+  <!-- Native App-Style Frosted Bottom Navigation Dock for Mobile & Narrow Side Panes -->
+  <nav class="mobile-dock" id="mobileDock" aria-label="Mobile Navigation"></nav>
+
+  <!-- Spotlight Command & Universal Search Palette (/ or Cmd+K) -->
+  <div id="spotlightBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="spotlight-dialog">
+      <form id="spotlightForm" class="spotlight-input-bar" autocomplete="off">
+        <span id="spotlightModalIcon" class="dim"></span>
+        <input id="spotlightInput" type="text" spellcheck="false"
+               placeholder="输入 $LITE、888.ltc、ltc1...、0x...、#区块号 或 64位 TXID...">
+        <button class="btn-ghost btn-sm" data-action="close-spotlight" type="button">ESC</button>
+      </form>
+      <div id="spotlightSuggestions" class="spotlight-body"></div>
+    </div>
+  </div>
+
+  <!-- Universal Action & Inspector Modal -->
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-dialog" id="modalDialog">
       <div class="modal-head">
         <h3 id="modalTitle"></h3>
-        <button id="modalCloseBtn" class="btn-ghost" data-action="close-modal" type="button">✕</button>
+        <button id="modalCloseBtn" class="btn-ghost btn-sm" data-action="close-modal" type="button">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
     </div>
   </div>
 
   <footer class="container footer">
-    <div>
-      <strong>LITEPOLIS V8.0 · DIGITAL SILVER INFRASTRUCTURE</strong> ·
-      <span data-i18n="footerDesc">莱特币全链浏览器 · LTC-20 公立验钞 · BIP-174 免托管原子集市 · Scrypt 联合挖矿 · LitVM 二层闪兑 · LiteID 收款门牌</span>
-    </div>
-    <div style="display:flex;gap:14px;align-items:center;">
-      <button class="btn-ghost btn-sm" data-action="jump-partner-api" type="button">⚡ Open API &amp; 合约源码</button>
-      <span data-i18n="footerSafe">100% 免托管 · 零私钥接触 · 15 年零宕机数字白银底座</span>
+    <div id="footerLeftText"></div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+      <button class="btn-ghost btn-sm" data-action="jump-partner-api" type="button" id="footerApiBtn">Open API &amp; Contracts</button>
+      <span id="footerRightText"></span>
     </div>
   </footer>
 
