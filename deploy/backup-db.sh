@@ -2,7 +2,7 @@
 # Daily WAL-safe online SQLite backup for Litepolis state & index databases (14-day retention).
 set -euo pipefail
 BACKUP_DIR="/var/backups/litepolis"
-DATA_DIR="/opt/litesight/data"
+DATA_DIR="${1:-/var/lib/litesight}"
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR"
 
