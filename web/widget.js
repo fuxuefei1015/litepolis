@@ -23,7 +23,7 @@
     $('wCtaLink').textContent = '10秒免费体检钱包 & ETF雷达 → litepolis.com';
   }
 
-  let estTs = 0;
+  let estTs = Math.floor(Date.parse('2027-07-28T03:00:00Z') / 1000);
 
   async function syncPulse() {
     try {

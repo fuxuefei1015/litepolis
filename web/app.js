@@ -212,6 +212,16 @@
     '为 AI Agent 提供亚美分（$0.0001）即时微支付与链上永久身份存证': 'Sub-cent ($0.0001) instant Litecoin micropayments & on-chain identity for AI agents.',
     'PAY.LITE · 全球极速收银台': 'PAY.LITE · Global Instant Checkout',
     '全球跨境商户零门槛莱特币收款主页 · 2.5 分钟出块 · 15 年 100% 零宕机记录': 'Zero-fee global merchant Litecoin payment profile · 2.5-min blocks · 15 years 100% uptime.',
+    'Scrypt 母链结算层': 'Primary Scrypt Parent Chain',
+    '2027.07 减半 (6.25→3.125)': 'July 2027 Halving (6.25 → 3.125 LTC)',
+    '第一大联合挖矿收益源': 'Top Merged-Mining Cashflow Driver',
+    '日产 1440 万枚不减半，撑起矿工现金流底盘': '14.4M DOGE/day uncapped — stabilizes miner revenue post-halving',
+    'Bellscoin 复古矿币': 'Bellscoin Heritage PoW',
+    'AuxPoW 零额外电费同步双挖': 'Zero extra electricity via AuxPoW merged mining',
+    'Pepecoin Scrypt PoW': 'Pepecoin Scrypt PoW',
+    '社区活跃长尾矿币': 'High-engagement community AuxPoW coin',
+    '多币联合清结算': 'Multi-Coin Pool Payouts',
+    '矿池自动合并发放 + 支持换实物铜 CuTT 套保': 'Auto-settled by major pools at zero extra power draw',
   };
 
   function trBackend(val) {
@@ -1451,8 +1461,8 @@
     const coinRows = (m.merged_coins || []).map((c) => `
       <tr>
         <td><strong class="mono" style="color:#fff;">${esc(c.symbol)}</strong></td>
-        <td>${esc(c.role)}</td>
-        <td class="muted">${esc(c.share_note)}</td>
+        <td>${esc(trBackend(c.role))}</td>
+        <td class="muted">${esc(trBackend(c.share_note))}</td>
       </tr>`).join('');
 
     return `
