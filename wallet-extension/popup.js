@@ -593,7 +593,7 @@
           ${!IS_EMBEDDED ? `<button class="lw-icon-btn" data-lw="toggle-lang" type="button">${W.lang === 'zh' ? 'EN' : '中文'}</button>` : ''}
           ${W.unlocked ? `<button class="lw-icon-btn" data-lw="open-receive-quick" title="${tr('亮收款码', 'Receive QR')}" type="button">${ico('qr', 12)}</button>` : ''}
           ${W.unlocked ? `<button class="lw-icon-btn" data-lw="lock-vault" title="${tr('锁定钱包', 'Lock Wallet')}" type="button">${ico('lock', 12)}</button>` : ''}
-          ${IS_EMBEDDED ? `<button class="lw-icon-btn" data-lw="close-drawer" type="button">${ico('close', 13)}</button>` : ''}
+          ${IS_EMBEDDED ? `<button class="lw-icon-btn" data-lw="close-drawer" aria-label="${tr('关闭钱包面板', 'Close Wallet')}" title="${tr('关闭', 'Close')}" type="button">${ico('close', 13)}</button>` : ''}
         </div>
       </div>`;
   }
@@ -1296,6 +1296,12 @@
       isUnlocked: () => W.unlocked,
       getActiveDual: () => (W.unlocked ? activeAccount() : null),
     };
+
+    if (IS_EMBEDDED) {
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') closeEmbeddedDrawer();
+      });
+    }
 
     if (!window.litepolis) {
       window.litepolis = {

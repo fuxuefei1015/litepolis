@@ -31,6 +31,29 @@ SERVER_STARTED_AT = int(time.time())
 
 STATIC_FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
+    '/halving': ('index.html', 'text/html; charset=utf-8'),
+    '/overview': ('index.html', 'text/html; charset=utf-8'),
+    '/litvm': ('index.html', 'text/html; charset=utf-8'),
+    '/inswap': ('index.html', 'text/html; charset=utf-8'),
+    '/earn': ('index.html', 'text/html; charset=utf-8'),
+    '/etf': ('index.html', 'text/html; charset=utf-8'),
+    '/mining': ('index.html', 'text/html; charset=utf-8'),
+    '/shield': ('index.html', 'text/html; charset=utf-8'),
+    '/wallet': ('index.html', 'text/html; charset=utf-8'),
+    '/uniscan': ('index.html', 'text/html; charset=utf-8'),
+    '/explorer': ('index.html', 'text/html; charset=utf-8'),
+    '/ordinals': ('index.html', 'text/html; charset=utf-8'),
+    '/ltc20': ('index.html', 'text/html; charset=utf-8'),
+    '/market': ('index.html', 'text/html; charset=utf-8'),
+    '/inscribe': ('index.html', 'text/html; charset=utf-8'),
+    '/about': ('about.html', 'text/html; charset=utf-8'),
+    '/about.html': ('about.html', 'text/html; charset=utf-8'),
+    '/contact': ('about.html', 'text/html; charset=utf-8'),
+    '/faq': ('faq.html', 'text/html; charset=utf-8'),
+    '/faq.html': ('faq.html', 'text/html; charset=utf-8'),
+    '/docs': ('faq.html', 'text/html; charset=utf-8'),
+    '/terms': ('terms.html', 'text/html; charset=utf-8'),
+    '/terms.html': ('terms.html', 'text/html; charset=utf-8'),
     '/privacy': ('privacy.html', 'text/html; charset=utf-8'),
     '/privacy.html': ('privacy.html', 'text/html; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
@@ -821,6 +844,12 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 with lock:
                     status, payload = route_api(index, path, flat_q)
                 self._send_json(status, payload, extra_headers=g_headers)
+                return
+
+            accept_hdr = (self.headers.get('Accept') or '').lower()
+            not_found_html = WEB_DIR / '404.html'
+            if not path.startswith('/v1/') and 'text/html' in accept_hdr and not_found_html.is_file():
+                self._send_bytes(404, 'text/html; charset=utf-8', not_found_html.read_bytes())
                 return
 
             self._send_json(404, {'error': 'not found'})

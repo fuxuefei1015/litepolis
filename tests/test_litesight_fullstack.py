@@ -148,6 +148,11 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
         self.assertIn(b'LITEPOLIS', html)
         self.assertIn('Content-Security-Policy', hdrs)
 
+        for spa_or_doc in ('/halving', '/litvm', '/earn', '/mining', '/shield', '/uniscan', '/ordinals', '/about', '/faq', '/docs', '/terms', '/contact', '/privacy'):
+            st_p, _, body_p = get(spa_or_doc)
+            self.assertEqual(st_p, 200, spa_or_doc)
+            self.assertIn(b'LITEPOLIS', body_p)
+
         endpoints = (
             '/v1/overview',
             '/v1/mweb',

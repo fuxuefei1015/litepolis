@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c18">
+  <title>常见问题与使用文档 · FAQ &amp; Docs · LITEPOLIS</title>
+  <meta name="description" content="Litecoin 2027 Halving, LitVM L2, LTC Yield, Scrypt 7-Coin Mining, Wallet Anti-Burn Shield &amp; Open API FAQ and Documentation.">
+  <link rel="canonical" href="https://litepolis.com/faq">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif; background: #060a14; color: #e2e8f0; line-height: 1.72; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 36px 20px 72px; }
+    .card { background: #0c1428; border: 1px solid rgba(148,163,184,0.22); border-radius: 16px; padding: 26px; margin-top: 18px; }
+    h1 { margin: 0 0 8px; font-size: 25px; color: #fff; }
+    h2 { margin: 22px 0 8px; font-size: 17.5px; color: #93c5fd; }
+    p, li { color: #cbd5e1; font-size: 14.5px; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: rgba(148,163,184,0.14); padding: 2px 6px; border-radius: 6px; font-size: 13px; color: #bae6fd; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.4); color: #7dd3fc; font-size: 12px; font-weight: 700; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .nav-links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <a href="/">← 返回 LITEPOLIS 首页 (Back to Portal)</a>
+      <span class="badge">2027 Guide · FAQ &amp; Open API Docs</span>
+    </div>
+
+    <div class="card">
+      <h1>常见问题与快速指南 / FAQ &amp; Quick Documentation</h1>
+
+      <h2>Q1：莱特币 2027 第四次减半具体是什么时候？会有什么影响？</h2>
+      <p>莱特币每 <code>840,000</code> 个区块减半一次，第四次减半发生在区块高度 <code>#3,360,000</code>（按 2.5 分钟出块预计在 <strong>2027 年 7 月 27—28 日前后</strong>）。届时每个区块奖励将从 <code>6.25 LTC</code> 降至 <code>3.125 LTC</code>，每日新增产出从约 3,600 枚砍半至 1,800 枚。您可在 <a href="/halving">减半 · 总览</a> 查看精确到秒的实时区块倒计时。</p>
+
+      <h2>Q2：做「钱包防误烧体检」需要连接钱包或输入助记词吗？</h2>
+      <p><strong>完全不需要！</strong>您只需在首页或 <a href="/shield">体检 · 名片</a> 输入公开的莱特币地址（<code>ltc1...</code> / <code>L...</code> / <code>M...</code>）、二层 <code>0x...</code> 地址或 <code>.ltc</code> 域名，系统就会只读扫描公开账本，帮您区分「可放心花费的纯净 LTC」、「含珍贵铭文/域名的自动保护资产」以及「可安全提取回真 LTC 的重名旧废卡」。</p>
+
+      <h2>Q3：什么是 LitVM 二层（Chain ID 4441）？普通人怎么参与？</h2>
+      <p>LitVM 是兼容以太坊智能合约并采用零知识证明的莱特币二层网络（原生 Gas 为 <code>zkLTC</code>）。目前处于 LiteForge 测试网阶段，您可以在 <a href="/litvm">二层 · 空投</a> 一键把 LitVM 网络添加到 MetaMask 或 OKX 钱包、前往官方水龙头免费领测试币、完成链上打卡并体验六大重点生态项目。</p>
+
+      <h2>Q4：手里的莱特币怎么安全赚取收益（cbLTC / yLTC）？</h2>
+      <p>前往 <a href="/earn">生息 · 机构</a> 板块，您可以横向对比 Coinbase 在 Base 链发行的 1:1 锚定资产 <code>cbLTC</code> 借贷池，以及面向 LitVM 生态设计的标准 <code>ERC-4626</code> 非托管生息策略，输入持币数量即可预估不同周期的净收益并核验底层合约。</p>
+
+      <h2>Q5：为什么要注意 <code>.ltc</code> 域名的「双标准」区别？</h2>
+      <p>莱特币社区目前同时存在两类 <code>.ltc</code> 域名：① 基于主网 Ordinals「先到先得」刻录的链上铭文 <code>.ltc</code>；② 莱特币基金会官方移动钱包 Nexus Wallet 支持的 Unstoppable Domains <code>.ltc</code>。在转账或绑定收款名片时，请务必核对最终解析出的 <code>ltc1...</code> 收款地址。</p>
+
+      <h2>Q6：如何直接分享某个具体工具给朋友或粉丝（达人深链与 API）？</h2>
+      <ul>
+        <li>直达网址：<a href="/halving">/halving</a>（减半总览）、<a href="/litvm">/litvm</a>（二层空投）、<a href="/earn">/earn</a>（生息与 ETF）、<a href="/mining">/mining</a>（一挖七币测算）、<a href="/shield">/shield</a>（钱包体检与达人返佣）、<a href="/uniscan">/uniscan</a>（主网浏览器）、<a href="/ordinals">/ordinals</a>（铭文工具箱）。</li>
+        <li>语言与推广参数：在任意网址后加 <code>?lang=en</code> 或 <code>?lang=zh</code> 可指定显示语言；加 <code>?ref=您的代号</code> 可追踪达人推广归因。</li>
+        <li>公开只读 API：支持 <code>GET /v1/live/pulse</code>、<code>GET /v1/ecosystem</code>、<code>GET /v1/earn/vaults</code>、<code>GET /v1/live/mining</code>、<code>GET /v1/live/wallet?q=888.ltc</code> 等标准 JSON 接口。</li>
+      </ul>
+
+      <div class="nav-links">
+        <a href="/">首页 / Portal</a>
+        <a href="/about">关于我们 / About</a>
+        <a href="/terms">服务条款 / Terms</a>
+        <a href="/privacy">隐私政策 / Privacy</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
