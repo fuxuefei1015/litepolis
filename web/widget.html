@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c18">
+  <title>Litecoin 2027 Halving Live Widget &amp; OBS Overlay · LITEPOLIS</title>
+  <meta name="description" content="Embeddable real-time Litecoin 2027 Halving (#3,360,000) countdown widget and streamer OBS overlay powered by LITEPOLIS.">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", sans-serif;
+      color: #f8fafc;
+    }
+    .widget-shell {
+      background: radial-gradient(circle at 88% 15%, rgba(56,189,248,0.22), transparent 52%),
+                  linear-gradient(135deg, rgba(11,18,35,0.96), rgba(6,10,20,0.98));
+      border: 1px solid rgba(226,232,240,0.26);
+      border-radius: 16px;
+      padding: 16px 18px;
+      max-width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.14);
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; font-weight: 800; font-size: 13.5px; letter-spacing: 0.05em; }
+    .crest { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(145deg, #60a5fa, #2563eb); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 14px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.4); color: #6ee7b7; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .mid { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+    .title { font-size: 12px; color: #94a3b8; font-weight: 600; margin-bottom: 4px; }
+    .timer { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
+    .num { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+    .unit { font-size: 11.5px; color: #94a3b8; font-weight: 700; margin-right: 4px; }
+    .metrics { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .m-box { background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.16); border-radius: 10px; padding: 7px 11px; }
+    .m-lbl { font-size: 10.5px; color: #94a3b8; font-family: -apple-system, sans-serif; }
+    .m-val { font-size: 13.5px; font-weight: 800; color: #f8fafc; margin-top: 1px; }
+    .bar-bg { width: 100%; height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; margin: 12px 0 8px; }
+    .bar-fg { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #38bdf8, #f8fafc); width: 85.32%; transition: width 0.4s; }
+    .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #94a3b8; font-family: ui-monospace, monospace; }
+    .cta { color: #38bdf8; text-decoration: none; font-weight: 700; font-family: -apple-system, sans-serif; }
+    .cta:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="widget-shell">
+    <div class="top">
+      <a id="wBrandLink" class="brand" href="https://litepolis.com/" target="_blank" rel="noopener">
+        <span class="crest">Ł</span>
+        <span>LITEPOLIS · 2027 HALVING</span>
+      </a>
+      <span class="pill"><span class="dot"></span><span id="wLiveTag">LIVE MAINNET</span></span>
+    </div>
+    <div class="mid">
+      <div>
+        <div class="title" id="wSubLabel">Countdown to Block #3,360,000 (6.25 → 3.125 LTC)</div>
+        <div class="timer">
+          <span class="num" id="wDays">214</span><span class="unit" id="uD">D</span>
+          <span class="num" id="wHrs">02</span><span class="unit" id="uH">H</span>
+          <span class="num" id="wMins">00</span><span class="unit" id="uM">M</span>
+          <span class="num" id="wSecs">00</span><span class="unit" id="uS">S</span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="m-box"><div class="m-lbl" id="lPrice">LTC Price</div><div class="m-val" id="vPrice">$--</div></div>
+        <div class="m-box"><div class="m-lbl" id="lHeight">Block Height</div><div class="m-val" id="vHeight">#--</div></div>
+        <div class="m-box"><div class="m-lbl" id="lHash">Scrypt Hashrate</div><div class="m-val" id="vHash">-- PH/s</div></div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fg" id="wProgBar"></div></div>
+    <div class="foot">
+      <span id="wFootLeft">Cycle Progress: 85.3% · Est. 2027-07-28</span>
+      <a id="wCtaLink" class="cta" href="https://litepolis.com/" target="_blank" rel="noopener">Free Wallet &amp; ETF Radar → litepolis.com</a>
+    </div>
+  </div>
+  <script src="/widget.js"></script>
+</body>
+</html>

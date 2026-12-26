@@ -28,6 +28,7 @@ DUST_FLOOR_LITS = psbt.DUST_FLOOR_LITS
 OUTPOINT_RE = re.compile(r'^[0-9a-fA-F]{64}:\d{1,4}$')
 HEX_TX_RE = re.compile(r'^[0-9a-fA-F]{120,200000}$')
 HANDLE_RE = re.compile(r'^[a-zA-Z0-9_\u4e00-\u9fa5-]{1,42}\.(ltc|lite|lits)$')
+REF_CODE_RE = re.compile(r'^[a-zA-Z0-9_\u4e00-\u9fa5._-]{2,42}$')
 LITECOINSPACE_API = 'https://litecoinspace.org/api'
 
 # Platform fee recipient (transparent public treasury P2WPKH script: ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq)
@@ -77,6 +78,17 @@ STATE_DDL = (
         batch_yaml TEXT NOT NULL,
         payload_preview TEXT NOT NULL,
         created_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS kol_referrals (
+        ref_code TEXT PRIMARY KEY,
+        unique_visitors INTEGER NOT NULL DEFAULT 0,
+        wallet_scans INTEGER NOT NULL DEFAULT 0,
+        tool_uses INTEGER NOT NULL DEFAULT 0,
+        poster_shares INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
     )
     """,
 )
@@ -129,6 +141,7 @@ class MarketEngine:
             'last_pruned': 0,
             'total_pruned': 0,
         }
+        self._kol_dedup = set()
         self._init_db()
 
     def _connect(self):
@@ -900,4 +913,131 @@ class MarketEngine:
             'txid': txid,
             'chain_id': 4441,
             'rpc': 'https://rpc.testnet.liteforge.zeeve.net',
+        }
+
+    # ==================================================================
+    # 7. Privacy-Preserving KOL & Creator Referral Attribution Engine
+    # ==================================================================
+
+    @staticmethod
+    def _kol_points_and_tier(row_dict):
+        v = int(row_dict.get('unique_visitors') or 0)
+        s = int(row_dict.get('wallet_scans') or 0)
+        u = int(row_dict.get('tool_uses') or 0)
+        p = int(row_dict.get('poster_shares') or 0)
+        pts = v * 10 + s * 35 + u * 20 + p * 50
+        if pts >= 5000:
+            tier = 'DIAMOND_AMBASSADOR'
+        elif pts >= 1200:
+            tier = 'GOLD_PARTNER'
+        elif pts >= 250:
+            tier = 'SILVER_CREATOR'
+        else:
+            tier = 'PIONEER_SEED'
+        return pts, tier
+
+    def record_kol_event(self, payload, client_ip='127.0.0.1'):
+        raw_ref = str((payload or {}).get('ref') or '').strip().lower()
+        if not REF_CODE_RE.match(raw_ref):
+            raise ValueError('无效的推广代号（仅支持 2~42 位字母、数字、点或短横线）')
+        ev = str((payload or {}).get('event') or 'visit').strip().lower()
+        if ev not in ('visit', 'scan', 'tool', 'share'):
+            ev = 'tool'
+        now = int(time.time())
+        bucket = (now // 3600) if ev == 'visit' else (now // 12)
+        dedup_hash = hashlib.sha256(f'lp-kol:{bucket}:{client_ip}:{raw_ref}:{ev}'.encode('utf-8')).hexdigest()[:24]
+
+        col_map = {
+            'visit': 'unique_visitors',
+            'scan': 'wallet_scans',
+            'tool': 'tool_uses',
+            'share': 'poster_shares',
+        }
+        col = col_map[ev]
+
+        with self._lock, self._connect() as conn:
+            is_new = dedup_hash not in self._kol_dedup
+            if is_new:
+                if len(self._kol_dedup) > 8192:
+                    self._kol_dedup.clear()
+                self._kol_dedup.add(dedup_hash)
+                conn.execute(
+                    f"""
+                    INSERT INTO kol_referrals (ref_code, unique_visitors, wallet_scans, tool_uses, poster_shares, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(ref_code) DO UPDATE SET
+                        {col} = {col} + 1,
+                        updated_at = excluded.updated_at
+                    """,
+                    (
+                        raw_ref,
+                        1 if ev == 'visit' else 0,
+                        1 if ev == 'scan' else 0,
+                        1 if ev == 'tool' else 0,
+                        1 if ev == 'share' else 0,
+                        now,
+                        now,
+                    ),
+                )
+                conn.commit()
+            row = conn.execute('SELECT * FROM kol_referrals WHERE ref_code = ?', (raw_ref,)).fetchone()
+            item = dict(row) if row else {
+                'ref_code': raw_ref,
+                'unique_visitors': 0,
+                'wallet_scans': 0,
+                'tool_uses': 0,
+                'poster_shares': 0,
+                'created_at': now,
+                'updated_at': now,
+            }
+        pts, tier = self._kol_points_and_tier(item)
+        return {'ok': True, 'counted': is_new, 'stats': {**item, 'points': pts, 'tier': tier}}
+
+    def get_kol_stats(self, ref_code=''):
+        clean_ref = str(ref_code or '').strip().lower()
+        now = int(time.time())
+        with self._lock, self._connect() as conn:
+            target_row = None
+            if clean_ref and REF_CODE_RE.match(clean_ref):
+                r = conn.execute('SELECT * FROM kol_referrals WHERE ref_code = ?', (clean_ref,)).fetchone()
+                if r:
+                    target_row = dict(r)
+            top_rows = conn.execute(
+                """
+                SELECT *,
+                       (unique_visitors * 10 + wallet_scans * 35 + tool_uses * 20 + poster_shares * 50) AS points
+                FROM kol_referrals
+                ORDER BY points DESC, updated_at DESC
+                LIMIT 10
+                """
+            ).fetchall()
+
+        if target_row is None:
+            target_row = {
+                'ref_code': clean_ref or '888.ltc',
+                'unique_visitors': 0,
+                'wallet_scans': 0,
+                'tool_uses': 0,
+                'poster_shares': 0,
+                'created_at': now,
+                'updated_at': now,
+            }
+        pts, tier = self._kol_points_and_tier(target_row)
+        board = []
+        for idx, tr in enumerate(top_rows):
+            d = dict(tr)
+            p_val, t_val = self._kol_points_and_tier(d)
+            board.append({
+                'rank': idx + 1,
+                'ref_code': d['ref_code'],
+                'unique_visitors': d['unique_visitors'],
+                'wallet_scans': d['wallet_scans'],
+                'tool_uses': d['tool_uses'],
+                'poster_shares': d['poster_shares'],
+                'points': p_val,
+                'tier': t_val,
+            })
+        return {
+            'profile': {**target_row, 'points': pts, 'tier': tier},
+            'leaderboard': board,
         }

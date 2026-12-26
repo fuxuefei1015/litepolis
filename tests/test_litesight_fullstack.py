@@ -147,11 +147,58 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertIn(b'LITEPOLIS', html)
         self.assertIn('Content-Security-Policy', hdrs)
+        self.assertEqual(hdrs.get('X-Frame-Options'), 'DENY')
+        self.assertNotIn('frame-ancestors *', hdrs.get('Content-Security-Policy', ''))
 
         for spa_or_doc in ('/halving', '/litvm', '/earn', '/mining', '/shield', '/uniscan', '/ordinals', '/about', '/faq', '/docs', '/terms', '/contact', '/privacy'):
             st_p, _, body_p = get(spa_or_doc)
             self.assertEqual(st_p, 200, spa_or_doc)
             self.assertIn(b'LITEPOLIS', body_p)
+
+        # V13.0 Dynamic SSR SEO & Canonical Differentiation
+        _, _, mining_en = get('/mining?lang=en')
+        self.assertIn(b'Scrypt 7-Coin Merged-Mining Calculator', mining_en)
+        self.assertIn(b'rel="canonical" href="https://litepolis.com/mining"', mining_en)
+        _, _, shield_zh = get('/shield?lang=zh')
+        self.assertIn('防误烧体检'.encode('utf-8'), shield_zh)
+        self.assertIn(b'rel="canonical" href="https://litepolis.com/shield"', shield_zh)
+
+        # V13.0 Streamer / Website Live Halving Widget framing headers
+        st_w, hdrs_w, body_w = get('/widget?lang=en&ref=testkol')
+        self.assertEqual(st_w, 200)
+        self.assertNotIn('X-Frame-Options', hdrs_w)
+        self.assertIn('frame-ancestors *', hdrs_w.get('Content-Security-Policy', ''))
+        self.assertIn(b'/widget.js', body_w)
+
+        # V13.0 Server-Side Deduplicated KOL Referral Attribution & Leaderboard
+        def post_json(path, obj, xff='203.0.113.10'):
+            raw = json.dumps(obj).encode('utf-8')
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+            try:
+                conn.request('POST', path, body=raw, headers={'Content-Type': 'application/json', 'Content-Length': str(len(raw)), 'X-Forwarded-For': xff})
+                r = conn.getresponse()
+                return r.status, json.loads(r.read())
+            finally:
+                conn.close()
+
+        st_r1, p_r1 = post_json('/v1/action/track-ref', {'ref': 'ChikunKOL.ltc', 'event': 'visit'}, xff='198.51.100.7')
+        self.assertEqual(st_r1, 200)
+        self.assertTrue(p_r1['counted'])
+        st_r2, p_r2 = post_json('/v1/action/track-ref', {'ref': 'chikunkol.ltc', 'event': 'visit'}, xff='198.51.100.7')
+        self.assertEqual(st_r2, 200)
+        self.assertFalse(p_r2['counted'])  # Same IP within same hour deduplicated!
+        st_r3, p_r3 = post_json('/v1/action/track-ref', {'ref': 'chikunkol.ltc', 'event': 'scan'}, xff='198.51.100.7')
+        self.assertEqual(st_r3, 200)
+        self.assertTrue(p_r3['counted'])
+        self.assertEqual(p_r3['stats']['unique_visitors'], 1)
+        self.assertEqual(p_r3['stats']['wallet_scans'], 1)
+        self.assertEqual(p_r3['stats']['points'], 45)
+
+        st_ks, _, body_ks = get('/v1/live/kol-stats?ref=chikunkol.ltc')
+        self.assertEqual(st_ks, 200)
+        ks_json = json.loads(body_ks)
+        self.assertEqual(ks_json['profile']['points'], 45)
+        self.assertGreaterEqual(len(ks_json['leaderboard']), 1)
 
         endpoints = (
             '/v1/overview',

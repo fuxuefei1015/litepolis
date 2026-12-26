@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://litepolis.com/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://litepolis.com/halving</loc><changefreq>hourly</changefreq><priority>0.95</priority></url>
   <url><loc>https://litepolis.com/litvm</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://litepolis.com/earn</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://litepolis.com/mining</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://litepolis.com/shield</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://litepolis.com/uniscan</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://litepolis.com/ordinals</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://litepolis.com/uniscan</loc><changefreq>hourly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://litepolis.com/ordinals</loc><changefreq>daily</changefreq><priority>0.75</priority></url>
+  <url><loc>https://litepolis.com/widget</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://litepolis.com/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://litepolis.com/faq</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://litepolis.com/faq</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
   <url><loc>https://litepolis.com/terms</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://litepolis.com/privacy</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
 </urlset>

@@ -56,6 +56,9 @@ STATIC_FILES = {
     '/terms.html': ('terms.html', 'text/html; charset=utf-8'),
     '/privacy': ('privacy.html', 'text/html; charset=utf-8'),
     '/privacy.html': ('privacy.html', 'text/html; charset=utf-8'),
+    '/widget': ('widget.html', 'text/html; charset=utf-8'),
+    '/widget.html': ('widget.html', 'text/html; charset=utf-8'),
+    '/widget.js': ('widget.js', 'application/javascript; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
     '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json; charset=utf-8'),
@@ -64,9 +67,129 @@ STATIC_FILES = {
     '/icon-512.png': ('icon-512.png', 'image/png'),
     '/favicon.ico': ('icon-192.png', 'image/png'),
     '/og-card.png': ('og-card.png', 'image/png'),
+    '/x-header-1500x500.png': ('x-header-1500x500.png', 'image/png'),
     '/robots.txt': ('robots.txt', 'text/plain; charset=utf-8'),
     '/sitemap.xml': ('sitemap.xml', 'application/xml; charset=utf-8'),
 }
+
+SPA_ROUTE_SEO = {
+    '/': {
+        'canonical': '/',
+        'title_en': 'LITEPOLIS · Litecoin 2027 Halving Countdown, Spot ETF & Layer-2 Super-Portal',
+        'title_zh': 'LITEPOLIS · 莱特币 2027 减半倒计时、现货 ETF 与二层生态总入口',
+        'desc_en': 'Live Litecoin 2027 Halving #4 (#3,360,000) countdown, Nasdaq Spot ETF (LTCC) & corporate treasury radar, LitVM Layer-2 airdrop quests, LTC yield & 10s wallet anti-burn scan.',
+        'desc_zh': '实时追踪莱特币 2027 第四次减半 (#3,360,000) 倒计时、纳斯达克现货 ETF (LTCC) 与美股财库、LitVM 二层空投交互、LTC 安全生息比价与 10 秒免费钱包防误烧体检。',
+    },
+    '/halving': {
+        'canonical': '/halving',
+        'title_en': 'Litecoin 2027 Halving Countdown (#3,360,000) & Inflation Schedule · LITEPOLIS',
+        'title_zh': '2027 莱特币第四次减半精确倒计时 (#3,360,000) 与通胀减半曲线 · LITEPOLIS',
+        'desc_en': 'Real-time Litecoin 2027 4th Halving block countdown (6.25 to 3.125 LTC), supply issuance curve, post-halving ~1.80% inflation rate & live 3D block conveyor.',
+        'desc_zh': '莱特币 2027 年第 3,360,000 区块奖励减半（6.25 降至 3.125 LTC）实时秒级倒计时、六次减半通胀率曲线与 3D 实时出块大屏。',
+    },
+    '/litvm': {
+        'canonical': '/litvm',
+        'title_en': 'LitVM Layer-2 Ecosystem Directory, zkLTC Faucet & Airdrop Quests · LITEPOLIS',
+        'title_zh': 'LitVM 二层生态项目导航、zkLTC 水龙头与空投交互打卡中心 · LITEPOLIS',
+        'desc_en': 'Explore LitVM (Chain ID 4441): 1-click network setup, free zkLTC faucet, verifiable on-chain check-in, 6 core ecosystem apps (Lithium, LiteSwap, Grail Bridge) & 0x activity checker.',
+        'desc_zh': '一站式玩转莱特币二层 LitVM (Chain 4441)：一键添加网络、官方免费领水、真实链上打卡、六大核心生态项目导航与 0x 地址活跃度快查。',
+    },
+    '/earn': {
+        'canonical': '/earn',
+        'title_en': 'Litecoin Yield Comparator (Base cbLTC & yLTC) & Spot ETF Radar · LITEPOLIS',
+        'title_zh': '全网 LTC 安全生息比价台 (Base cbLTC / yLTC) 与华尔街 ETF 雷达 · LITEPOLIS',
+        'desc_en': 'Compare non-custodial Litecoin yield across Base cbLTC lending pools and ERC-4626 vaults while tracking Canary LTCC Spot ETF, Lite Strategy (~930K LTC) & Canton cLTC.',
+        'desc_zh': '告别莱特币放冷钱包零收益：横向对比 Base 链 cbLTC 真实借贷池与非托管 ERC-4626 策略，实时追踪美股现货 ETF (LTCC) 与上市公司财库持仓。',
+    },
+    '/mining': {
+        'canonical': '/mining',
+        'title_en': 'Litecoin Scrypt 7-Coin Merged-Mining Calculator & 2027 Halving Shutdown Test · LITEPOLIS',
+        'title_zh': '莱特币 Scrypt 一挖七币矿机日收益计算器 & 2027 减半关机电价沙盘 · LITEPOLIS',
+        'desc_en': 'Calculate daily ASIC profitability (Antminer L11 Pro, L9, ElphaPex DG1+, L7) across LTC + DOGE + BELLS + PEP + LKY + DINGO and test post-2027 halving break-even electricity rates.',
+        'desc_zh': '实时测算蚂蚁 L11 Pro / L9 / L7 一挖七币（LTC+DOGE+BELLS+PEP+LKY+DINGO）每日净赚与 2027 年 7 月减半前后的安全关机电价线。',
+    },
+    '/shield': {
+        'canonical': '/shield',
+        'title_en': 'Free 10s Litecoin Wallet Anti-Burn Audit, .ltc Pay Card & KOL Referrals · LITEPOLIS',
+        'title_zh': '10 秒免费莱特币钱包防误烧体检、.ltc 收款名片与达人推广中心 · LITEPOLIS',
+        'desc_en': '100% read-only Litecoin UTXO anti-burn scanner: protect valuable .ltc domains & inscriptions, reclaim trapped LTC dust, publish .ltc payment cards & track creator referral stats.',
+        'desc_zh': '免登录、零私钥接触的莱特币全链资产体检：自动锁死珍贵 .ltc 域名与铭文，找回废卡垫底真 LTC，支持达人自助生成推广链接并查看实时引流统计。',
+    },
+    '/uniscan': {
+        'canonical': '/uniscan',
+        'title_en': 'UniScan Litecoin Mainnet Block, Live Mempool, Runes & Ordinals Explorer · LITEPOLIS',
+        'title_zh': 'UniScan 莱特币主网区块、实时内存池、符文与 2,685 万铭文浏览器 · LITEPOLIS',
+        'desc_en': 'Fast, open-source Litecoin blockchain explorer for confirmed blocks, live mempool transactions, 689+ Runes, and 26.85M+ Ordinals inscriptions.',
+        'desc_zh': '极速开源的莱特币主网浏览器：支持区块高度、64 位交易哈希、实时内存池广播、主网符文总榜与 2,685 万链上铭文透视。',
+    },
+    '/ordinals': {
+        'canonical': '/ordinals',
+        'title_en': 'Litecoin Ordinals Toolkit: LTC-20 3-Ruleset Directory & Non-Custodial PSBT · LITEPOLIS',
+        'title_zh': '莱特币铭文老玩家工具箱：LTC-20 三规对账、免托管实盘与永久档案馆 · LITEPOLIS',
+        'desc_en': 'Open-consensus LTC-20 token ledger reconciled across 3 rulesets, UTXO-verified BIP-174 atomic swap listings, and PermaVault on-chain archiver.',
+        'desc_zh': '服务存量铭文玩家的集成工具台：同时对齐三套账本规则的 LTC-20 行情榜、点对点 0x83 原子挂单与大文件链上永久档案馆。',
+    },
+}
+for _alias, _canon in (
+    ('/overview', '/halving'),
+    ('/inswap', '/litvm'),
+    ('/etf', '/earn'),
+    ('/wallet', '/shield'),
+    ('/explorer', '/uniscan'),
+    ('/ltc20', '/ordinals'),
+    ('/market', '/ordinals'),
+    ('/inscribe', '/ordinals'),
+):
+    SPA_ROUTE_SEO[_alias] = SPA_ROUTE_SEO[_canon]
+
+
+def _esc_attr(s):
+    return (
+        str(s or '')
+        .replace('&', '&amp;')
+        .replace('"', '&quot;')
+        .replace('<', '&lt;')
+        .replace('>', '&gt;')
+    )
+
+
+def _render_seo_index_html(raw_html_bytes, path, query_dict, accept_lang=''):
+    meta = SPA_ROUTE_SEO.get(path)
+    if not meta:
+        return raw_html_bytes
+    q_lang = (query_dict.get('lang') or '').strip().lower()
+    if q_lang in ('zh', 'en'):
+        use_zh = q_lang == 'zh'
+    else:
+        use_zh = 'zh' in (accept_lang or '').lower()
+    html = raw_html_bytes.decode('utf-8')
+    title = _esc_attr(meta['title_zh'] if use_zh else meta['title_en'])
+    desc = _esc_attr(meta['desc_zh'] if use_zh else meta['desc_en'])
+    canon_path = meta['canonical']
+    canon_url = f'https://litepolis.com{canon_path}'
+    html_lang = 'zh-CN' if use_zh else 'en'
+
+    html = html.replace('<html lang="zh-CN">', f'<html lang="{html_lang}">', 1)
+    import re as _re
+    html = _re.sub(r'<title>.*?</title>', f'<title>{title}</title>', html, count=1)
+    html = _re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">', html, count=1)
+    html = _re.sub(
+        r'<link rel="canonical" href="[^"]*">',
+        (
+            f'<link rel="canonical" href="{canon_url}">\n'
+            f'  <link rel="alternate" hreflang="en" href="{canon_url}?lang=en">\n'
+            f'  <link rel="alternate" hreflang="zh-CN" href="{canon_url}?lang=zh">\n'
+            f'  <link rel="alternate" hreflang="x-default" href="{canon_url}">'
+        ),
+        html,
+        count=1,
+    )
+    html = _re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{title}">', html, count=1)
+    html = _re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{desc}">', html, count=1)
+    html = _re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{canon_url}">', html, count=1)
+    html = _re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{title}">', html, count=1)
+    html = _re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{desc}">', html, count=1)
+    return html.encode('utf-8')
 
 WALLET_EXT_FILES = {
     '/wallet-ext/manifest.json': ('manifest.json', 'application/json; charset=utf-8'),
@@ -150,10 +273,12 @@ def _allow_write_rate(client_ip, limit=45, window_sec=60):
         return True
 
 
-def route_action(path, body):
-    """`POST /v1/action/*`: strictly non-custodial persistent marketplace, PSBT, LiteID & broadcast actions."""
+def route_action(path, body, client_ip='127.0.0.1'):
+    """`POST /v1/action/*`: strictly non-custodial persistent marketplace, PSBT, LiteID, KOL attribution & broadcast actions."""
     eng = MARKET_ENGINE['engine']
     try:
+        if path == '/v1/action/track-ref':
+            return 200, eng.record_kol_event(body, client_ip=client_ip)
         if path == '/v1/action/prepare-maker-psbt':
             return 200, eng.prepare_maker_psbt(body)
         if path == '/v1/action/create-listing':
@@ -253,6 +378,8 @@ def route_live(path, query):
             return 200, {'orders': MARKET_ENGINE['engine'].list_inscribe_orders()}
         if path == '/v1/live/partner-portal':
             return 200, hub.partner_portal_hub()
+        if path == '/v1/live/kol-stats':
+            return 200, MARKET_ENGINE['engine'].get_kol_stats(query.get('ref', ''))
         if path == '/v1/live/wallet-extension.zip':
             return 200, ('application/zip', _build_wallet_extension_zip())
         if path == '/v1/live/litvm':
@@ -679,7 +806,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
             merged_headers['X-Botpolis-Gate'] = 'verified' if agent else ('anonymous' if status < 400 else 'blocked')
             return status, body, merged_headers, agent
 
-        def _send_bytes(self, status, content_type, body, extra_headers=None, cache_control='no-store'):
+        def _send_bytes(self, status, content_type, body, extra_headers=None, cache_control='no-store', allow_frame=False):
             self.send_response(status)
             self.send_header('Content-Type', content_type)
             for hk, hv in (extra_headers or {}).items():
@@ -687,11 +814,13 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', cache_control)
             self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('X-Frame-Options', 'DENY')
-            self.send_header(
-                'Content-Security-Policy',
-                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
+            if not allow_frame:
+                self.send_header('X-Frame-Options', 'DENY')
+            csp = (
+                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; manifest-src 'self'; worker-src 'self'"
+                + ("; frame-ancestors *" if allow_frame else "")
             )
+            self.send_header('Content-Security-Policy', csp)
             self.end_headers()
             if not getattr(self, '_head_only', False):
                 self.wfile.write(body)
@@ -721,7 +850,10 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     'detail': g_body,
                 }, extra_headers=g_headers)
                 return
-            client_ip = (self.client_address[0] if self.client_address else '127.0.0.1')
+            client_ip = (
+                (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+                or (self.client_address[0] if self.client_address else '127.0.0.1')
+            )
             if not g_agent and not _allow_write_rate(client_ip):
                 self._send_json(429, {'error': '操作过于频繁，请稍候再试 / Rate limit exceeded'}, extra_headers=g_headers)
                 return
@@ -740,7 +872,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
             except Exception:
                 self._send_json(400, {'error': 'invalid JSON body'}, extra_headers=g_headers)
                 return
-            status, payload = route_action(parsed.path, body)
+            status, payload = route_action(parsed.path, body, client_ip=client_ip)
             self._send_json(status, payload, extra_headers=g_headers)
 
         def do_PUT(self):
@@ -761,8 +893,13 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 if not fpath.is_file():
                     self._send_json(404, {'error': 'static asset missing'})
                     return
-                cc = 'public, max-age=3600' if path in ('/og-card.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml') else 'no-store'
-                self._send_bytes(200, ctype, fpath.read_bytes(), cache_control=cc)
+                raw_bytes = fpath.read_bytes()
+                if fname == 'index.html':
+                    raw_q = parse_qs(parsed.query, keep_blank_values=True)
+                    flat_q = {k: v[0] for k, v in raw_q.items() if v}
+                    raw_bytes = _render_seo_index_html(raw_bytes, path, flat_q, self.headers.get('Accept-Language', ''))
+                cc = 'public, max-age=3600' if path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml') else 'no-store'
+                self._send_bytes(200, ctype, raw_bytes, cache_control=cc, allow_frame=(fname == 'widget.html'))
                 return
 
             if path in WALLET_EXT_FILES:

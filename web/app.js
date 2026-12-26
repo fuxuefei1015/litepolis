@@ -28,6 +28,14 @@
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     idcard: '<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8.5" cy="11" r="2.5"/><path d="M14 9h4M14 13h4M5 17c.8-1.4 2-2 3.5-2s2.7.6 3.5 2"/>',
     pen: '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>',
+    x: '<path d="M4 4l11.733 16h4.267l-11.733 -16zM4 20l6.768 -6.768M13.232 10.768l6.768 -6.768"/>',
+    tv: '<rect x="2" y="7" width="20" height="15" rx="2"/><path d="M17 2l-5 5-5-5"/>',
+  };
+
+  // Single-switch official social URLs: fill xUrl once your official X handle is live
+  const OFFICIAL_SOCIAL = {
+    xUrl: '',
+    telegramUrl: '',
   };
 
   function ico(name, size = 14) {
@@ -135,6 +143,15 @@
     kolHandle: resolveInitialRef() || '888.ltc',
     kolVolumeUsd: '200000',
     kolSim: null,
+    kolStats: null,
+    watchlist: (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem('litepolis_watchlist_v13') || '[]');
+        return Array.isArray(arr) ? arr.slice(0, 4) : [];
+      } catch {
+        return [];
+      }
+    })(),
     partnerPortal: null,
     partnerError: '',
     selectedContractIdx: 0,
@@ -351,6 +368,40 @@
     return data;
   }
 
+  function trackRefEvent(eventKind) {
+    const ref = (STATE.refCode || '').trim();
+    if (!ref || ref.length < 2) return;
+    apiPost('/v1/action/track-ref', { ref, event: eventKind })
+      .then((res) => {
+        if (res && res.stats && STATE.kolStats && STATE.kolStats.profile && STATE.kolStats.profile.ref_code === res.stats.ref_code) {
+          STATE.kolStats.profile = res.stats;
+        }
+      })
+      .catch(() => {});
+  }
+
+  function saveWatchlistItem(rawAddr) {
+    const item = String(rawAddr || '').trim();
+    if (!item || item.length > 96) return;
+    const next = [item, ...(STATE.watchlist || []).filter((x) => x.toLowerCase() !== item.toLowerCase())].slice(0, 4);
+    STATE.watchlist = next;
+    try { localStorage.setItem('litepolis_watchlist_v13', JSON.stringify(next)); } catch {}
+  }
+
+  function clearWatchlist() {
+    STATE.watchlist = [];
+    try { localStorage.removeItem('litepolis_watchlist_v13'); } catch {}
+    rerenderActiveView();
+  }
+
+  function renderWatchlistPillsHtml() {
+    if (!STATE.watchlist || !STATE.watchlist.length) return '';
+    const pills = STATE.watchlist
+      .map((w) => `<button class="pill-btn mono" data-action="scan-addr" data-addr="${esc(w)}" type="button">${ico('wallet', 11)} ${esc(shortAddr(w, 10, 6))}</button>`)
+      .join('');
+    return `<span class="dim" style="font-size:11.5px;align-self:center;margin-left:4px;">${t('最近查过:', 'Recent:')}</span>${pills}<button class="btn-ghost btn-sm" style="padding:2px 7px;font-size:11px;" data-action="clear-watchlist" type="button">${t('清除', 'Clear')}</button>`;
+  }
+
   // =========================================================================
   // Navigation, URL Deep-Linking & Global Chrome (2027 Flagship Hierarchy)
   // =========================================================================
@@ -428,6 +479,10 @@
       '2027 减半雷达 · 华尔街 ETF 与财库追踪 · LitVM 二层空投 · LTC 免托管生息 · 一挖七币算力 · 钱包防误烧体检',
       '2027 Halving Radar · ETF & Treasury Tracker · LitVM L2 Quests · LTC Yield · Scrypt 7-Coin Mining · Wallet Shield'
     )}`;
+    const xBtn = $('#footerXBtn');
+    if (xBtn) xBtn.innerHTML = `${ico('x', 12)} <span>${t('官方 X (Twitter)', 'Official X')}</span>`;
+    const widBtn = $('#footerWidgetBtn');
+    if (widBtn) widBtn.innerHTML = `${ico('tv', 13)} <span>${t('减半直播挂件', 'Live Widget')}</span>`;
     const commBtn = $('#footerCommunityBtn');
     if (commBtn) commBtn.innerHTML = `${ico('globe', 13)} <span>${t('官方社群 & 达人合作', 'Community & Creators')}</span>`;
     const abtLink = $('#footerAboutLink');
@@ -595,15 +650,51 @@
   }
 
   // =========================================================================
-  // HD Branded PNG Shareable Poster Generator (Halving Pulse & Wallet OG Card)
+  // 4-Mode HD Branded PNG Shareable Poster Generator & Live Streamer Widget
   // =========================================================================
+  function openWidgetModal() {
+    const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://litepolis.com';
+    const ref = (STATE.refCode || STATE.kolHandle || '').trim();
+    const qsParts = [`lang=${STATE.lang}`];
+    if (ref) qsParts.push(`ref=${encodeURIComponent(ref)}`);
+    const qs = qsParts.join('&');
+    const fullUrl = `${origin}/widget?${qs}`;
+    const iframeCode = `<iframe src="${fullUrl}" width="100%" height="215" frameborder="0" style="max-width:520px;border-radius:16px;overflow:hidden;" loading="lazy" title="Litecoin 2027 Halving Countdown"></iframe>`;
+    openModal(
+      t('嵌入 2027 莱特币减半实时直播挂件 (OBS / 网站)', 'Embed Live 2027 Halving Widget (OBS & Websites)'),
+      `<div class="muted" style="font-size:12.5px;margin-bottom:10px;">
+         ${t(
+           '面向 YouTube / X / Twitch 加密主播与资讯站长：零广告、每秒跳动的 #3,360,000 减半倒计时挂件。观众点击挂件进入本站时，会自动记入你的专属推广业绩！',
+           'Built for crypto streamers (OBS Browser Source) & media blogs: live second-by-second Block #3,360,000 countdown with automatic ?ref= creator attribution.'
+         )}
+       </div>
+       <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border-silver);margin-bottom:12px;background:#070c18;">
+         <iframe src="/widget?${qs}" style="width:100%;height:215px;border:0;display:block;" title="Litepolis Live Halving Widget"></iframe>
+       </div>
+       <div style="margin-bottom:10px;">
+         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+           <strong style="font-size:12.5px;">${t('① OBS 直播间「浏览器源」网址（建议尺寸 480 × 215）：', '1. OBS Studio Browser Source URL (Recommended 480 × 215):')}</strong>
+           <button class="btn-primary btn-sm" data-action="copy-text" data-txt="${esc(fullUrl)}" type="button">${ico('copy', 12)} ${t('复制直播源链接', 'Copy OBS URL')}</button>
+         </div>
+         <div class="code-box" style="font-size:11.5px;">${esc(fullUrl)}</div>
+       </div>
+       <div style="margin-bottom:10px;">
+         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+           <strong style="font-size:12.5px;">${t('② 博客 / 论坛 / 资讯网站 HTML 嵌入代码：', '2. Website / Blog HTML Embed Snippet:')}</strong>
+           <button class="btn-secondary btn-sm" data-action="copy-text" data-txt="${esc(iframeCode)}" type="button">${ico('copy', 12)} ${t('复制 HTML 代码', 'Copy HTML')}</button>
+         </div>
+         <div class="code-box" style="font-size:11.5px;">${esc(iframeCode)}</div>
+       </div>`
+    );
+  }
+
   function openSharePosterModal(mode) {
+    trackRefEvent('share');
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 640;
     const ctx = canvas.getContext('2d');
 
-    // Obsidian + Cobalt + Silver luxury backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 1200, 640);
     bgGrad.addColorStop(0, '#070c18');
     bgGrad.addColorStop(0.55, '#0f1b36');
@@ -611,19 +702,16 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 1200, 640);
 
-    // Subtle radial glow
     const glow = ctx.createRadialGradient(950, 110, 20, 950, 110, 440);
     glow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1200, 640);
 
-    // Silver border frame
     ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
     ctx.lineWidth = 2;
     ctx.strokeRect(28, 28, 1144, 584);
 
-    // Brand Header
     ctx.fillStyle = '#2563eb';
     ctx.beginPath();
     ctx.roundRect(68, 64, 54, 54, 14);
@@ -634,77 +722,153 @@
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = '800 26px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('LITEPOLIS APEX', 138, 92);
+    ctx.fillText('LITEPOLIS 2027', 138, 92);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 15px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(t('莱特币全球旗舰生态门户 · DIGITAL SILVER SUPER-HUB', 'FLAGSHIP LITECOIN ECOSYSTEM SUPER-HUB'), 138, 116);
+    ctx.fillText(t('莱特币 2027 全生态旗舰门户 · DIGITAL SILVER SUPER-HUB', 'FLAGSHIP LITECOIN 2027 ECOSYSTEM SUPER-PORTAL'), 138, 116);
 
     const p = STATE.pulse || {};
-    const h = p.halving || { current_height: 3235953, days_remaining: 215, hours_remaining: 8, progress_pct: 85.23 };
-    const pr = p.price || { usd: 42.32, change_24h_pct: 0.8 };
-    const ord = p.ord_status || { total_inscriptions: 26854543, total_runes: 689 };
+    const h = p.halving || { current_height: 3254820, days_remaining: 215, hours_remaining: 8, progress_pct: 87.4 };
+    const pr = p.price || { usd: 55.12, change_24h_pct: 0.8 };
+    let targetPath = '/';
+    let shareTweet = '';
 
-    if (mode === 'wallet' && STATE.walletResult && STATE.walletResult.kind === 'ltc_mainnet') {
-      const w = STATE.walletResult;
-      const domCount = ((w.ordinals && w.ordinals.domains && w.ordinals.domains.active) || []).length;
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '700 18px -apple-system, sans-serif';
-      ctx.fillText(t('LITECOIN 链上资产与防误烧认证战绩卡', 'VERIFIED LITECOIN ON-CHAIN ASSET REPORT'), 68, 185);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 50px -apple-system, sans-serif';
-      const titleHandle = (w.resolved_from_domain && w.resolved_from_domain.name) || shortAddr(w.address, 10, 8);
-      ctx.fillText(titleHandle, 68, 250);
-
-      const metrics = [
-        [t('确认 LTC 余额', 'Confirmed LTC'), `${fmtNum(w.balance.confirmed_ltc, 4)} LTC`],
-        [t('守护链上真铭文', 'Protected Inscriptions'), `${fmtNum(w.ordinals.inscriptions_total)}`],
-        [t('首发头号 .ltc 域名', 'Verified First .ltc'), `${domCount}`],
-        [t('全站手续费特权', 'Platform VIP Pass'), `${w.vip.fee_discount} OFF · ${w.vip.points_multiplier}`],
-      ];
+    const draw2x2Grid = (metrics, accentColor = '#34d399') => {
       metrics.forEach(([lbl, val], idx) => {
         const x = 68 + (idx % 2) * 530;
-        const y = 310 + Math.floor(idx / 2) * 115;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        const y = 306 + Math.floor(idx / 2) * 114;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
         ctx.beginPath();
-        ctx.roundRect(x, y, 500, 92, 14);
+        ctx.roundRect(x, y, 504, 92, 14);
         ctx.fill();
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
         ctx.stroke();
         ctx.fillStyle = '#94a3b8';
         ctx.font = '600 15px -apple-system, sans-serif';
         ctx.fillText(lbl, x + 24, y + 34);
-        ctx.fillStyle = '#34d399';
-        ctx.font = '800 28px ui-monospace, monospace';
-        ctx.fillText(val, x + 24, y + 72);
+        ctx.fillStyle = accentColor;
+        ctx.font = String(val).length > 22 ? '800 22px ui-monospace, monospace' : '800 27px ui-monospace, monospace';
+        ctx.fillText(String(val), x + 24, y + 72);
       });
+    };
+
+    const evmSource = (mode === 'litvm' && STATE.litvmScanRes && STATE.litvmScanRes.kind === 'evm_l2')
+      ? STATE.litvmScanRes
+      : (STATE.walletResult && STATE.walletResult.kind === 'evm_l2' ? STATE.walletResult : null);
+
+    if ((mode === 'wallet' || mode === 'litvm') && evmSource) {
+      targetPath = mode === 'litvm' ? '/litvm' : '/shield';
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 18px -apple-system, sans-serif';
+      ctx.fillText(t('LITVM 二层活跃度 & BASE cbLTC 双链资产认证卡', 'VERIFIED LITVM LAYER-2 & BASE cbLTC REPORT CARD'), 68, 184);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 44px ui-monospace, monospace';
+      ctx.fillText(shortAddr(evmSource.address, 12, 10), 68, 248);
+      draw2x2Grid([
+        ['LitVM zkLTC (Chain 4441)', `${fmtNum(evmSource.litvm.zkltc_balance, 4)} zkLTC · ${evmSource.litvm.tx_count} TXs`],
+        [t('Base cbLTC 主网持仓', 'Base Mainnet cbLTC'), `${fmtNum(evmSource.base.cbltc_balance, 4)} cbLTC`],
+        [t('2027 空投积分权重', '2027 Airdrop Multiplier'), `${evmSource.vip.points_multiplier} Boost`],
+        [t('手续费特权', 'Platform VIP Discount'), `${evmSource.vip.fee_discount} OFF`],
+      ], '#38bdf8');
+      const link = shareUrlWithRef(targetPath);
+      shareTweet = t(
+        `刚在 Litepolis 查了我的 LitVM 二层 (Chain 4441) 与 Base cbLTC 链上交互战绩！2027 莱特币减半 + 二层生态冲刺开启 👉 ${link} #Litecoin #LitVM #LTC`,
+        `Checked my LitVM Layer-2 (Chain 4441) activity & Base cbLTC holdings on Litepolis! Ready for the 2027 Litecoin Halving 👉 ${link} #Litecoin #LitVM #LTC`
+      );
+    } else if (mode === 'wallet' && STATE.walletResult && STATE.walletResult.kind === 'ltc_mainnet') {
+      targetPath = '/shield';
+      const w = STATE.walletResult;
+      const domCount = ((w.ordinals && w.ordinals.domains && w.ordinals.domains.active) || []).length;
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 18px -apple-system, sans-serif';
+      ctx.fillText(t('LITECOIN 链上资产与防误烧安全认证战绩卡', 'VERIFIED LITECOIN ON-CHAIN SHIELD REPORT'), 68, 184);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 50px -apple-system, sans-serif';
+      const titleHandle = (w.resolved_from_domain && w.resolved_from_domain.name) || shortAddr(w.address, 10, 8);
+      ctx.fillText(titleHandle, 68, 248);
+      draw2x2Grid([
+        [t('确认 LTC 余额', 'Confirmed LTC'), `${fmtNum(w.balance.confirmed_ltc, 4)} LTC`],
+        [t('加锁保护链上真铭文', 'Protected Inscriptions'), `${fmtNum(w.ordinals.inscriptions_total)}`],
+        [t('首发头号 .ltc 域名', 'Verified First .ltc'), `${domCount}`],
+        [t('全站手续费特权', 'Platform VIP Pass'), `${w.vip.fee_discount} OFF · ${w.vip.points_multiplier}`],
+      ], '#34d399');
+      const link = shareUrlWithRef('/shield');
+      shareTweet = t(
+        `刚在 Litepolis 给我的莱特币钱包做了 10 秒免登录防误烧体检！一键查清主网 + 二层资产并自动锁死珍贵域名 👉 ${link} #Litecoin #LTC #LitVM`,
+        `Just ran a free 10-sec non-custodial Litecoin wallet shield audit on Litepolis! Verify your wallet before the 2027 Halving 👉 ${link} #Litecoin #LitVM #LTC`
+      );
+    } else if (mode === 'mining' && STATE.miningData) {
+      targetPath = '/mining';
+      const m = STATE.miningData;
+      const dy = m.daily;
+      const kwhPerDay = Math.max(0.1, (Number(STATE.rigPower || 3650) / 1000) * 24);
+      const beNow = (dy.gross_usd / kwhPerDay).toFixed(3);
+      const bePost = ((dy.post_2027_halving_net_usd + dy.elec_cost_usd) / kwhPerDay).toFixed(3);
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '700 18px -apple-system, sans-serif';
+      ctx.fillText(t('SCRYPT 一挖七币日收益 & 2027 减半关机电价抗压战报', 'SCRYPT 7-COIN MERGED-MINING & 2027 HALVING STRESS REPORT'), 68, 184);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 46px -apple-system, sans-serif';
+      ctx.fillText(`${STATE.rigGhs} GH/s · ${STATE.rigPower}W @ $${STATE.rigElec}/kWh`, 68, 248);
+      draw2x2Grid([
+        [t('每日多币联挖产出', 'Daily Merged Output'), `${dy.ltc_coins} LTC + ${fmtNum(dy.doge_coins, 1)} DOGE`],
+        [t('当前日净利 / 月净赚', 'Current Daily / Monthly Net'), `$${fmtNum(dy.net_profit_usd, 2)}/d · $${fmtNum(dy.monthly_net_usd, 0)}/mo`],
+        [t('2027 减半后日净利 (DOGE不减半)', 'Post-2027 Halving Daily Net'), `$${fmtNum(dy.post_2027_halving_net_usd, 2)} / day`],
+        [t('当前 / 减半后安全关机电价', 'Now / Post-Halving Max Power'), `$${beNow} → $${bePost} / kWh`],
+      ], '#fcd34d');
+      const link = shareUrlWithRef('/mining');
+      shareTweet = t(
+        `实测 ${STATE.rigGhs} GH/s 莱特币矿机「一挖七币」(LTC+DOGE+BELLS+PEP)：当前日净赚 $${fmtNum(dy.net_profit_usd, 2)}，2027 减半后安全关机电价线 $${bePost}/度！在线算你的矿机 👉 ${link} #Litecoin #DOGE #Mining`,
+        `Tested ${STATE.rigGhs} GH/s Scrypt 7-coin merged mining (LTC+DOGE+BELLS+PEP) on Litepolis: $${fmtNum(dy.net_profit_usd, 2)}/day net & $${bePost}/kWh post-2027 halving break-even! Calc yours 👉 ${link} #Litecoin #DOGE`
+      );
+    } else if (mode === 'earn' && STATE.earnSim) {
+      targetPath = '/earn';
+      const sim = STATE.earnSim;
+      const cbSup = (p.cbltc && p.cbltc.supply) || 69143;
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 18px -apple-system, sans-serif';
+      ctx.fillText(t('LITECOIN 2027 免托管生息测算 & 机构资金雷达卡', 'LITECOIN 2027 NON-CUSTODIAL YIELD & ETF RADAR CARD'), 68, 184);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 46px -apple-system, sans-serif';
+      ctx.fillText(`${STATE.earnAmount} LTC × ${STATE.earnDays} ${t('天收益推演', 'Days Simulation')}`, 68, 248);
+      draw2x2Grid([
+        [t('模拟策略参考年化', 'Simulated Strategy APY'), `${sim.projection.net_apy_pct}% APY`],
+        [t('周期预计净增收益', 'Projected LTC Earned'), `+${sim.projection.earned_ltc} LTC (≈ $${sim.projection.earned_usd})`],
+        [t('到期预计本息合计', 'Projected Ending Balance'), `${sim.projection.ending_balance_ltc} LTC`],
+        [t('Base 主网 cbLTC 流通量', 'Live Base cbLTC Supply'), `${fmtNum(cbSup, 0)} cbLTC`],
+      ], '#34d399');
+      const link = shareUrlWithRef('/earn');
+      shareTweet = t(
+        `告别莱特币放冷钱包零利息！在 Litepolis 横向对比了 Base 主网 cbLTC 借贷池与 2027 免托管生息收益，还能实时盯紧美股 LTCC 现货 ETF 👉 ${link} #Litecoin #LTC #DeFi`,
+        `Compare live Base cbLTC yield venues, ERC-4626 strategy projections & Nasdaq LTCC Spot ETF reserves in one place on Litepolis 👉 ${link} #Litecoin #cbLTC #LTC`
+      );
     } else {
+      targetPath = '/';
       ctx.fillStyle = '#fcd34d';
       ctx.font = '700 18px -apple-system, sans-serif';
       ctx.fillText(t('2027 莱特币第四次减半 & 全网生态实时脉搏 (#3,360,000)', 'LITECOIN 2027 4TH HALVING & LIVE ECOSYSTEM TELEMETRY'), 68, 182);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 64px -apple-system, sans-serif';
-      ctx.fillText(t(`距减半仅剩 ${h.days_remaining} 天 ${h.hours_remaining} 小时`, `${h.days_remaining}D ${h.hours_remaining}H TO HALVING`), 68, 258);
+      ctx.font = '800 62px -apple-system, sans-serif';
+      ctx.fillText(t(`距减半仅剩 ${h.days_remaining} 天 ${h.hours_remaining} 小时`, `${h.days_remaining}D ${h.hours_remaining}H TO HALVING`), 68, 256);
 
-      // Progress bar
       ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
       ctx.beginPath();
-      ctx.roundRect(68, 286, 1064, 14, 7);
+      ctx.roundRect(68, 284, 1064, 14, 7);
       ctx.fill();
       const pGrad = ctx.createLinearGradient(68, 0, 1132, 0);
       pGrad.addColorStop(0, '#2563eb');
       pGrad.addColorStop(1, '#38bdf8');
       ctx.fillStyle = pGrad;
       ctx.beginPath();
-      ctx.roundRect(68, 286, Math.max(40, (1064 * Number(h.progress_pct || 85)) / 100), 14, 7);
+      ctx.roundRect(68, 284, Math.max(40, (1064 * Number(h.progress_pct || 85)) / 100), 14, 7);
       ctx.fill();
 
       const stats = [
         [t('主网当前区块', 'Mainnet Height'), `#${fmtNum(h.current_height)}`],
         [t('LTC 实时价格', 'LTC Spot Price'), `$${fmtNum(pr.usd, 2)}`],
-        [t('现货 ETF / 财库', 'Spot ETF & Treasury'), 'LTCC · ~930K LTC'],
-        [t('区块奖励减半', 'Block Subsidy Cut'), '6.25 → 3.125 LTC'],
+        [t('减半后年通胀率', 'Post-Halving Inflation'), '~1.80% (< Gold)'],
+        [t('区块奖励砍半', 'Block Subsidy Cut'), '6.25 → 3.125 LTC'],
       ];
       stats.forEach(([lbl, val], idx) => {
         const x = 68 + idx * 272;
@@ -721,33 +885,34 @@
         ctx.font = val.length > 14 ? '800 22px ui-monospace, monospace' : '800 27px ui-monospace, monospace';
         ctx.fillText(val, x + 20, 428);
       });
+      const link = shareUrlWithRef('/');
+      shareTweet = t(
+        `距离 2027 莱特币第四次减半 (#3,360,000) 仅剩 ${h.days_remaining} 天！减半后年通胀率将跌至 ~1.80% 低于黄金。华尔街 ETF (LTCC)、LitVM 二层与全网生息实时雷达 👉 ${link} #Litecoin #LTC #Halving2027`,
+        `Only ${h.days_remaining} days until the Litecoin 2027 4th Halving (#3,360,000) — cutting annual inflation to ~1.80% (below Gold)! Live Spot ETF, LitVM L2 & LTC yield radar 👉 ${link} #Litecoin #LTC`
+      );
     }
 
-    // Official Footer Watermark
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 15px ui-monospace, monospace';
-    ctx.fillText('LITEPOLIS.COM  ·  2027 Halving  ·  Spot ETF Radar  ·  LitVM L2  ·  LTC Yield  ·  Mining', 68, 568);
+    const refTag = STATE.refCode ? `  ·  REF: ${STATE.refCode.toUpperCase()}` : '';
+    ctx.fillText(`LITEPOLIS.COM  ·  2027 Halving  ·  Spot ETF  ·  LitVM L2  ·  LTC Yield  ·  7-Coin Mining${refTag}`, 68, 568);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 930, 568);
+    ctx.fillText(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 940, 568);
 
     const dataUrl = canvas.toDataURL('image/png');
     STATE._lastPosterUrl = dataUrl;
-    const shareLink = shareUrlWithRef(mode === 'wallet' ? '/shield' : '/');
-    const shareTweet = mode === 'wallet'
-      ? t(
-          `刚在 Litepolis 给我的莱特币钱包做了 10 秒免登录防误烧体检！一键查清主网 + LitVM 二层资产并锁死珍贵域名 👉 ${shareLink} #Litecoin #LTC #LitVM`,
-          `Just ran a free 10-sec non-custodial Litecoin & LitVM wallet shield check on Litepolis! Verify your wallet before the 2027 Halving 👉 ${shareLink} #Litecoin #LitVM #LTC`
-        )
-      : t(
-          `距离 2027 莱特币第四次减半 (#3,360,000) 仅剩 ${h.days_remaining} 天！华尔街 ETF (LTCC)、LitVM 二层与全网生息实时雷达 👉 ${shareLink} #Litecoin #LTC #Halving2027`,
-          `Only ${h.days_remaining} days until the Litecoin 2027 4th Halving (#3,360,000)! Track Spot ETF (LTCC), LitVM L2 quests & LTC yield live 👉 ${shareLink} #Litecoin #LTC`
-        );
     STATE._lastPosterTweet = shareTweet;
 
     openModal(
-      t('高清品牌分享海报已生成', 'HD Shareable Poster Ready'),
-      `<div style="border-radius:12px;overflow:hidden;border:1px solid var(--border-silver);margin-bottom:14px;">
+      t('高清品牌分享战报已生成', 'HD Shareable Report Poster Ready'),
+      `<div style="border-radius:12px;overflow:hidden;border:1px solid var(--border-silver);margin-bottom:12px;">
          <img src="${dataUrl}" alt="Litepolis Share Poster" style="width:100%;display:block;">
+       </div>
+       <div class="pill-row" style="margin-top:0;margin-bottom:12px;">
+         <button class="pill-btn ${(!mode || mode === 'halving') ? 'active' : ''}" data-action="share-poster" data-mode="halving" type="button">${t('减半总览卡', 'Halving Card')}</button>
+         ${STATE.miningData ? `<button class="pill-btn ${mode === 'mining' ? 'active' : ''}" data-action="share-poster" data-mode="mining" type="button">${t('矿机战报卡', 'Miner Card')}</button>` : ''}
+         ${STATE.earnSim ? `<button class="pill-btn ${mode === 'earn' ? 'active' : ''}" data-action="share-poster" data-mode="earn" type="button">${t('生息推演卡', 'Yield Card')}</button>` : ''}
+         ${STATE.walletResult ? `<button class="pill-btn ${mode === 'wallet' ? 'active' : ''}" data-action="share-poster" data-mode="wallet" type="button">${t('钱包体检卡', 'Wallet Card')}</button>` : ''}
        </div>
        <div style="display:flex;gap:10px;flex-wrap:wrap;">
          <button class="btn-silver" data-action="dl-poster-png" type="button">${ico('download', 14)} ${t('下载高清 PNG 海报', 'Download HD PNG')}</button>
@@ -815,6 +980,48 @@
     }
   }
 
+  function buildHalvingInflationCardHtml() {
+    const epochs = [
+      { yr: '2011', blk: '#0', rew: '50 LTC', inf: '~100%+', bar: 100, tagZh: '创世启动', tagEn: 'Genesis', cls: 'muted' },
+      { yr: '2015', blk: '#840,000', rew: '25 LTC', inf: '~12.4%', bar: 62, tagZh: '第 1 次减半', tagEn: 'Halving #1', cls: 'muted' },
+      { yr: '2019', blk: '#1,680,000', rew: '12.5 LTC', inf: '~4.26%', bar: 36, tagZh: '第 2 次减半', tagEn: 'Halving #2', cls: 'muted' },
+      { yr: '2023', blk: '#2,520,000', rew: '6.25 LTC', inf: '~3.68%', bar: 24, tagZh: '当前周期', tagEn: 'Current Era', cls: 'now' },
+      { yr: '2027', blk: '#3,360,000', rew: '3.125 LTC', inf: '~1.80%', bar: 12, tagZh: '低于黄金开采率 (~1.9%)', tagEn: 'Below Gold (~1.9%)', cls: 'target' },
+      { yr: '2031', blk: '#4,200,000', rew: '1.5625 LTC', inf: '~0.87%', bar: 6, tagZh: '极致稀缺期', tagEn: 'Hyper-Scarce', cls: 'future' },
+    ];
+    const rows = epochs.map((ep) => {
+      const isTarget = ep.cls === 'target';
+      const isNow = ep.cls === 'now';
+      const fill = isTarget ? 'linear-gradient(90deg,#f59e0b,#34d399)' : isNow ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+      const border = isTarget ? '1px solid rgba(245,158,11,0.5)' : isNow ? '1px solid rgba(56,189,248,0.35)' : '1px solid var(--border)';
+      const bg = isTarget ? 'rgba(245,158,11,0.08)' : 'var(--bg-elevated)';
+      return `
+        <div style="display:grid;grid-template-columns:56px 96px 1fr 92px;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;border:${border};background:${bg};margin-bottom:6px;font-size:12px;">
+          <strong class="mono" style="color:${isTarget ? '#fcd34d' : '#fff'};">${ep.yr}</strong>
+          <span class="mono muted">${ep.rew}</span>
+          <div>
+            <div style="height:8px;background:rgba(15,23,42,0.85);border-radius:99px;overflow:hidden;">
+              <div style="width:${ep.bar}%;height:100%;background:${fill};border-radius:99px;"></div>
+            </div>
+            <div class="dim" style="font-size:11px;margin-top:2px;">${ep.blk} · ${t(ep.tagZh, ep.tagEn)}</div>
+          </div>
+          <div style="text-align:right;"><strong class="mono" style="color:${isTarget ? '#34d399' : isNow ? '#93c5fd' : 'var(--text-muted)'};">${ep.inf}</strong></div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">${ico('pulse', 16)} ${t('为什么 2027 第四次减半是历史拐点？六次减半与年通胀率跌破黄金曲线', 'Why 2027 Matters: 6-Halving Issuance Schedule & Sub-Gold Inflation (~1.80%)')}</h2>
+            <div class="muted" style="font-size:12px;">${t('总量恒定 8,400 万枚（已挖出超 91%）：#3,360,000 减半后每日新产出从 3,600 枚骤降至 1,800 枚，年新增通胀率首次低于实物黄金', 'Hard-capped at 84,000,000 LTC (>91% mined): Block #3,360,000 cuts daily issuance from 3,600 to 1,800 LTC, dropping annual inflation below physical Gold')}</div>
+          </div>
+          <button class="btn-secondary btn-sm" data-action="open-widget-modal" type="button">${ico('tv', 13)} ${t('嵌入直播间 / 网站挂件', 'Embed Live Widget')}</button>
+        </div>
+        ${rows}
+      </div>`;
+  }
+
   function renderOverview() {
     const d = STATE.pulse;
     if (!d) return;
@@ -827,6 +1034,9 @@
     const chgCls = p.change_24h_pct >= 0 ? 'up' : 'down';
     const chgSign = p.change_24h_pct >= 0 ? '+' : '';
     const etaDate = new Date(h.estimated_timestamp * 1000).toISOString().slice(0, 10);
+    const treasuryUsd = fmtUsdCompact(930000 * Number(p.usd || 55));
+    const mwebUsd = fmtUsdCompact(540000 * Number(p.usd || 55));
+    const cbltcUsd = fmtUsdCompact(Number(cb.supply || 69143) * Number(p.usd || 55));
 
     const instItems = (STATE.ecoData && STATE.ecoData.institutional) || [];
     const instRadarHtml = (instItems.length ? instItems.slice(0, 5) : []).map((it) => {
@@ -876,6 +1086,7 @@
               <button class="btn-silver" data-action="nav" data-route="inswap" type="button">${ico('bolt', 14)} ${t('LitVM 二层生态与空投', 'LitVM L2 & Airdrops')}</button>
               <button class="btn-secondary" data-action="nav" data-route="earn" type="button">${ico('layers', 14)} ${t('全网 LTC 生息与 ETF', 'LTC Yield & Spot ETF')}</button>
               <button class="btn-ghost" data-action="share-poster" data-mode="halving" type="button">${ico('share', 14)} ${t('生成高清减半海报', 'Share HD Poster')}</button>
+              <button class="btn-ghost" data-action="open-widget-modal" type="button">${ico('tv', 14)} ${t('直播挂件', 'Live Widget')}</button>
             </div>
           </div>
 
@@ -911,7 +1122,7 @@
         <div class="kpi-card" style="cursor:pointer;" data-action="nav" data-route="earn">
           <div class="kpi-head"><span>${t('华尔街 ETF & 财库', 'Spot ETF & Treasury')}</span><span class="badge badge-blue">LTCC · LITS</span></div>
           <div class="kpi-val num">~930K+ <span style="font-size:13px;color:var(--text-muted);">LTC</span></div>
-          <div class="kpi-sub">${t('美股现货 ETF 与财库持仓雷达 →', 'US ETF & Corporate Reserves →')}</div>
+          <div class="kpi-sub">${t(`实时市值 ≈ ${treasuryUsd} · 机构雷达 →`, `Live ≈ ${treasuryUsd} · ETF Radar →`)}</div>
         </div>
         <div class="kpi-card" style="cursor:pointer;" data-action="nav" data-route="inswap">
           <div class="kpi-head"><span>LitVM Layer-2</span><span class="badge badge-live">Chain 4441</span></div>
@@ -919,9 +1130,9 @@
           <div class="kpi-sub">${t('6 大官方生态与空投链上打卡 →', '6 Core Apps & Airdrop Quests →')}</div>
         </div>
         <div class="kpi-card" style="cursor:pointer;" data-action="nav" data-route="earn">
-          <div class="kpi-head"><span>${t('全网 LTC 安全生息', 'LTC Yield & cbLTC')}</span><span class="badge badge-live">5.4%~12.6%</span></div>
+          <div class="kpi-head"><span>${t('全网 LTC 安全生息', 'LTC Yield & cbLTC')}</span><span class="badge badge-live">Base Mainnet</span></div>
           <div class="kpi-val num">${fmtNum(cb.supply, 0)} <span style="font-size:13px;color:var(--text-muted);">cbLTC</span></div>
-          <div class="kpi-sub">${t('Base 跨链与 yLTC 免托管比价 →', 'Compare Non-Custodial Vaults →')}</div>
+          <div class="kpi-sub">${t(`跨链市值 ≈ ${cbltcUsd} · 生息通道 →`, `Live ≈ ${cbltcUsd} · Yield Venues →`)}</div>
         </div>
         <div class="kpi-card" style="cursor:pointer;" data-action="nav" data-route="mining">
           <div class="kpi-head"><span>${t('Scrypt 一挖七币', 'Scrypt 7-Coin Mining')}</span><span class="badge badge-amber">LTC+DOGE</span></div>
@@ -943,7 +1154,7 @@
           <div class="eco-item" style="margin-bottom:0;border-color:rgba(56,189,248,0.3);">
             <div>
               <strong style="font-size:13px;color:#93c5fd;">${t('MWEB 原生隐私池 + 官方 Nexus Wallet 支付网络', 'MWEB Privacy Layer + Official Nexus Wallet PayFi')}</strong>
-              <div class="muted" style="font-size:12px;margin-top:2px;">${t('主网隐私锁仓突破 54 万+ LTC；基金会官方 Nexus 钱包已打通全球线下商户扫码支付。', '540K+ LTC shielded on mainnet; official Nexus Wallet powers Flexa retail payments.')}</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">${t(`主网隐私池突破 54 万+ LTC（实时价值 ≈ ${mwebUsd}）；基金会官方 Nexus 钱包已打通全球线下商户扫码支付。`, `540K+ LTC shielded on mainnet (≈ ${mwebUsd}); official Nexus Wallet powers Flexa retail payments.`)}</div>
             </div>
             <span class="badge badge-silver" style="flex-shrink:0;">540K+ LTC</span>
           </div>
@@ -970,6 +1181,7 @@
             <div class="pill-row">
               <button class="pill-btn" data-action="scan-addr" data-addr="888.ltc" type="button">${t('试查 888.ltc (94 笔保护资产)', 'Sample: 888.ltc')}</button>
               <button class="pill-btn" data-action="scan-addr" data-addr="0x9858EfFD232B4033E47d90003D41EC34EcaEda94" type="button">${t('试查 0x 二层/cbLTC 地址', 'Sample: 0x L2 Wallet')}</button>
+              ${renderWatchlistPillsHtml()}
             </div>
           </div>
 
@@ -994,6 +1206,8 @@
           </div>
         </div>
       </div>
+
+      ${buildHalvingInflationCardHtml()}
 
       <div class="grid-3">
         <div class="kpi-card" style="cursor:pointer;" data-action="nav" data-route="explorer">
@@ -1045,6 +1259,7 @@
   }
 
   async function refreshEarnSim() {
+    trackRefEvent('tool');
     try {
       STATE.earnSim = await apiGet(`/v1/earn/simulate?vault_id=${encodeURIComponent(STATE.earnVaultId)}&amount_ltc=${encodeURIComponent(STATE.earnAmount || '100')}&days=${STATE.earnDays}`);
       renderEarn();
@@ -1060,20 +1275,60 @@
     const vaults = vData.vaults || [];
     const sim = STATE.earnSim;
     const cbSupply = (STATE.pulse && STATE.pulse.cbltc && STATE.pulse.cbltc.supply) || 69143;
+    const ltcUsd = (STATE.pulse && STATE.pulse.price && STATE.pulse.price.usd) || 55.0;
+    const cbUsd = fmtUsdCompact(cbSupply * ltcUsd);
+
+    const liveVenuesHtml = `
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">${ico('check', 16)} ${t('今日主网真实可用 LTC 跨链与生息通道（点击直达官方协议）', 'Live Mainnet LTC Cross-Chain & Yield Venues (Verified Contracts)')}</h2>
+          <div class="muted" style="font-size:12px;">${t('本站绝不托管用户资金，以下均为已在 Base 主网正式运行、公开可查的真实外部协议', '100% non-custodial directory of live, audited mainnet venues available today')}</div>
+        </div>
+        <span class="badge badge-live">${t('Base 主网已上线', 'Live on Base Mainnet')}</span>
+      </div>
+      <div class="grid-3">
+        <div class="kpi-card" style="border-color:rgba(16,185,129,0.38);">
+          <div class="kpi-head"><strong>Coinbase Official cbLTC</strong><span class="badge badge-live">1:1 PoR</span></div>
+          <div class="kpi-val mono num" style="font-size:19px;">${fmtNum(cbSupply, 0)} cbLTC <span class="muted" style="font-size:12px;">(≈ ${cbUsd})</span></div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">${t('通过 Coinbase 将主网 LTC 1:1 铸造为 Base 链 ERC-20 cbLTC，解锁主流 EVM 借贷与流动性收益。', 'Bridge mainnet LTC 1:1 via Coinbase to Base Mainnet cbLTC ERC-20 to access blue-chip EVM DeFi.')}</div>
+          <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+            <span class="mono dim">0xcb17c9...445f</span>
+            <a href="https://basescan.org/token/0xcb17c9db87b595717c857a08468793f5bab6445f" target="_blank" rel="noopener noreferrer" style="font-weight:700;">${t('Basescan 合约 ↗', 'Basescan ↗')}</a>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head"><strong>Morpho Blue (Base)</strong><span class="badge badge-blue">${t('独立借贷池', 'Isolated Lending')}</span></div>
+          <div class="kpi-val num" style="font-size:19px;">cbLTC / USDC</div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">${t('在 Base 头部非托管借贷协议 Morpho 存入 cbLTC 作为抵押品或出借赚取浮动市场利息。', 'Supply or collateralize cbLTC in isolated, immutable lending markets on Morpho Blue (Base).')}</div>
+          <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+            <span class="muted">${t('实时浮动利率', 'Live Market Rate')}</span>
+            <a href="https://app.morpho.org/?network=base" target="_blank" rel="noopener noreferrer" style="font-weight:700;">${t('前往 Morpho ↗', 'Open Morpho ↗')}</a>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head"><strong>Aerodrome Finance (Base)</strong><span class="badge badge-blue">Base DEX LP</span></div>
+          <div class="kpi-val num" style="font-size:19px;">cbLTC / cbBTC</div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">${t('在 Base 最大去中心化交易所为 cbLTC 相关交易对提供流动性，赚取交易手续费与激励。', 'Provide liquidity for cbLTC pairs on Base\'s flagship DEX to earn swap fees & emissions.')}</div>
+          <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+            <span class="muted">${t('非托管 LP 池', 'Non-Custodial LP')}</span>
+            <a href="https://aerodrome.finance/liquidity" target="_blank" rel="noopener noreferrer" style="font-weight:700;">${t('前往 Aerodrome ↗', 'Open Aerodrome ↗')}</a>
+          </div>
+        </div>
+      </div>`;
 
     const vaultCards = vaults.map((v) => {
       const active = v.id === STATE.earnVaultId;
       return `
         <div class="vault-card ${active ? 'active' : ''}" data-action="pick-earn-vault" data-vid="${esc(v.id)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span class="badge badge-blue">${esc(v.network)}</span>
-            <span class="up mono num" style="font-size:22px;font-weight:800;">${esc(v.net_apy_pct)}% APY</span>
+            <span class="badge badge-amber">${t('沙盘模型', 'Simulator')} · ${esc(v.network)}</span>
+            <span class="up mono num" style="font-size:21px;font-weight:800;">${esc(v.net_apy_pct)}% APY</span>
           </div>
           <strong style="font-size:15px;color:#fff;">${esc(t(v.name_zh, v.name_en))}</strong>
           <div class="badge badge-silver" style="align-self:flex-start;">${esc(t(v.risk_tier_zh, v.risk_tier_en))}</div>
           <div class="muted" style="font-size:12px;line-height:1.55;">${esc(t(v.strategy_zh, v.strategy_en))}</div>
           <div style="display:flex;justify-content:space-between;font-size:11.5px;padding-top:8px;border-top:1px solid var(--border);margin-top:auto;" class="mono muted">
-            <span>TVL: ${esc(v.current_tvl_ltc)} / ${esc(v.tvl_cap_ltc)} LTC</span>
+            <span>${t('设计容量', 'Design Cap')}: ${esc(v.tvl_cap_ltc)} LTC</span>
             <span>${esc(v.underlying)}</span>
           </div>
         </div>`;
@@ -1102,14 +1357,22 @@
               <span class="badge badge-amber">NASDAQ: LTCC &amp; LITS</span>
             </div>
             <h1 class="hero-title silver-title">${t('全网 LTC 安全生息比价台 & 华尔街机构资金雷达', 'Non-Custodial LTC Yield Comparator & Institutional ETF Radar')}</h1>
-            <div class="muted" style="font-size:13px;max-width:720px;">${t('彻底解决莱特币长期放冷钱包“零利息”痛点：一站横向对比 Base 链 cbLTC 蓝筹借贷与 LitVM 二层金库收益，实时追踪美股现货 ETF、上市公司财库与合规 RWA 进展。', 'Put idle Litecoin to work safely: compare Base cbLTC lending and LitVM ERC-4626 non-custodial yield vaults side-by-side while tracking Nasdaq Spot ETF & corporate treasury reserves.')}</div>
+            <div class="muted" style="font-size:13px;max-width:720px;">${t('彻底解决莱特币长期放冷钱包“零利息”痛点：一站直达今日已上线的 Base 主网 cbLTC 真实借贷池，并提前推演 2027 LitVM 开源 ERC-4626 策略收益与美股现货 ETF 持仓动向。', 'Put idle Litecoin to work safely: access live Base Mainnet cbLTC lending venues today, simulate open-source 2027 LitVM ERC-4626 vault returns, and track Nasdaq Spot ETF reserves.')}</div>
+          </div>
+          <div>
+            <button class="btn-silver" data-action="share-poster" data-mode="earn" type="button">${ico('share', 14)} ${t('生成生息推演海报', 'Share Yield Poster')}</button>
           </div>
         </div>
       </div>
 
+      ${liveVenuesHtml}
+
       <div class="section-head">
-        <h2 class="section-title">${ico('layers', 16)} ${t('选择免托管生息方案并测算净收益', 'Select Non-Custodial Yield Strategy & Simulate Returns')}</h2>
-        <span class="badge badge-silver">${t('策略预览与收益模拟 · 不触碰私钥', 'Read-Only Yield & Calldata Simulator')}</span>
+        <div>
+          <h2 class="section-title">${ico('layers', 16)} ${t('2027 LitVM 开源 ERC-4626 金库收益沙盘（主网前策略模拟器）', '2027 LitVM Open-Source ERC-4626 Strategy Simulator (Pre-Mainnet)')}</h2>
+          <div class="muted" style="font-size:12px;">${t('纯只读复利与 Calldata 编码推演，不收币、不托管，底层 Solidity 源码已在「开放 API 与合约」100% 开源', 'Read-only return & ABI calldata simulator — zero custody, full Solidity source published in Open API & Contracts')}</div>
+        </div>
+        <span class="badge badge-amber">${t('主网前开源模拟器', 'Pre-Mainnet Simulator')}</span>
       </div>
       <div class="grid-3">${vaultCards}</div>
 
@@ -1199,7 +1462,10 @@
             <h2 class="section-title">${ico('cpu', 16)} ${t('Scrypt 联合挖矿「一挖七币」日收益 & 2027 减半关机价沙盘', 'Scrypt 7-Coin Merged-Mining & 2027 Halving Shutdown Simulator')}</h2>
             <div class="muted" style="font-size:12.5px;">${t(`当前全网算力 ${m.network_hashrate_phs} PH/s · 一份电费同步产出 LTC + DOGE + BELLS + PEP + LKY + DINGO`, `Live Hashrate ${m.network_hashrate_phs} PH/s · Mine LTC + DOGE + BELLS + PEP + LKY + DINGO simultaneously at zero extra electricity`)}</div>
           </div>
-          <span class="badge badge-amber">${t('难度周期进度', 'Difficulty Epoch')}: ${(m.difficulty && m.difficulty.progressPercent) || 0}%</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="badge badge-amber">${t('难度周期进度', 'Difficulty Epoch')}: ${(m.difficulty && m.difficulty.progressPercent) || 0}%</span>
+            <button class="btn-silver btn-sm" data-action="share-poster" data-mode="mining" type="button">${ico('share', 13)} ${t('生成矿机战报海报', 'Share Miner Poster')}</button>
+          </div>
         </div>
         <div class="pill-row" style="margin-top:0;margin-bottom:12px;">
           ${m.presets.map((pr) => `<button class="pill-btn ${Number(STATE.rigGhs) === pr.ghs ? 'active' : ''}" data-action="pick-rig" data-ghs="${pr.ghs}" data-pw="${pr.power_w}" type="button">${esc(trBackend(pr.name))}</button>`).join('')}
@@ -1256,6 +1522,7 @@
   }
 
   async function refreshMiningCalc() {
+    trackRefEvent('tool');
     try {
       STATE.miningData = await apiGet(`/v1/live/mining?ghs=${STATE.rigGhs}&power_w=${STATE.rigPower}&elec=${STATE.rigElec}`);
       if (STATE.route === 'mining') renderMining();
@@ -2180,7 +2447,11 @@
           <button class="btn-primary" type="submit">${t('查询二层战绩', 'Check 0x Activity')}</button>
         </form>
         ${l2Res && l2Res.kind === 'evm_l2' ? `
-          <div class="grid-3" style="margin-top:12px;margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+            <span class="mono muted" style="font-size:12px;">${esc(l2Res.address)}</span>
+            <button class="btn-ghost btn-sm" data-action="share-poster" data-mode="litvm" type="button">${ico('share', 13)} ${t('生成二层战绩海报', 'Share L2 Report Poster')}</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:0;">
             <div class="kpi-card"><div class="kpi-head"><span>LitVM zkLTC / ${t('交互笔数', 'TXs')}</span></div><div class="kpi-val mono num" style="font-size:18px;">${fmtNum(l2Res.litvm.zkltc_balance, 4)} zkLTC · ${l2Res.litvm.tx_count} TXs</div></div>
             <div class="kpi-card"><div class="kpi-head"><span>Base cbLTC ${t('真实持仓', 'Mainnet')}</span></div><div class="kpi-val mono num" style="font-size:18px;">${fmtNum(l2Res.base.cbltc_balance, 4)} cbLTC</div></div>
             <div class="kpi-card"><div class="kpi-head"><span>${t('积分权重等级', 'Airdrop Tier')}</span></div><div class="kpi-val" style="font-size:16px;color:#34d399;">${esc(l2Res.vip.points_multiplier)} · ${esc(t(l2Res.vip.label_zh, 'Verified L2 Participant'))}</div></div>
@@ -2217,6 +2488,7 @@
         ev.preventDefault();
         const q = ($('#litvmAddrInput') && $('#litvmAddrInput').value.trim()) || STATE.litvmScanAddr;
         STATE.litvmScanAddr = q;
+        trackRefEvent('tool');
         try {
           STATE.litvmScanRes = await apiGet(`/v1/live/wallet?q=${encodeURIComponent(q)}`);
           renderInswap();
@@ -2279,7 +2551,7 @@
     if (STATE.walletSubTab === 'liteid' && !STATE.profiles.length) {
       try { STATE.profiles = (await apiGet('/v1/live/profiles')).profiles || []; } catch {}
     }
-    if (STATE.walletSubTab === 'kol' && !STATE.kolSim) {
+    if (STATE.walletSubTab === 'kol' && (!STATE.kolSim || !STATE.kolStats)) {
       await refreshKolReferralSim();
       return;
     }
@@ -2296,10 +2568,15 @@
   }
 
   async function refreshKolReferralSim() {
+    const h = (STATE.kolHandle || '888.ltc').trim();
+    const simHandle = /\.(ltc|lite)$/i.test(h) ? h : '888.ltc';
     try {
-      const h = (STATE.kolHandle || '888.ltc').trim();
-      const simHandle = /\.(ltc|lite)$/i.test(h) ? h : '888.ltc';
-      STATE.kolSim = await apiGet(`/v1/growth/referral-sim?handle=${encodeURIComponent(simHandle)}&volume_usd=${encodeURIComponent(STATE.kolVolumeUsd || '200000')}`);
+      const [simRes, statsRes] = await Promise.all([
+        apiGet(`/v1/growth/referral-sim?handle=${encodeURIComponent(simHandle)}&volume_usd=${encodeURIComponent(STATE.kolVolumeUsd || '200000')}`).catch(() => null),
+        apiGet(`/v1/live/kol-stats?ref=${encodeURIComponent(h)}`).catch(() => null),
+      ]);
+      if (simRes) STATE.kolSim = simRes;
+      if (statsRes) STATE.kolStats = statsRes;
     } catch {}
     renderWalletView();
   }
@@ -2392,6 +2669,7 @@
         <div class="pill-row">
           <button class="pill-btn" data-action="scan-addr" data-addr="888.ltc" type="button">${t('试查 888.ltc (94 笔真铭文防误烧加锁)', 'Sample: 888.ltc (94 Protected Assets)')}</button>
           <button class="pill-btn" data-action="scan-addr" data-addr="ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq" type="button">${t('试查纯净 LTC 地址 (一键提取合并)', 'Sample: Clean LTC Wallet')}</button>
+          ${renderWatchlistPillsHtml()}
         </div>
       </div>
       <div id="walletResultBox">${renderWalletResultHtml()}</div>`;
@@ -2402,13 +2680,16 @@
     if (!cleaned) return;
     STATE.walletQuery = cleaned;
     STATE.walletSubTab = 'utxo';
+    trackRefEvent('scan');
     if (STATE.route !== 'wallet') switchRoute('wallet');
     else renderWalletView();
     const box = $('#walletResultBox');
     if (box) box.innerHTML = skeletonHtml();
     try {
       STATE.walletResult = await apiGet(`/v1/live/wallet?q=${encodeURIComponent(cleaned)}`);
-      if ($('#walletResultBox')) $('#walletResultBox').innerHTML = renderWalletResultHtml();
+      saveWatchlistItem(cleaned);
+      if (STATE.route === 'wallet') renderWalletView();
+      else if ($('#walletResultBox')) $('#walletResultBox').innerHTML = renderWalletResultHtml();
     } catch (err) {
       STATE.walletResult = null;
       if ($('#walletResultBox')) $('#walletResultBox').innerHTML = `<div class="toast error">${esc(err.message)}</div>`;
@@ -2423,7 +2704,21 @@
       return `<div class="card"><div class="section-head"><strong>${t(`多钱包合并总账 (${r.count} 个地址)`, `Multi-Wallet Bundle (${r.count} Accounts)`)}</strong><strong class="num" style="font-size:20px;">${fmtNum(r.total_ltc_equiv, 4)} LTC ($${fmtNum(r.total_usd, 2)})</strong></div></div>`;
     }
     if (r.kind === 'evm_l2') {
-      return `<div class="card"><div class="mono" style="margin-bottom:10px;">${esc(r.address)}</div><div class="grid-3" style="margin-bottom:0;"><div class="kpi-card"><div class="kpi-head"><span>LitVM zkLTC</span></div><div class="kpi-val num">${fmtNum(r.litvm.zkltc_balance, 4)}</div></div><div class="kpi-card"><div class="kpi-head"><span>Base cbLTC</span></div><div class="kpi-val num">${fmtNum(r.base.cbltc_balance, 4)}</div></div><div class="kpi-card"><div class="kpi-head"><span>VIP</span></div><div class="kpi-val">${esc(r.vip.points_multiplier)}</div></div></div></div>`;
+      return `
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="badge badge-blue">LitVM Chain 4441 + Base Mainnet</span>
+              <div class="mono" style="margin-top:6px;word-break:break-all;">${esc(r.address)}</div>
+            </div>
+            <button class="btn-ghost btn-sm" data-action="share-poster" data-mode="wallet" type="button">${ico('share', 13)} ${t('生成二层战绩海报', 'Share L2 Report Card')}</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:0;">
+            <div class="kpi-card"><div class="kpi-head"><span>LitVM zkLTC / TXs</span></div><div class="kpi-val num">${fmtNum(r.litvm.zkltc_balance, 4)} <span class="muted" style="font-size:12px;">(${r.litvm.tx_count} TXs)</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span>Base cbLTC</span></div><div class="kpi-val num">${fmtNum(r.base.cbltc_balance, 4)}</div></div>
+            <div class="kpi-card"><div class="kpi-head"><span>VIP / Airdrop</span></div><div class="kpi-val" style="color:#34d399;">${esc(r.vip.points_multiplier)}</div></div>
+          </div>
+        </div>`;
     }
 
     const b = r.balance;
@@ -2508,15 +2803,56 @@
       [t('2027 减半与华尔街 ETF 资金总览大屏', '2027 Halving & Wall Street ETF Radar'), `${origin}/halving?ref=${encRef}`],
       [t('LitVM 二层生态导航与空投打卡中心', 'LitVM Layer-2 Airdrop & Quests Hub'), `${origin}/litvm?ref=${encRef}`],
       [t('矿工「一挖七币」日收益与减半关机测算器', 'Scrypt 7-Coin Mining & Halving Calculator'), `${origin}/mining?ref=${encRef}`],
+      [t('全网 LTC 生息比价与 Base cbLTC 实盘导航', 'LTC Mainnet Yield & Spot ETF Comparator'), `${origin}/earn?ref=${encRef}`],
       [t('海外英文粉丝专属直达链接（强制英文界面）', 'Overseas English Audience Direct Link'), `${origin}/?lang=en&ref=${encRef}`],
     ];
     const sim = STATE.kolSim;
+    const ks = (STATE.kolStats && STATE.kolStats.profile) || {
+      ref_code: ref.toLowerCase(),
+      unique_visitors: 0,
+      wallet_scans: 0,
+      tool_uses: 0,
+      poster_shares: 0,
+      points: 0,
+      tier: 'PIONEER_SEED',
+    };
+    const board = (STATE.kolStats && STATE.kolStats.leaderboard) || [];
     const promoCopy = t(
       `2027 莱特币减半倒计时开启！推荐一个免登录、不碰私钥的全生态工具箱 Litepolis：10 秒免费查老钱包有没有防误烧资产、算一挖七币关机价、跟进 LitVM 二层空投与 ETF 动向 👉 ${origin}/shield?ref=${encRef}`,
       `Counting down to the 2027 Litecoin Halving (#3,360,000)! Run a free 10-sec non-custodial wallet scan, track Nasdaq Spot ETF (LTCC), check LitVM L2 quests & compare LTC yield on Litepolis 👉 ${origin}/?lang=en&ref=${encRef}`
     );
 
+    const boardRows = board.map((r) => `
+      <tr class="clickable-row" data-action="pick-kol-board-ref" data-ref="${esc(r.ref_code)}">
+        <td class="mono">#${r.rank}</td>
+        <td><strong class="mono" style="color:#fff;">${esc(r.ref_code)}</strong></td>
+        <td><span class="badge ${r.rank <= 3 ? 'badge-amber' : 'badge-silver'}">${esc(r.tier)}</span></td>
+        <td class="num">${fmtNum(r.unique_visitors)}</td>
+        <td class="num">${fmtNum(r.wallet_scans)}</td>
+        <td class="num">${fmtNum(r.tool_uses + r.poster_shares)}</td>
+        <td class="num up"><strong>${fmtNum(r.points)} pts</strong></td>
+      </tr>`).join('');
+
     return `
+      <div class="card" style="margin-bottom:16px;border-color:rgba(56,189,248,0.38);">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">${ico('pulse', 16)} ${t('真实推广归因战绩看板（服务器实时防刷去重统计）', 'Verified Live Creator Attribution Dashboard (Server-Side Deduplicated)')}</h2>
+            <div class="muted" style="font-size:12px;">${t(`当前统计代号: ${ks.ref_code} · 粉丝通过你的 ?ref= 链接访问、体检钱包、测算矿机或分享海报均实时入账`, `Live stats for ?ref=${ks.ref_code} — automatically records unique visits, wallet scans, tool runs & poster shares`)}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary btn-sm" data-action="open-widget-modal" type="button">${ico('tv', 13)} ${t('获取 OBS 直播 / 网站挂件', 'Embed Live Widget')}</button>
+            <button class="btn-ghost btn-sm" data-action="refresh-kol-stats" type="button">${t('刷新实时统计', 'Refresh Stats')}</button>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:0;">
+          <div class="kpi-card"><div class="kpi-head"><span>${t('独立引流访客', 'Unique Visitors')}</span><span class="badge badge-blue">+10 pts</span></div><div class="kpi-val num">${fmtNum(ks.unique_visitors)}</div><div class="kpi-sub">${t('按小时匿名哈希去重', 'Hourly privacy-hashed')}</div></div>
+          <div class="kpi-card"><div class="kpi-head"><span>${t('带动钱包体检', 'Referred Scans')}</span><span class="badge badge-live">+35 pts</span></div><div class="kpi-val num up">${fmtNum(ks.wallet_scans)}</div><div class="kpi-sub">${t('高价值主网/二层查账', 'Mainnet & L2 wallet audits')}</div></div>
+          <div class="kpi-card"><div class="kpi-head"><span>${t('工具交互 & 海报裂变', 'Tools & Shares')}</span><span class="badge badge-amber">+20~50 pts</span></div><div class="kpi-val num">${fmtNum(ks.tool_uses + ks.poster_shares)}</div><div class="kpi-sub">${t(`测算 ${fmtNum(ks.tool_uses)} · 海报 ${fmtNum(ks.poster_shares)}`, `${fmtNum(ks.tool_uses)} calcs · ${fmtNum(ks.poster_shares)} posters`)}</div></div>
+          <div class="kpi-card" style="border-color:rgba(16,185,129,0.4);"><div class="kpi-head"><span>${t('达人先锋积分', 'Ambassador Score')}</span><span class="badge badge-live">${esc(ks.tier)}</span></div><div class="kpi-val num up">${fmtNum(ks.points)} <span style="font-size:13px;color:var(--text-muted);">pts</span></div><div class="kpi-sub">${t('2027 减半生态奖励凭证', '2027 Ecosystem Partner Weight')}</div></div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="section-head">
@@ -2536,7 +2872,7 @@
                 <input id="kolVolInput" class="text-input mono num" style="margin-top:4px;" value="${esc(STATE.kolVolumeUsd)}" required>
               </div>
             </div>
-            <button class="btn-primary" type="submit">${t('生成专属链接 & 测算返佣', 'Generate Links & Estimate Rebates')}</button>
+            <button class="btn-primary" type="submit">${t('切换代号 & 查看实时数据', 'Apply Code & Load Live Stats')}</button>
           </form>
 
           <div style="display:flex;flex-direction:column;gap:8px;">
@@ -2575,6 +2911,18 @@
             <button class="btn-silver" data-action="share-poster" data-mode="halving" type="button">${ico('share', 13)} ${t('配一张高清减半海报', 'Generate Matching HD Poster')}</button>
           </div>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">${ico('award', 16)} ${t('2027 生态推广先锋实时排行榜 (Top 10 Creators)', '2027 Ecosystem Creator Leaderboard (Live Top 10)')}</h2>
+            <div class="muted" style="font-size:12px;">${t('完全根据真实独立访客与工具深度交互自动排名，无人工刷榜', 'Ranked transparently by verified unique referrals, wallet audits & tool engagement')}</div>
+          </div>
+        </div>
+        ${board.length ? `
+          <div class="table-wrap"><table><thead><tr><th>#</th><th>${t('达人代号 / .ltc', 'Creator Code')}</th><th>${t('等级', 'Tier')}</th><th class="num">${t('引流访客', 'Visitors')}</th><th class="num">${t('钱包体检', 'Scans')}</th><th class="num">${t('工具/海报', 'Actions')}</th><th class="num">${t('总积分', 'Points')}</th></tr></thead><tbody>${boardRows}</tbody></table></div>
+        ` : `<div class="muted" style="font-size:12.5px;">${t('首批创世达人席位虚位以待！复制上方你的 ?ref= 专属链接发给首位粉丝，即可立即登顶排行榜第 1 名。', 'Genesis creator spots open! Share your ?ref= deep link above to claim #1 on the live leaderboard.')}</div>`}
       </div>`;
   }
 
@@ -2627,10 +2975,20 @@
   }
 
   function openCommunityModal() {
+    const xRow = OFFICIAL_SOCIAL.xUrl
+      ? `<a class="eco-item" href="${esc(OFFICIAL_SOCIAL.xUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:var(--text);">
+           <div><strong>${ico('x', 13)} ${t('LITEPOLIS 官方 X (Twitter)', 'Official LITEPOLIS X (Twitter)')}</strong><div class="muted" style="font-size:12px;">${esc(OFFICIAL_SOCIAL.xUrl)} · ${t('一手减半研报、二层空投快讯与达人联动', 'Official 2027 Halving intelligence, LitVM updates & creator campaigns')}</div></div>
+           <span class="badge badge-live">Follow ↗</span>
+         </a>`
+      : `<div class="eco-item" style="cursor:pointer;" data-action="jump-kol-referral">
+           <div><strong>${ico('x', 13)} ${t('官方 X (Twitter) 品牌号筹备与首批创世达人招募中', 'Official X Launch & Genesis Creator Partner Onboarding')}</strong><div class="muted" style="font-size:12px;">${t('认准唯一官网域名背书，谨防假冒账号；点击立即抢注你的专属 ?ref= 创世推广链接与直播挂件', 'Verify official links via litepolis.com only — click to claim your ?ref= Genesis Creator referral link & OBS widget')}</div></div>
+           <span class="badge badge-amber">${t('抢注达人链接 →', 'Claim Link →')}</span>
+         </div>`;
     openModal(
       t('LITEPOLIS 官方渠道、开源共建与达人合作', 'Official Channels, Open Source & Creator Partnerships'),
       `<div class="toast success" style="margin-bottom:12px;">${ico('shield', 14)} ${t('认准唯一官方域名 litepolis.com · 官方人员绝不会私信索要助记词或让您下载未知可执行程序。', 'Official domain: litepolis.com · Team members will NEVER ask for your seed phrase.')}</div>
        <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px;">
+         ${xRow}
          <a class="eco-item" href="https://github.com/fuxuefei1015/litepolis" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:var(--text);">
            <div><strong>GitHub 开源仓库 &amp; 安全审计代码库</strong><div class="muted" style="font-size:12px;">github.com/fuxuefei1015/litepolis · ${t('公开审查全部前后端与合约代码', 'Inspect full source code & Solidity contracts')}</div></div>
            <span class="badge badge-live">Open Source ↗</span>
@@ -2771,6 +3129,21 @@
       closeModal();
       STATE.walletSubTab = 'kol';
       switchRoute('wallet');
+    } else if (act === 'open-x-social') {
+      if (OFFICIAL_SOCIAL.xUrl) {
+        window.open(OFFICIAL_SOCIAL.xUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        openCommunityModal();
+      }
+    } else if (act === 'open-widget-modal') {
+      openWidgetModal();
+    } else if (act === 'clear-watchlist') {
+      clearWatchlist();
+    } else if (act === 'refresh-kol-stats') {
+      refreshKolReferralSim();
+    } else if (act === 'pick-kol-board-ref') {
+      STATE.kolHandle = el.dataset.ref || '888.ltc';
+      refreshKolReferralSim();
     } else if (act === 'open-community-modal') {
       openCommunityModal();
     } else if (act === 'open-spotlight') {
@@ -3341,5 +3714,6 @@
 
   const initLoc = parseLocationToRoute();
   if (initLoc.ordinalsTab) STATE.ordinalsTab = initLoc.ordinalsTab;
+  if (INIT_PARAMS.get('ref')) trackRefEvent('visit');
   switchRoute(initLoc.route, false);
 })();
