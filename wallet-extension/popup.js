@@ -17,7 +17,6 @@
   const IS_EMBEDDED = !document.body.classList.contains('lw-standalone-body');
   const LITVM_RPC = 'https://rpc.testnet.liteforge.zeeve.net';
   const LITVM_POOL_ADDR = '0x4441000000000000000000000000000000002027';
-  const DEMO_SEED = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 
   const SVG = {
     wallet: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01M2 10h20"/>',
@@ -656,7 +655,7 @@
           </div>
           <form id="lwCreateForm">
             <label class="lw-muted" style="font-size:11px;">${tr('设置本地锁屏密码 (至少 6 位)', 'Set Local Encryption Password (min 6 chars)')}</label>
-            <input id="lwNewPw" class="lw-input" type="password" value="Lite2027!" required style="margin:5px 0 10px;">
+            <input id="lwNewPw" class="lw-input" type="password" minlength="6" autocomplete="new-password" placeholder="${tr('请输入至少 6 位本地锁屏密码...', 'Enter a local vault password (6+ chars)...')}" required style="margin:5px 0 10px;">
             <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:7px;">
               <button class="lw-btn lw-btn-secondary" data-lw="onboard-back" type="button">${tr('返回', 'Back')}</button>
               <button class="lw-btn lw-btn-primary" type="submit">${ico('shield', 13)} ${tr('加密创建并连接', 'Create & Connect')}</button>
@@ -670,12 +669,12 @@
         <div class="lw-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <strong>${tr('导入 12 / 24 位助记词', 'Import 12 / 24-Word Seed')}</strong>
-            <button class="lw-icon-btn" data-lw="fill-demo-seed" type="button">${tr('填入测试助记词', 'Fill Test Seed')}</button>
+            <span class="lw-badge lw-badge-green">${tr('仅存本机加密', 'Local Only')}</span>
           </div>
           <form id="lwImportForm">
             <textarea id="lwImportSeed" class="lw-textarea lw-mono" placeholder="${tr('输入空格分隔的 12 或 24 个英文单词（兼容 Litescribe / UniSat / MetaMask 助记词）...', 'Paste 12 or 24 BIP-39 words (compatible with Litescribe / UniSat / MetaMask)...')}" required style="margin-bottom:8px;">${esc(W.draftMnemonic)}</textarea>
             <label class="lw-muted" style="font-size:11px;">${tr('设置本地加密密码 (至少 6 位)', 'Set Local Vault Password')}</label>
-            <input id="lwImportPw" class="lw-input" type="password" value="Lite2027!" required style="margin:5px 0 10px;">
+            <input id="lwImportPw" class="lw-input" type="password" minlength="6" autocomplete="new-password" placeholder="${tr('请输入至少 6 位本地锁屏密码...', 'Enter a local vault password (6+ chars)...')}" required style="margin:5px 0 10px;">
             <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:7px;">
               <button class="lw-btn lw-btn-secondary" data-lw="onboard-back" type="button">${tr('返回', 'Back')}</button>
               <button class="lw-btn lw-btn-primary" type="submit">${tr('导入四地址双链钱包', 'Import Wallet')}</button>
@@ -695,10 +694,10 @@
           ${ico('plus', 14)} ${tr('创建全新双链钱包 (10秒开户)', 'Create New Dual-Chain Wallet')}
         </button>
         <button class="lw-btn lw-btn-secondary" data-lw="start-import" type="button">
-          ${ico('key', 13)} ${tr('导入助记词 (兼容 Litescribe/UniSat)', 'Import Existing Seed / Quick Demo')}
+          ${ico('key', 13)} ${tr('导入助记词 (兼容 Litescribe/UniSat)', 'Import Existing Seed (Litescribe / UniSat)')}
         </button>
       </div>
-      <div class="lw-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      ${IS_CHROME_EXT ? '' : `<div class="lw-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div>
           <strong style="font-size:12px;">${tr('安装到 Chrome 浏览器右上角', 'Install Standalone Chrome Extension')}</strong>
           <div class="lw-muted" style="font-size:11px;">${tr('标准 Manifest V3 开源透明插件包', 'Standard Manifest V3 Extension (.zip)')}</div>
@@ -706,7 +705,7 @@
         <a class="lw-icon-btn" href="/v1/live/wallet-extension.zip" download="litepolis-wallet-extension-v1.zip" style="text-decoration:none;color:#93c5fd;border-color:rgba(59,130,246,0.45);">
           ${ico('download', 12)} .ZIP
         </a>
-      </div>`;
+      </div>`}`;
   }
 
   function renderAssetsTab(acct) {
@@ -1158,7 +1157,6 @@
     }
     if (act === 'start-create') { W.draftMnemonic = C.generateMnemonic(128); W.onboardMode = 'create'; render(); }
     if (act === 'start-import') { W.draftMnemonic = ''; W.onboardMode = 'import'; render(); }
-    if (act === 'fill-demo-seed') { W.draftMnemonic = DEMO_SEED; render(); }
     if (act === 'onboard-back') { W.onboardMode = 'welcome'; render(); }
     if (act === 'tab') { W.tab = btn.dataset.t; render(); }
     if (act === 'copy-text') {

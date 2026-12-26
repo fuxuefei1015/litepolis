@@ -345,6 +345,22 @@
       '莱特币全链浏览器 · LTC-20 公立账本 · 免托管原子市场 · Scrypt 联合挖矿 · LitVM 二层闪兑 · LiteID 收款门牌',
       'UniScan Explorer · LTC-20 Consensus · Non-Custodial Market · Scrypt AuxPoW · LitVM InSwap · LiteID PayFi'
     )}`;
+    const bpBadge = $('#footerBotpolisBadge');
+    if (bpBadge) {
+      bpBadge.href = STATE.lang === 'zh' ? 'https://botpolis.ai/zh/gate?ref=litepolis' : 'https://botpolis.ai/gate?ref=litepolis';
+      bpBadge.textContent = t(
+        '🛡️ 本站已接入 Botpolis AI 护照：拦截野鸡爬虫，高信用持证 AI 免验证码通行',
+        '🛡️ Botpolis AI Passport Gate: Blocks spam bots · Verified AI agents pass free'
+      );
+    }
+    const ghLink = $('#footerGithubLink');
+    if (ghLink) ghLink.innerHTML = `${ico('code', 13)} <span>${t('GitHub 开源', 'Open Source')}</span>`;
+    const privLink = $('#footerPrivacyLink');
+    if (privLink) privLink.innerHTML = `${ico('lock', 13)} <span>${t('隐私政策', 'Privacy')}</span>`;
+    const trustBtn = $('#footerTrustBtn');
+    if (trustBtn) {
+      trustBtn.innerHTML = `${ico('shield', 13)} <span>${t('安全与透明说明', 'Security & Transparency')}</span>`;
+    }
     $('#footerApiBtn').innerHTML = `${ico('code', 13)} <span>${t('开放 API 与合约', 'Open API & Contracts')}</span>`;
     $('#footerRightText').textContent = t('100% 免托管 · 资金始终留在你自己的钱包', '100% Non-Custodial · Self-Custody Always');
 
@@ -745,10 +761,14 @@
           <div style="text-align:right;">
             <div class="dim" style="font-size:11.5px;margin-bottom:2px;">${t('距离 #3,360,000 区块奖励减半 (6.25 → 3.125 LTC)', 'Countdown to Block #3,360,000 (6.25 → 3.125 LTC)')}</div>
             <div class="countdown-big" style="justify-content:flex-end;">
-              <span class="countdown-num num">${fmtNum(h.days_remaining)}</span>
-              <span class="countdown-unit">${t('天', 'Days')}</span>
-              <span class="countdown-num num">${h.hours_remaining}</span>
-              <span class="countdown-unit">${t('小时', 'Hrs')}</span>
+              <span class="countdown-num num" id="hvDays">${fmtNum(h.days_remaining)}</span>
+              <span class="countdown-unit">${t('天', 'D')}</span>
+              <span class="countdown-num num" id="hvHours">${String(h.hours_remaining || 0).padStart(2, '0')}</span>
+              <span class="countdown-unit">${t('时', 'H')}</span>
+              <span class="countdown-num num" id="hvMins">${String(h.minutes_remaining || 0).padStart(2, '0')}</span>
+              <span class="countdown-unit">${t('分', 'M')}</span>
+              <span class="countdown-num num" id="hvSecs">${String(h.seconds_remaining || 0).padStart(2, '0')}</span>
+              <span class="countdown-unit">${t('秒', 'S')}</span>
             </div>
             <div class="muted mono" style="font-size:11.5px;">${t('预计日期', 'Est.')} ${etaDate} · ${t('剩余', 'Remaining')} ${fmtNum(h.blocks_remaining)} ${t('块', 'blks')}</div>
           </div>
@@ -958,9 +978,9 @@
       openModal(
         `${t('铭文', 'Inscription')} #${fmtNum(it.number)} · ${trBackend(it.kind_badge)}`,
         `<div style="margin-bottom:12px;">${it.is_image ? `<div style="background:#04070e;padding:16px;border-radius:11px;text-align:center;"><img src="${esc(it.media_url)}" style="max-width:100%;max-height:240px;image-rendering:pixelated;" alt="inscription"></div>` : `<div class="code-box">${esc(it.full_text || it.text_preview || `[${it.content_type}]`)}</div>`}</div>
-         <div class="table-wrap"><table><tbody>
+         <div class="table-wrap"><table class="kv-table"><tbody>
            <tr><td class="muted">ID</td><td class="mono" style="word-break:break-all;">${esc(it.id)}</td></tr>
-           <tr><td class="muted">${t('持有人', 'Owner')}</td><td class="mono">${esc(it.address || '--')} ${it.address ? `<button class="btn-secondary btn-sm" data-action="scan-addr" data-addr="${esc(it.address)}" type="button">${t('查看钱包 →', 'Scan Wallet →')}</button>` : ''}</td></tr>
+           <tr><td class="muted">${t('持有人', 'Owner')}</td><td class="mono" style="word-break:break-all;">${esc(it.address || '--')} ${it.address ? `<button class="btn-secondary btn-sm" style="margin-left:6px;" data-action="scan-addr" data-addr="${esc(it.address)}" type="button">${t('查看钱包 →', 'Scan Wallet →')}</button>` : ''}</td></tr>
            <tr><td class="muted">${t('刻录区块', 'Block')}</td><td class="mono"><button class="btn-ghost btn-sm" data-action="inspect-block" data-height="${it.height}" type="button">#${fmtNum(it.height)}</button></td></tr>
            <tr><td class="muted">${t('类型 / 体积', 'Type / Size')}</td><td class="mono">${esc(it.content_type)} · ${fmtBytes(it.content_length)}</td></tr>
          </tbody></table></div>`
@@ -1225,7 +1245,7 @@
           <div class="poker-card ${isSel ? 'swept' : ''} ${c.is_user_listing ? 'user-own' : ''}" data-action="toggle-card" data-card="${esc(c.card_id)}">
             <div class="poker-top">
               <span class="mono muted">#${fmtNum(c.insc_num)}</span>
-              ${c.is_user_listing ? `<span class="badge ${c.maker_signed ? 'badge-live' : 'badge-amber'}">${c.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('我的挂单', 'My Listing')}</span>` : `<span class="badge ${isSel ? 'badge-blue' : 'badge-live'}">${isSel ? t('已选', 'Selected') : t('已验真', 'Verified')}</span>`}
+              ${c.is_user_listing ? `<span class="badge ${c.maker_signed ? 'badge-live' : 'badge-amber'}">${c.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('真实挂单', 'Live Listing')}</span>` : `<span class="badge ${isSel ? 'badge-blue' : 'badge-amber'}">${isSel ? t('已选', 'Selected') : t('参考示例', 'Sample Demo')}</span>`}
             </div>
             <div class="poker-center">
               <div class="poker-amt num">${fmtNum(c.amount)}</div>
@@ -1260,6 +1280,9 @@
               <button class="subtab ${STATE.marketView === 'book' ? 'active' : ''}" data-action="mkt-view" data-view="book" type="button">${ico('list', 12)} ${t('阶梯深度', 'Depth')}</button>
             </div>
           </div>
+          <div class="notice-strip">
+            <span>${t('💡 透明提示：标有「参考示例」的卡片为盘口演示挂单，便于体验免托管 PSBT 扫货流程；点击右上角「上架出售」可发布经主网 UTXO 验资的真实用户挂单。', '💡 Transparency Note: Cards marked "Sample Demo" illustrate the non-custodial PSBT sweep flow. Click "List for Sale" above to publish a live UTXO-verified listing.')}</span>
+          </div>
           ${mainHtml}
           <div class="sweep-bar">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -1287,7 +1310,7 @@
     const list = (colls.domains || []).filter((d) => STATE.domainCat === 'all' || d.category === STATE.domainCat);
     const cards = list.map((d) => `
       <div class="poker-card ${d.is_user_listing ? 'user-own' : ''}">
-        <div class="poker-top"><span class="mono muted">#${fmtNum(d.insc_num)}</span>${d.is_user_listing ? `<span class="badge ${d.maker_signed ? 'badge-live' : 'badge-amber'}">${d.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('我的挂单', 'My Listing')}</span>` : `<span class="badge badge-live">${t('首发真品', 'First-is-First')}</span>`}</div>
+        <div class="poker-top"><span class="mono muted">#${fmtNum(d.insc_num)}</span>${d.is_user_listing ? `<span class="badge ${d.maker_signed ? 'badge-live' : 'badge-amber'}">${d.maker_signed ? t('卖家已签 0x83', '0x83 Signed') : t('真实挂单', 'Live Listing')}</span>` : `<span class="badge badge-amber">${t('参考示例', 'Sample Demo')}</span>`}</div>
         <div class="poker-center"><div class="poker-amt" style="color:#f8fafc;">${esc(d.name)}</div><div class="muted" style="font-size:11px;margin-top:4px;">${esc(trBackend(d.tag_zh))}</div></div>
         <div>
           <div class="poker-foot" style="margin-bottom:8px;"><strong class="num" style="font-size:15px;">${d.price_ltc} LTC</strong><span class="dim num" style="font-size:11px;">≈ $${fmtNum(d.price_usd, 0)}</span></div>
@@ -1305,6 +1328,9 @@
           <div class="subtabs">
             ${[['all', t('全部', 'All')], ['3d', t('3位靓号', '3-Digit')], ['short', t('短字母', 'Short')], ['lite', '.lite'], ['num', t('纯数字', 'Numbers')]].map(([k, lbl]) => `<button class="subtab ${STATE.domainCat === k ? 'active' : ''}" data-action="dom-cat" data-cat="${k}" type="button">${lbl}</button>`).join('')}
           </div>
+        </div>
+        <div class="notice-strip">
+          <span>${t('💡 透明提示：点「链上验真」将实时直查莱特币主网首发归属；标有「参考示例」的报价为展示盘口，点击右上角「上架出售」可挂出你的真实域名。', '💡 Transparency Note: "Verify" queries live Litecoin mainnet first-is-first ownership in real time. "Sample Demo" prices are illustrative until sellers list via "List for Sale".')}</span>
         </div>
         <div class="poker-grid">${cards}</div>
       </div>`;
@@ -1361,11 +1387,11 @@
       };
       try {
         let signedMakerB64 = '';
-        const w = window.litepolis || window.litescribe || window.unisat;
+        const w = window.litepolis || window.litescribe || window.unisat || (window.okxwallet && window.okxwallet.litecoin);
         if (w && w.signPsbt) {
           const prep = await apiPost('/v1/action/prepare-maker-psbt', basePayload);
           const sigRes = await w.signPsbt(prep.maker_psbt.psbt_base64, { sighashType: 0x83 });
-          signedMakerB64 = (sigRes && typeof sigRes === 'object') ? (sigRes.signedPsbtBase64 || '') : '';
+          signedMakerB64 = (sigRes && typeof sigRes === 'object') ? (sigRes.signedPsbtBase64 || '') : (typeof sigRes === 'string' ? sigRes : '');
           basePayload.outpoint = prep.outpoint;
         }
         const res = await apiPost('/v1/action/create-listing', {
@@ -1667,7 +1693,7 @@
       <div class="hero-card">
         <div class="hero-top">
           <div>
-            <div class="hero-kicker"><span class="badge badge-live"><span class="live-dot"></span>LitVM Zeeve RPC (#${fmtNum(lv.block_number)})</span><span class="badge badge-blue">Chain ID ${lv.chain_id}</span></div>
+            <div class="hero-kicker"><span class="badge badge-live"><span class="live-dot"></span>LitVM Zeeve RPC (#${fmtNum(lv.block_number)})</span><span class="badge badge-blue">Chain ID ${lv.chain_id}</span><span class="badge badge-amber">${t('测试网预览 · 合约待主网审计', 'Testnet Preview · Pre-Mainnet Audit')}</span></div>
             <h1 class="hero-title silver-title">${t('LitVM 二层秒换资金池 & 链上打卡中心', 'LitVM Layer-2 InSwap & Ecosystem Quests')}</h1>
             <div class="muted" style="font-size:13px;">${t('解决一层铭文整张卡难卖痛点，随时零碎秒买秒卖；支持直接向 LitVM 测试网发送真实链上打卡交易。', 'Instant fractional AMM liquidity for LTC-20 tokens plus verifiable on-chain LitVM check-ins.')}</div>
           </div>
@@ -1694,7 +1720,7 @@
         </div>
 
         <div class="card">
-          <div class="section-head"><h2 class="section-title">${t('二层 AMM 流动性池', 'AMM Liquidity Pools')}</h2></div>
+          <div class="section-head"><h2 class="section-title">${t('二层 AMM 流动性池', 'AMM Liquidity Pools')}</h2><span class="badge badge-amber">${t('测试网模拟报价', 'Testnet Sim Quotes')}</span></div>
           <div class="table-wrap"><table><thead><tr><th>${t('交易对', 'Pool')}</th><th>TVL</th><th>APR</th></tr></thead><tbody>${poolRows}</tbody></table></div>
         </div>
       </div>
@@ -2056,12 +2082,13 @@
   async function addLitvmChain() {
     const lv = (STATE.litvmData && STATE.litvmData.litvm) || (STATE.pulse && STATE.pulse.litvm);
     if (!lv) return;
-    if (!window.ethereum) {
+    const evmProv = (window.litepolis && window.litepolis.ethereum) || window.okxwallet || window.ethereum;
+    if (!evmProv) {
       openModal('LitVM LiteForge RPC', `<div class="code-box">Network: ${esc(lv.network_name)}\nRPC: ${esc(lv.rpc_url)}\nChain ID: ${lv.chain_id}\nSymbol: ${esc(lv.symbol)}</div>`);
       return;
     }
     try {
-      await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: lv.chain_id_hex, chainName: lv.network_name, nativeCurrency: { name: lv.symbol, symbol: lv.symbol, decimals: 18 }, rpcUrls: [lv.rpc_url], blockExplorerUrls: [lv.explorer_url] }] });
+      await evmProv.request({ method: 'wallet_addEthereumChain', params: [{ chainId: lv.chain_id_hex, chainName: lv.network_name, nativeCurrency: { name: lv.symbol, symbol: lv.symbol, decimals: 18 }, rpcUrls: [lv.rpc_url], blockExplorerUrls: [lv.explorer_url] }] });
       showToast(t('已添加 LitVM 网络！', 'LitVM network added!'), 'success');
     } catch (err) {
       showToast(err.message || String(err), 'error');
@@ -2238,7 +2265,7 @@
       launchBuyPsbtModal([{ id: el.dataset.lid || el.dataset.name, price_ltc: Number(el.dataset.ltc), seller_address: el.dataset.seller || '', outpoint: el.dataset.op || '' }], el.dataset.name);
     } else if (act === 'sign-psbt-wallet') {
       const p = STATE._lastPsbt;
-      const w = window.litepolis || window.litescribe || window.unisat;
+      const w = window.litepolis || window.litescribe || window.unisat || (window.okxwallet && window.okxwallet.litecoin);
       if (!w || !w.signPsbt) {
         showToast(t('未检测到插件钱包，请展开下方「高级选项」下载签名文件！', 'Plugin wallet not detected; expand Advanced below to download .psbt!'), 'info');
         return;
@@ -2251,7 +2278,7 @@
           const drawer = $('#modalBroadcastHex').closest('details');
           if (drawer) drawer.open = true;
         }
-        showToast(t('已在 Litepolis 自家钱包完成本地防误烧签名！可直接广播上链。', 'Signed locally in Litepolis Wallet! Ready to broadcast.'), 'success');
+        showToast(t('已在钱包完成本地防误烧签名！可直接广播上链。', 'Signed locally in wallet! Ready to broadcast.'), 'success');
       } catch (err) {
         showToast(err.message || String(err), 'error');
       }
@@ -2540,6 +2567,16 @@
       STATE.plainTextVal = el.dataset.json;
       STATE.plainBatchLines = false;
       switchRoute('inscribe');
+    } else if (act === 'open-trust-modal') {
+      openModal(
+        t('Litepolis 安全与数据透明说明', 'Litepolis Security & Data Transparency'),
+        `<div class="toast success" style="margin-bottom:12px;">${t('100% 免托管红线：本站不托管任何资产，也绝不向服务器上传你的私钥或助记词。所有签名均在你自己的浏览器本地完成。', '100% Non-Custodial Guarantee: Litepolis never custodies funds and never transmits private keys or seed phrases to any server. All signing runs locally in your browser.')}</div>
+         <div class="table-wrap"><table class="kv-table"><tbody>
+           <tr><td class="muted">${t('实时真链数据', 'Live Mainnet Data')}</td><td>${t('LTC 现货行情、主网实时出块、2027 减半倒计时、2,685 万+ 铭文、689+ 符文、Scrypt 算力、钱包 UTXO 防误烧体检、.ltc 首发域名查重。', 'LTC spot price, live mainnet blocks, 2027 halving countdown, 26.85M+ inscriptions, 689+ runes, Scrypt hashrate, UTXO anti-burn scanner, and .ltc domain verification.')}</td></tr>
+           <tr><td class="muted">${t('演示与测试网标注', 'Demo & Testnet Scope')}</td><td>${t('交易市场中带「参考示例」标签的挂单用于体验 PSBT 免托管扫货流程（用户自行上架的为真实 UTXO 验资挂单）；LitVM 二层当前运行于测试网 Chain 4441，智能合约上线主网前将完成独立安全审计。', 'Orderbook items badged "Sample Demo" demonstrate the PSBT sweep flow (user-submitted listings are UTXO-verified). LitVM L2 currently runs on Testnet Chain 4441 pending mainnet deployment & audit.')}</td></tr>
+           <tr><td class="muted">${t('免责声明', 'Disclaimer')}</td><td>${t('本站仅提供开源链上数据查询、挖矿测算与非托管工具，不构成任何投资或买卖建议。加密资产波动大，请独立判断并妥善保管助记词。', 'Open-source on-chain analytics, mining calculators, and non-custodial tools only. Not financial advice. Always verify transactions and back up your recovery phrase safely.')}</td></tr>
+         </tbody></table></div>`
+      );
     } else if (act === 'test-open-api') {
       const pth = el.dataset.path;
       STATE.apiPlayPath = pth;
@@ -2547,7 +2584,8 @@
       if (box) box.textContent = `GET ${pth} ...`;
       try {
         const res = await apiGet(pth);
-        STATE.apiPlayOutput = `# curl -sS "http://127.0.0.1:8780${pth}"\n` + JSON.stringify(res, null, 2).slice(0, 2200);
+        const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://litepolis.com';
+        STATE.apiPlayOutput = `# curl -sS "${origin}${pth}"\n` + JSON.stringify(res, null, 2).slice(0, 2200);
         if ($('#apiPlayResultBox')) $('#apiPlayResultBox').textContent = STATE.apiPlayOutput;
       } catch (err) {
         if ($('#apiPlayResultBox')) $('#apiPlayResultBox').textContent = `Error: ${err.message}`;
@@ -2609,6 +2647,23 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+
+  // Live 1-second ticking halving countdown (Days · Hrs · Min · Sec)
+  setInterval(() => {
+    const h = STATE.pulse && STATE.pulse.halving;
+    if (!h || !h.estimated_timestamp) return;
+    const rem = Math.max(0, Math.floor(h.estimated_timestamp - Date.now() / 1000));
+    const dEl = $('#hvDays');
+    if (!dEl) return;
+    const days = Math.floor(rem / 86400);
+    const hrs = Math.floor((rem % 86400) / 3600);
+    const mins = Math.floor((rem % 3600) / 60);
+    const secs = rem % 60;
+    dEl.textContent = fmtNum(days);
+    const hEl = $('#hvHours'); if (hEl) hEl.textContent = String(hrs).padStart(2, '0');
+    const mEl = $('#hvMins'); if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+    const sEl = $('#hvSecs'); if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+  }, 1000);
 
   renderChrome();
   loadOverview();

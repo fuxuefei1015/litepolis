@@ -2,6 +2,7 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import threading
 import time
@@ -10,22 +11,38 @@ from urllib.parse import parse_qs, urlsplit
 import zipfile
 
 from . import BRAND_NAME, __version__, artifacts, earn, growth, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
+from .botpolis_id import BotpolisID
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
+
+BOTPOLIS_AUDIENCE = os.environ.get('BOTPOLIS_AUDIENCE', 'https://litepolis.com')
+BOTPOLIS_GATE_RULES = [
+    {'require_human': True, 'min_credit': 30, 'limit': 5000},
+    {'min_credit': 0, 'limit': 300},
+]
+BOTPOLIS_ANON_QUOTA = {'limit': int(os.environ.get('BOTPOLIS_ANON_LIMIT', '120'))}
 
 WEB_DIR = Path(__file__).resolve().parent.parent / 'web'
 WALLET_EXT_DIR = Path(__file__).resolve().parent.parent / 'wallet-extension'
 MAINNET_REFERENCE_HEIGHT = 3_254_820  # Late-Dec 2026 mainnet reference height when running on local showcase DB
-HISTORICAL_MAINNET_ZIP = Path('/Users/xuefeixiaobao/.gemini/antigravity/scratch/flutter20-handoff/LTC20-Jimmy/evidence/mainnet-20261215.zip')
+_HIST_ENV = os.environ.get('LITESIGHT_HISTORICAL_ZIP', '').strip()
+HISTORICAL_MAINNET_ZIP = Path(_HIST_ENV) if _HIST_ENV else None
+SERVER_STARTED_AT = int(time.time())
 
 STATIC_FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
+    '/privacy': ('privacy.html', 'text/html; charset=utf-8'),
+    '/privacy.html': ('privacy.html', 'text/html; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
     '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json; charset=utf-8'),
     '/sw.js': ('sw.js', 'application/javascript; charset=utf-8'),
     '/icon-192.png': ('icon-192.png', 'image/png'),
     '/icon-512.png': ('icon-512.png', 'image/png'),
+    '/favicon.ico': ('icon-192.png', 'image/png'),
+    '/og-card.png': ('og-card.png', 'image/png'),
+    '/robots.txt': ('robots.txt', 'text/plain; charset=utf-8'),
+    '/sitemap.xml': ('sitemap.xml', 'application/xml; charset=utf-8'),
 }
 
 WALLET_EXT_FILES = {
@@ -46,7 +63,7 @@ def _build_wallet_extension_zip():
     with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
         if WALLET_EXT_DIR.is_dir():
             for fp in sorted(WALLET_EXT_DIR.rglob('*')):
-                if fp.is_file() and not fp.name.startswith('.'):
+                if fp.is_file() and not fp.name.startswith('.') and fp.suffix.lower() != '.md':
                     rel = fp.relative_to(WALLET_EXT_DIR).as_posix()
                     zf.writestr(f'litepolis-wallet-extension/{rel}', fp.read_bytes())
     return buf.getvalue()
@@ -58,7 +75,7 @@ def _load_mainnet_archive():
     global _ARCHIVE_CACHE
     if _ARCHIVE_CACHE is not None:
         return _ARCHIVE_CACHE
-    if not HISTORICAL_MAINNET_ZIP.is_file():
+    if HISTORICAL_MAINNET_ZIP is None or not HISTORICAL_MAINNET_ZIP.is_file():
         _ARCHIVE_CACHE = {'available': False, 'blocks': []}
         return _ARCHIVE_CACHE
     rows = []
@@ -143,6 +160,27 @@ def route_live(path, query):
     """`/v1/live/*`: real-time read-only Litecoin UniSat flagship endpoints."""
     hub = LIVE_HUB['hub']
     try:
+        if path == '/v1/live/health':
+            p = hub.fetch_price()
+            c = hub.fetch_ltc_chain()
+            o = hub.fetch_ord_status()
+            ms = MARKET_ENGINE['engine'].watcher_stats()
+            return 200, {
+                'ok': bool(p.get('live') and c.get('live')),
+                'service': BRAND_NAME,
+                'version': __version__,
+                'uptime_seconds': max(0, int(time.time()) - SERVER_STARTED_AT),
+                'upstreams': {
+                    'price_live': bool(p.get('live')),
+                    'price_source': p.get('source'),
+                    'mainnet_live': bool(c.get('live')),
+                    'mainnet_source': c.get('source'),
+                    'mainnet_height': c.get('height'),
+                    'ord_live': bool(o.get('live')),
+                    'ord_inscriptions': o.get('total_inscriptions'),
+                },
+                'market': ms,
+            }
         if path == '/v1/live/pulse':
             return 200, hub.pulse()
         if path == '/v1/live/explorer':
@@ -590,20 +628,41 @@ def route_api(index, path, query):
     return 404, {'error': 'API endpoint not found'}
 
 
-def make_handler(index, lock):
+def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
+    bp = passport_verifier or BotpolisID(audience=BOTPOLIS_AUDIENCE)
+    bp_anon = BOTPOLIS_ANON_QUOTA if passport_anonymous is None else passport_anonymous
+    bp_store = {}
+
     class LitesightHandler(BaseHTTPRequestHandler):
         server_version = 'LitesightReadOnly/1.0'
 
         def log_message(self, fmt, *args):
             return
 
-        def _send_bytes(self, status, content_type, body, extra_headers=None):
+        def _check_botpolis_gate(self):
+            token = (self.headers.get('X-Botpolis-Identity') or '').strip()
+            client_ip = (
+                (self.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+                or (self.client_address[0] if self.client_address else '127.0.0.1')
+            )
+            status, body, headers, agent = bp.gate_decide(
+                token,
+                client_ip,
+                rules=BOTPOLIS_GATE_RULES,
+                anonymous=bp_anon,
+                store=bp_store,
+            )
+            merged_headers = dict(headers or {})
+            merged_headers['X-Botpolis-Gate'] = 'verified' if agent else ('anonymous' if status < 400 else 'blocked')
+            return status, body, merged_headers, agent
+
+        def _send_bytes(self, status, content_type, body, extra_headers=None, cache_control='no-store'):
             self.send_response(status)
             self.send_header('Content-Type', content_type)
             for hk, hv in (extra_headers or {}).items():
                 self.send_header(hk, hv)
             self.send_header('Content-Length', str(len(body)))
-            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Cache-Control', cache_control)
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('X-Frame-Options', 'DENY')
             self.send_header(
@@ -611,27 +670,44 @@ def make_handler(index, lock):
                 "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
             )
             self.end_headers()
-            self.wfile.write(body)
+            if not getattr(self, '_head_only', False):
+                self.wfile.write(body)
 
-        def _send_json(self, status, payload):
+        def do_HEAD(self):
+            self._head_only = True
+            try:
+                self.do_GET()
+            finally:
+                self._head_only = False
+
+        def _send_json(self, status, payload, extra_headers=None):
             raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            self._send_bytes(status, 'application/json; charset=utf-8', raw)
+            self._send_bytes(status, 'application/json; charset=utf-8', raw, extra_headers=extra_headers)
 
         def do_POST(self):
             parsed = urlsplit(self.path)
             if not parsed.path.startswith('/v1/action/'):
                 self._send_json(405, {'error': 'POST allowed only on /v1/action/* endpoints'})
                 return
+            g_status, g_body, g_headers, g_agent = self._check_botpolis_gate()
+            if g_status >= 400:
+                self._send_json(g_status, {
+                    'error': 'BOTPOLIS_PASSPORT_GATE_BLOCKED',
+                    'message': '本站已接入 Botpolis AI 护照门禁：拦截野鸡爬虫与伪造凭证，高信用持证 AI 免验证码通行。',
+                    'gate_url': 'https://botpolis.ai/zh/gate',
+                    'detail': g_body,
+                }, extra_headers=g_headers)
+                return
             client_ip = (self.client_address[0] if self.client_address else '127.0.0.1')
-            if not _allow_write_rate(client_ip):
-                self._send_json(429, {'error': '操作过于频繁，请稍候再试 / Rate limit exceeded'})
+            if not g_agent and not _allow_write_rate(client_ip):
+                self._send_json(429, {'error': '操作过于频繁，请稍候再试 / Rate limit exceeded'}, extra_headers=g_headers)
                 return
             try:
                 clen = int(self.headers.get('Content-Length') or 0)
             except ValueError:
                 clen = 0
             if clen <= 0 or clen > 131_072:
-                self._send_json(413, {'error': 'invalid request body size (max 128 KB)'})
+                self._send_json(413, {'error': 'invalid request body size (max 128 KB)'}, extra_headers=g_headers)
                 return
             raw_body = self.rfile.read(clen)
             try:
@@ -639,10 +715,10 @@ def make_handler(index, lock):
                 if not isinstance(body, dict):
                     raise ValueError('JSON object required')
             except Exception:
-                self._send_json(400, {'error': 'invalid JSON body'})
+                self._send_json(400, {'error': 'invalid JSON body'}, extra_headers=g_headers)
                 return
             status, payload = route_action(parsed.path, body)
-            self._send_json(status, payload)
+            self._send_json(status, payload, extra_headers=g_headers)
 
         def do_PUT(self):
             self._send_json(405, {'error': 'Read-only portal: GET requests only'})
@@ -662,7 +738,8 @@ def make_handler(index, lock):
                 if not fpath.is_file():
                     self._send_json(404, {'error': 'static asset missing'})
                     return
-                self._send_bytes(200, ctype, fpath.read_bytes())
+                cc = 'public, max-age=3600' if path in ('/og-card.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml') else 'no-store'
+                self._send_bytes(200, ctype, fpath.read_bytes(), cache_control=cc)
                 return
 
             if path in WALLET_EXT_FILES:
@@ -701,12 +778,49 @@ def make_handler(index, lock):
                     self._send_json(status, payload)
                 return
 
+            if path == '/v1/passport-gate':
+                g_status, g_body, g_headers, g_agent = self._check_botpolis_gate()
+                self._send_json(200 if g_status < 400 else g_status, {
+                    'ok': g_status < 400,
+                    'badge': '本站已接入 Botpolis AI 护照：拦截野鸡爬虫，高信用持证 AI 免验证码通行',
+                    'gate_docs': 'https://botpolis.ai/zh/gate',
+                    'audience': BOTPOLIS_AUDIENCE,
+                    'policy': {
+                        'anonymous_limit': bp_anon.get('limit', 0) if bp_anon else 0,
+                        'verified_agent_limit': 300,
+                        'trusted_human_backed_limit': 5000,
+                        'min_credit_for_fast_lane': 30,
+                    },
+                    'caller': {
+                        'verified': True,
+                        'name': g_agent['name'],
+                        'did': g_agent['did'],
+                        'credit': g_agent['credit'],
+                        'human_verified': bool((g_agent.get('human') or {}).get('verified')),
+                        'tier': g_agent['tier'],
+                    } if g_agent else {
+                        'verified': False,
+                        'mode': 'anonymous' if g_status < 400 else 'blocked',
+                        'detail': g_body,
+                    },
+                }, extra_headers=g_headers)
+                return
+
             if path.startswith('/v1/'):
+                g_status, g_body, g_headers, _ = self._check_botpolis_gate()
+                if g_status >= 400:
+                    self._send_json(g_status, {
+                        'error': 'BOTPOLIS_PASSPORT_GATE_BLOCKED',
+                        'message': '本站已接入 Botpolis AI 护照门禁：拦截野鸡爬虫与伪造凭证，高信用持证 AI 免验证码通行。',
+                        'gate_url': 'https://botpolis.ai/zh/gate',
+                        'detail': g_body,
+                    }, extra_headers=g_headers)
+                    return
                 raw_q = parse_qs(parsed.query, keep_blank_values=True)
                 flat_q = {k: v[0] for k, v in raw_q.items() if v}
                 with lock:
                     status, payload = route_api(index, path, flat_q)
-                self._send_json(status, payload)
+                self._send_json(status, payload, extra_headers=g_headers)
                 return
 
             self._send_json(404, {'error': 'not found'})
@@ -717,6 +831,20 @@ def make_handler(index, lock):
 class LitesightServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+
+def _start_listing_watcher(engine, interval_sec=120):
+    def _loop():
+        while True:
+            try:
+                engine.prune_stale_listings()
+            except Exception:
+                pass
+            time.sleep(interval_sec)
+
+    t = threading.Thread(target=_loop, name='litepolis-outpoint-watcher', daemon=True)
+    t.start()
+    return t
 
 
 def main():
@@ -731,6 +859,7 @@ def main():
     PERMAWEB['gateway'] = permavault.Gateway(a.gateway)
     LIVE_HUB['hub'] = live_hub.LiveHub(gateway=PERMAWEB['gateway'])
     MARKET_ENGINE['engine'] = market_engine.MarketEngine(Path(str(a.db) + '.state.sqlite3'), gateway=PERMAWEB['gateway'])
+    _start_listing_watcher(MARKET_ENGINE['engine'], interval_sec=120)
     if a.host != '127.0.0.1':
         p.error('bind strictly to 127.0.0.1 and expose publicly via Caddy/Nginx read-only TLS proxy')
     lock = threading.Lock()

@@ -100,7 +100,7 @@ a:hover { text-decoration: underline; }
 .ribbon-inner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   height: 30px;
   overflow-x: auto;
   white-space: nowrap;
@@ -232,6 +232,22 @@ a:hover { text-decoration: underline; }
 }
 
 .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+/* Prevent desktop topbar & ribbon clipping on 1041px–1400px laptop viewports */
+@media (max-width: 1400px) and (min-width: 1041px) {
+  .ribbon-inner { gap: 11px; font-size: 11px; }
+  .topbar-inner { gap: 7px; }
+  .brand-sub { display: none; }
+  .nav-tabs { margin-left: 2px; gap: 1px; }
+  .nav-tab { font-size: 12px; padding: 6px 8px; gap: 5px; }
+  .spotlight-trigger { max-width: 160px; padding: 0 8px; gap: 6px; }
+}
+@media (max-width: 1290px) and (min-width: 1041px) {
+  .ribbon-inner { gap: 9px; font-size: 10.5px; }
+  .nav-tab { font-size: 11.5px; padding: 5px 7px; gap: 4px; }
+  .spotlight-trigger { max-width: 72px; }
+  .spotlight-placeholder { display: none; }
+}
 
 /* Mobile & Narrow Side-Pane Bottom Dock */
 .mobile-dock { display: none; }
@@ -533,9 +549,9 @@ a:hover { text-decoration: underline; }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .hero-kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .hero-title { margin: 0 0 6px; font-size: 25px; font-weight: 800; letter-spacing: -0.025em; }
-.countdown-big { display: flex; align-items: baseline; gap: 8px; }
-.countdown-num { font-size: 36px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
-.countdown-unit { font-size: 13.5px; color: var(--text-muted); font-weight: 600; }
+.countdown-big { display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; }
+.countdown-num { font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.countdown-unit { font-size: 12.5px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
 .progress-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin: 16px 0 9px; }
 .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb 0%, #38bdf8 60%, #f8fafc 100%); }
 .hero-meta-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-muted); }
@@ -800,6 +816,67 @@ tr.clickable-row:hover td { background: rgba(255, 255, 255, 0.035); }
   color: var(--text-dim);
 }
 .domain-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border); font-size: 12px; }
+
+/* Prevent key-value label columns in modals from wrapping awkwardly */
+.kv-table td:first-child {
+  white-space: nowrap;
+  width: 1%;
+  min-width: 88px;
+  padding-right: 16px;
+  vertical-align: top;
+}
+
+/* Sleek dark scrollbars across modals, tables & code boxes */
+.modal-dialog,
+.spotlight-body,
+.table-wrap,
+.code-box {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) rgba(7, 12, 24, 0.45);
+}
+.modal-dialog::-webkit-scrollbar,
+.spotlight-body::-webkit-scrollbar,
+.table-wrap::-webkit-scrollbar,
+.code-box::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.modal-dialog::-webkit-scrollbar-track,
+.spotlight-body::-webkit-scrollbar-track,
+.table-wrap::-webkit-scrollbar-track,
+.code-box::-webkit-scrollbar-track {
+  background: rgba(7, 12, 24, 0.45);
+  border-radius: 999px;
+}
+.modal-dialog::-webkit-scrollbar-thumb,
+.spotlight-body::-webkit-scrollbar-thumb,
+.table-wrap::-webkit-scrollbar-thumb,
+.code-box::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+.modal-dialog::-webkit-scrollbar-thumb:hover,
+.spotlight-body::-webkit-scrollbar-thumb:hover,
+.table-wrap::-webkit-scrollbar-thumb:hover,
+.code-box::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.52);
+}
+
+.notice-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+  font-size: 12px;
+}
+
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .mobile-dock { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }

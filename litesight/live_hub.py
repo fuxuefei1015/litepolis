@@ -40,6 +40,8 @@ COINGECKO_PRICE_URL = (
     '&include_market_cap=true&include_24hr_vol=true'
 )
 COINBASE_SPOT_URL = 'https://api.coinbase.com/v2/prices/LTC-USD/spot'
+KRAKEN_TICKER_URL = 'https://api.kraken.com/0/public/Ticker?pair=LTCUSD'
+BLOCKCYPHER_LTC_URL = 'https://api.blockcypher.com/v1/ltc/main'
 
 LITVM_CONFIG = {
     'network_name': 'LitVM LiteForge Testnet',
@@ -284,7 +286,7 @@ LTC20_CATALOG = [
         'minted_pct': 100.0,
         'holders': 1842,
         'txs': 21409,
-        'floor_lits': 45000,
+        'floor_lits': 45_000_000,  # 0.45 LTC per ORDS (10K scarce supply => ~4,500 LTC MCap)
         'change_24h_pct': 22.4,
         'vol_24h_ltc': 142.0,
         'total_vol_ltc': 5240.0,
@@ -294,7 +296,7 @@ LTC20_CATALOG = [
         'ins_end': 298440,
         'deploy_id': 'a92f41b308e1c49280bc331fd71544e9acd1eb1f49312abb70e2199c7180412ai0',
         'vip_perk_zh': '稀缺 OG 铭文：总量仅 10,000 枚，100% 公平铸造无预留',
-        'series_lits': [34000, 35200, 34800, 36900, 38500, 37900, 40200, 41800, 43000, 42500, 44100, 45000],
+        'series_lits': [34_000_000, 35_200_000, 34_800_000, 36_900_000, 38_500_000, 37_900_000, 40_200_000, 41_800_000, 43_000_000, 42_500_000, 44_100_000, 45_000_000],
     },
     {
         'rank': 3,
@@ -636,9 +638,9 @@ INSWAP_POOLS = [
         'bridge_note_zh': '高深度入门铭文流动性池，做市赚取双边 0.3% 手续费分成',
     },
 ]
-# Align wORDS pool reserve so 1 wORDS = 0.00045 zkLTC (matching 45,000 lits floor)
-INSWAP_POOLS[1]['reserve_token'] = 2_400.0
-INSWAP_POOLS[1]['reserve_zkltc'] = 1.08
+# wORDS pool reserve aligned so 1 wORDS = 0.45 zkLTC (matching 45,000,000 lits floor)
+INSWAP_POOLS[1]['reserve_token'] = 1_800.0
+INSWAP_POOLS[1]['reserve_zkltc'] = 810.0
 
 
 class LiveHub:
@@ -713,6 +715,24 @@ class LiveHub:
             except Exception:
                 pass
             try:
+                kr = self._http_json(KRAKEN_TICKER_URL)
+                pair = (kr.get('result') or {}).get('XLTCZUSD') or {}
+                usd = float((pair.get('c') or [0])[0] or 0)
+                if usd > 0:
+                    open_p = float(pair.get('o') or usd)
+                    chg = ((usd - open_p) / open_p * 100.0) if open_p > 0 else 0.0
+                    vol_ltc = float((pair.get('v') or [0, 0])[1] or 0)
+                    return {
+                        'live': True,
+                        'source': 'Kraken',
+                        'usd': round(usd, 2),
+                        'change_24h_pct': round(chg, 2),
+                        'market_cap_usd': round(usd * 77_900_000, 0),
+                        'volume_24h_usd': round(vol_ltc * usd, 0),
+                    }
+            except Exception:
+                pass
+            try:
                 cb = self._http_json(COINBASE_SPOT_URL)
                 usd = float(cb['data']['amount'])
                 return {
@@ -720,7 +740,7 @@ class LiveHub:
                     'source': 'Coinbase',
                     'usd': round(usd, 2),
                     'change_24h_pct': 0.0,
-                    'market_cap_usd': round(usd * 75_500_000, 0),
+                    'market_cap_usd': round(usd * 77_900_000, 0),
                     'volume_24h_usd': 0,
                 }
             except Exception as err:
@@ -805,6 +825,29 @@ class LiveHub:
                 }
             except Exception:
                 pass
+            # Automatic failover to BlockCypher if litecoinspace.org is rate-limited or unreachable
+            if not out['live']:
+                try:
+                    bc = self._http_json(BLOCKCYPHER_LTC_URL)
+                    bh = int(bc.get('height') or 0)
+                    if bh > 0:
+                        out['height'] = bh
+                        out['live'] = True
+                        out['source'] = 'blockcypher.com (failover)'
+                        hi_kb = int(bc.get('high_fee_per_kb') or 1000)
+                        med_kb = int(bc.get('medium_fee_per_kb') or 1000)
+                        low_kb = int(bc.get('low_fee_per_kb') or 1000)
+                        out['fees'] = {
+                            'fastestFee': max(1, hi_kb // 1000),
+                            'halfHourFee': max(1, med_kb // 1000),
+                            'hourFee': max(1, low_kb // 1000),
+                            'economyFee': 1,
+                            'minimumFee': 1,
+                        }
+                        if not out['mempool']['count']:
+                            out['mempool']['count'] = int(bc.get('unconfirmed_count') or 0)
+                except Exception:
+                    pass
             return out
         return self._cached('ltc_chain', 45, _load)
 
@@ -908,6 +951,8 @@ class LiveHub:
         seconds_left = blocks_left * BLOCK_TIME_SECONDS
         days_left = seconds_left // 86400
         hours_left = (seconds_left % 86400) // 3600
+        minutes_left = (seconds_left % 3600) // 60
+        secs_left = seconds_left % 60
         eta_ts = int(time.time()) + seconds_left
         progress_pct = round(
             min(100.0, max(0.0, (height - PREV_HALVING_HEIGHT) / HALVING_INTERVAL * 100.0)),
@@ -926,6 +971,8 @@ class LiveHub:
                 'blocks_remaining': blocks_left,
                 'days_remaining': days_left,
                 'hours_remaining': hours_left,
+                'minutes_remaining': minutes_left,
+                'seconds_remaining': secs_left,
                 'estimated_timestamp': eta_ts,
                 'progress_pct': progress_pct,
                 'current_reward_ltc': 6.25,
@@ -1009,16 +1056,44 @@ class LiveHub:
             'text_preview': text_preview,
         }
 
+    def _fetch_ord_page_ids(self, ord_page):
+        def _load_page():
+            path = f'/inscriptions/{ord_page}' if ord_page > 0 else '/inscriptions'
+            st, listing = self.gateway.json(path, cache=(ord_page > 0))
+            if st != 200 or not isinstance(listing, dict):
+                return {'live': False, 'ids': [], 'more': False}
+            return {
+                'live': True,
+                'ids': list(listing.get('ids') or []),
+                'more': bool(listing.get('more', False)),
+            }
+        ttl = 30 if ord_page == 0 else 180
+        return self._cached(f'ord_page_ids:{ord_page}', ttl, _load_page)
+
     def fetch_latest_inscriptions(self, page=0, limit=12):
         page = max(0, min(50000, int(page)))
         limit = max(4, min(20, int(limit)))
 
         def _load():
-            path = f'/inscriptions/{page}' if page > 0 else '/inscriptions'
-            st, listing = self.gateway.json(path, cache=(page > 0))
-            if st != 200 or not isinstance(listing, dict):
+            # Upstream ord returns 100 IDs per page; slice smoothly by `limit` so zero items are skipped!
+            ord_page_size = 100
+            start = page * limit
+            end = start + limit
+            p1 = start // ord_page_size
+            p2 = (end - 1) // ord_page_size
+            r1 = self._fetch_ord_page_ids(p1)
+            if not r1['live']:
                 return {'live': False, 'page': page, 'items': []}
-            ids = (listing.get('ids') or [])[:limit]
+            ids1 = r1['ids']
+            off1 = start - p1 * ord_page_size
+            ids = ids1[off1:off1 + limit]
+            has_more = (off1 + limit < len(ids1)) or r1['more']
+            if p2 != p1 and len(ids) < limit and r1['more']:
+                r2 = self._fetch_ord_page_ids(p2)
+                if r2['live']:
+                    need = limit - len(ids)
+                    ids.extend(r2['ids'][:need])
+                    has_more = (need < len(r2['ids'])) or r2['more']
 
             def _fetch_one(insc_id):
                 s1, meta = self.gateway.inscription(insc_id)
@@ -1041,7 +1116,7 @@ class LiveHub:
             return {
                 'live': True,
                 'page': page,
-                'more': bool(listing.get('more', True)),
+                'more': bool(has_more),
                 'items': items,
             }
 
@@ -1361,6 +1436,7 @@ class LiveHub:
                 'total_usd': tot_usd,
                 'seller': sellers[idx % len(sellers)],
                 'verified_consensus': True,
+                'is_demo_reference': True,
             }
             cards.append(card)
             tier = tier_map.setdefault(u_lits, {'unit_lits': u_lits, 'cards_count': 0, 'total_amount': 0, 'total_ltc': 0.0})

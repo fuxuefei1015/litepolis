@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'litepolis-shell-v10';
+const CACHE_NAME = 'litepolis-shell-v12';
 const SHELL_ASSETS = [
   '/',
   '/style.css',

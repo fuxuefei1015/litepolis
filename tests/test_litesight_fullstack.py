@@ -188,8 +188,10 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
             self.assertIsInstance(json.loads(body), dict)
 
     def test_real_litecoin_mainnet_excerpts_if_present(self):
-        sample_zip = Path('/Users/xuefeixiaobao/.gemini/antigravity/scratch/flutter20-handoff/LTC20-Jimmy/evidence/mainnet-20261215.zip')
-        if not sample_zip.is_file():
+        import os
+        zp = os.environ.get('LITESIGHT_HISTORICAL_ZIP', '').strip()
+        sample_zip = Path(zp) if zp else None
+        if sample_zip is None or not sample_zip.is_file():
             self.skipTest('historical mainnet zip not staged locally')
         with zipfile.ZipFile(sample_zip) as zf:
             for key in ('lite', 'coin', 'main'):

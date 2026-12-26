@@ -2,19 +2,19 @@
   "manifest_version": 3,
   "name": "Litepolis Wallet — Litecoin L1, Ordinals & LitVM L2",
   "short_name": "Litepolis Wallet",
-  "version": "1.0.0",
-  "description": "Non-custodial dual-chain wallet for Litecoin Mainnet (ltc1q, Ordinals Anti-Burn Shield, .ltc Domains) and LitVM Layer-2 (Chain 4441).",
+  "version": "1.0.1",
+  "description": "Non-custodial dual-chain wallet for Litecoin Mainnet (ltc1q, ltc1p Taproot Ordinals Anti-Burn Shield, .ltc Domains) and LitVM Layer-2 (Chain 4441).",
   "permissions": [
     "storage",
     "activeTab"
   ],
   "host_permissions": [
+    "https://litepolis.com/*",
+    "https://www.litepolis.com/*",
     "https://litecoinspace.org/*",
     "https://index.noshi.cc/*",
     "https://rpc.testnet.liteforge.zeeve.net/*",
-    "https://api.coingecko.com/*",
-    "http://127.0.0.1:8780/*",
-    "http://localhost:*/*"
+    "https://api.coingecko.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -36,9 +36,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://*/*",
-        "http://localhost:*/*",
-        "http://127.0.0.1:*/*"
+        "https://*/*"
       ],
       "js": [
         "content_script.js"
@@ -53,9 +51,7 @@
         "inpage_provider.js"
       ],
       "matches": [
-        "https://*/*",
-        "http://localhost:*/*",
-        "http://127.0.0.1:*/*"
+        "https://*/*"
       ]
     }
   ],

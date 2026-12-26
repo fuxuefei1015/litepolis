@@ -123,6 +123,12 @@ class MarketEngine:
         self.gateway = gateway or permavault.Gateway(timeout=10)
         self._fetcher_json = fetcher_json or self._default_http_json
         self._lock = threading.Lock()
+        self._watcher_state = {
+            'last_prune_at': 0,
+            'last_checked': 0,
+            'last_pruned': 0,
+            'total_pruned': 0,
+        }
         self._init_db()
 
     def _connect(self):
@@ -179,6 +185,56 @@ class MarketEngine:
         with self._lock, self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
+
+    def prune_stale_listings(self):
+        """Auto-detect spent UTXOs on Litecoin mainnet and close stale OPEN listings."""
+        with self._lock, self._connect() as conn:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT listing_id, outpoint, verified_onchain FROM user_listings WHERE status = 'OPEN'"
+                ).fetchall()
+            ]
+        checked = 0
+        pruned_ids = []
+        for row in rows:
+            if not row.get('verified_onchain'):
+                continue
+            op = str(row.get('outpoint') or '')
+            if not OUTPOINT_RE.match(op):
+                continue
+            txid, vout = op.split(':')
+            checked += 1
+            try:
+                res = self._fetcher_json(f'{LITECOINSPACE_API}/tx/{txid}/outspend/{int(vout)}')
+                if isinstance(res, dict) and res.get('spent') is True:
+                    pruned_ids.append(row['listing_id'])
+            except Exception:
+                continue
+        now = int(time.time())
+        if pruned_ids:
+            with self._lock, self._connect() as conn:
+                for lid in pruned_ids:
+                    conn.execute(
+                        "UPDATE user_listings SET status = 'FILLED' WHERE listing_id = ? AND status = 'OPEN'",
+                        (lid,),
+                    )
+                conn.commit()
+        self._watcher_state['last_prune_at'] = now
+        self._watcher_state['last_checked'] = checked
+        self._watcher_state['last_pruned'] = len(pruned_ids)
+        self._watcher_state['total_pruned'] += len(pruned_ids)
+        return dict(self._watcher_state)
+
+    def watcher_stats(self):
+        with self._lock, self._connect() as conn:
+            open_cnt = conn.execute("SELECT COUNT(*) FROM user_listings WHERE status = 'OPEN'").fetchone()[0]
+            prof_cnt = conn.execute("SELECT COUNT(*) FROM ltc_profiles").fetchone()[0]
+        return {
+            'open_user_listings': int(open_cnt),
+            'liteid_profiles': int(prof_cnt),
+            'outpoint_watcher': dict(self._watcher_state),
+        }
 
     def _resolve_maker_template(self, payload):
         category = str(payload.get('category') or 'ltc20').strip().lower()
