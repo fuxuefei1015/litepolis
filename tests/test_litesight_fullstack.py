@@ -9,7 +9,7 @@ import threading
 import unittest
 import zipfile
 
-from litesight import api, artifacts, config, demo_seed, earn, growth, indexer, ltc20_hub, macro, payfi, perps, psbt, shield, wire
+from litesight import api, artifacts, config, demo_seed, earn, growth, indexer, ltc20_hub, macro, market_engine, payfi, perps, psbt, shield, wire
 
 
 class MacroAndWireTests(unittest.TestCase):
@@ -127,6 +127,9 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
     def test_v2_http_api_all_endpoints_and_csp_security(self):
         idx = indexer.LitesightIndex(self.db_path, network='main')
         self.addCleanup(idx.close)
+        prev_engine = api.MARKET_ENGINE['engine']
+        api.MARKET_ENGINE['engine'] = market_engine.MarketEngine(Path(str(self.db_path) + '.state.sqlite3'), gateway=api.PERMAWEB['gateway'])
+        self.addCleanup(lambda: api.MARKET_ENGINE.__setitem__('engine', prev_engine))
         lock = threading.Lock()
         srv = api.LitesightServer(('127.0.0.1', 0), api.make_handler(idx, lock))
         port = srv.server_address[1]
@@ -169,6 +172,14 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
         self.assertNotIn('X-Frame-Options', hdrs_w)
         self.assertIn('frame-ancestors *', hdrs_w.get('Content-Security-Policy', ''))
         self.assertIn(b'/widget.js', body_w)
+
+        # IndexNow key & AI crawler llms.txt discovery files
+        st_llms, _, body_llms = get('/llms.txt')
+        self.assertEqual(st_llms, 200)
+        self.assertIn(b'LITEPOLIS', body_llms)
+        st_idx, _, body_idx = get('/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt')
+        self.assertEqual(st_idx, 200)
+        self.assertEqual(body_idx.strip(), b'c7e9a4b21f8d4e6093a5c2d8f1b7e409')
 
         # V13.0 Server-Side Deduplicated KOL Referral Attribution & Leaderboard
         def post_json(path, obj, xff='203.0.113.10'):

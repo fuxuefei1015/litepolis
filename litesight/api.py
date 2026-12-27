@@ -70,6 +70,8 @@ STATIC_FILES = {
     '/x-header-1500x500.png': ('x-header-1500x500.png', 'image/png'),
     '/robots.txt': ('robots.txt', 'text/plain; charset=utf-8'),
     '/sitemap.xml': ('sitemap.xml', 'application/xml; charset=utf-8'),
+    '/llms.txt': ('llms.txt', 'text/plain; charset=utf-8'),
+    '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt': ('c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt', 'text/plain; charset=utf-8'),
 }
 
 SPA_ROUTE_SEO = {
@@ -898,7 +900,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     raw_q = parse_qs(parsed.query, keep_blank_values=True)
                     flat_q = {k: v[0] for k, v in raw_q.items() if v}
                     raw_bytes = _render_seo_index_html(raw_bytes, path, flat_q, self.headers.get('Accept-Language', ''))
-                cc = 'public, max-age=3600' if path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml') else 'no-store'
+                cc = 'public, max-age=3600' if path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt') else 'no-store'
                 self._send_bytes(200, ctype, raw_bytes, cache_control=cc, allow_frame=(fname == 'widget.html'))
                 return
 

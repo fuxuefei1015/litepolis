@@ -1,0 +1,23 @@
+# LITEPOLIS — Litecoin 2027 Full-Stack Super-Portal
+
+> 100% non-custodial command center built for the Litecoin 2027 cycle (Halving #4 at Block #3,360,000, Spot ETF & Corporate Treasury tracking, LitVM Layer-2 Chain 4441, Base cbLTC yield comparison, Scrypt 7-coin merged-mining calculator, and 10-second read-only wallet anti-burn check).
+
+## Core Pages
+- [Home & Command Center](https://litepolis.com/): Live LTC price, network hashrate, block height, and 2027 catalyst overview.
+- [2027 Halving Countdown](https://litepolis.com/halving): Live countdown to Litecoin Halving #4 (Block #3,360,000, reward cutting from 6.25 to 3.125 LTC, post-halving annual inflation ~1.80% below physical Gold) plus 3D live block conveyor.
+- [LitVM Layer-2 Hub](https://litepolis.com/litvm): LitVM (Chain ID 4441) 1-click network setup, free zkLTC faucet links, ecosystem directory, and 0x testnet activity checker.
+- [LTC Yield & Spot ETF Radar](https://litepolis.com/earn): Non-custodial Base Mainnet cbLTC lending pool comparator (Morpho, Aerodrome) plus Wall Street Spot ETF (LTCC) and public corporate treasury tracker.
+- [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining): Daily net profitability and post-2027 halving shutdown electricity rate simulator for Antminer L11 Pro, L9, L7, and ElphaPex DG1+ across LTC + DOGE + BELLS + PEP + LKY + DINGO.
+- [10s Read-Only Wallet Shield & Creator Leaderboard](https://litepolis.com/shield): Zero-login read-only Litecoin address audit that flags valuable `.ltc` names and inscriptions to prevent accidental burn, plus `?ref=` creator referral tracking.
+- [Free OBS Halving Stream Widget](https://litepolis.com/widget): Free live-ticking 2027 Litecoin Halving overlay for YouTube/X livestreams and blogs.
+- [UniScan Explorer](https://litepolis.com/uniscan): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
+- [FAQ & Methodology](https://litepolis.com/faq): Data sources, non-custodial security model, and methodology.
+
+## Public Read-Only JSON Endpoints
+- `GET https://litepolis.com/v1/live/health` — Service health and live upstream sync status.
+- `GET https://litepolis.com/v1/live/pulse` — Real-time LTC price, halving countdown, and inscription metrics.
+- `GET https://litepolis.com/v1/live/mining` — Live Scrypt hashrate, difficulty, and 7-coin merged-mining yields.
+- `GET https://litepolis.com/v1/live/litvm` — Live LitVM LiteForge Testnet (Chain 4441) block height and gas status.
+
+## Open Source
+- GitHub Repository: https://github.com/fuxuefei1015/litepolis
