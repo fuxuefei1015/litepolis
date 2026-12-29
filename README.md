@@ -1,24 +1,75 @@
-# Litepolis V8.0 · 莱特币全生态旗舰伙伴工作台
+# LITEPOLIS · Litecoin 2027 Super-Portal & Free MCP Server
 
-**Litepolis V8.0** 是对标 **Mempool.space × UniSat × Jupiter × Nexus** 并深度贴合莱特币「数字白银 · 15年零宕机 · Scrypt 联合挖矿 · MWEB 隐私支付 · LitVM 二层」核心基因的全栈开源基础设施套件。全程严守 **100% 免托管、零私钥接触** 安全红线。
+[![Live Portal](https://img.shields.io/badge/Live-litepolis.com-0ea5e9?style=flat-square)](https://litepolis.com)
+[![MCP Server](https://img.shields.io/badge/MCP-7%20Free%20Tools%20(Zero%20Key)-10b981?style=flat-square)](https://litepolis.com/.well-known/mcp.json)
+[![Non-Custodial](https://img.shields.io/badge/Security-100%25%20Non--Custodial-6366f1?style=flat-square)](./SECURITY.md)
+[![Dataset License](https://img.shields.io/badge/Datasets-CC%20BY%204.0-f59e0b?style=flat-square)](./datasets/litecoin-2027-pulse.md)
 
-## 七大核心工作台与真实闭环能力
+**LITEPOLIS (`v13.2`)** is the 100% non-custodial, zero-dependency command center built for the **Litecoin 2027 cycle** — unifying Block `#3,360,000` Halving #4 telemetry, live Wall Street Spot ETF & corporate treasury quotes, live DeFiLlama `cbLTC` yields, LitVM Layer-2 (`Chain ID 4441`) airdrop scoring, Scrypt 7-coin merged-mining math, dual-standard `.ltc` verification, and a free read-only MCP server for AI agents.
 
-1. **总览 · 2027 减半 & 3D 实时出块传送带**：Mempool 风格 3D 等距实时区块立方体传送带、第四次减半倒计时（`#3,360,000`）、全网 2,685 万+ 铭文与 689+ 符文、Scrypt 算力、LitVM 二层与 Base `cbLTC` 实时总览，支持中英双语一键切换。
-2. **UniScan · Scrypt 联合挖矿与 MWEB 中心**：2,685 万铭文实时瀑布墙（链上真图与原文直读）、689+ 符文榜、区块与交易输入输出站内透视，以及 **Antminer L11 Pro / L9 一挖七币（LTC + DOGE + BELLS + PEP）日收益与 2027 减半抗压测算台**。
-3. **LTC-20 公立三规对账中心**：同时核验 Ordinals 首发规则、Litescribe 账本与 UniSat BRC-20 v0.9 规范；配备多周期 SVG 价格面积走势图、持币大户榜与最新链上成交流。
-4. **BIP-174 免托管原子交易市场（SQLite 持久挂单库）**：覆盖 **LTC-20 代币 + `.ltc/.lite` 首发域名 + 早期铭文合集**；支持 **真实链上验资上架入库、随时撤单、双视图扫货、自动隔离买家铭文构造标准 BIP-174 `.psbt` 签名包下载、插件钱包 `signPsbt` 与主网广播**。
-5. **五合一铭刻中心 & 大文件永久档案馆**：支持 LTC-20 批量连打（含已打完防废单红灯秒拦截）、`.ltc` 域名批量查重抢注、纯文本/单文件本地估价、PermaVault 大文件分片 + XOR 纠错备份，并真实生成持久化的 **`ord wallet batch` YAML 上链批处理包**。
-6. **二层 · LitVM 闪兑与真实链上打卡**：提供 InSwap 二层 AMM 秒买秒卖池与 LP 做市池（老玩家 VIP 0.15% 半价费率），支持一键把 LitVM (`Chain ID 4441`) 加入钱包并**直接向测试网发送带 `.ltc` 身份铭记的真实二层链上打卡交易**。
-7. **钱包防误烧 · LiteID (`.ltc`) 收款门牌 · 开放生态与合约中心**：
-   - 直连主网真实 UTXO 做红绿灯三级防误烧分类，一键生成真实 **BIP-174 零钱合并 / 废铭文提真 LTC 签名包** 与主网已签名交易广播台；
-   - **LiteID (`.ltc`) 永久数字名片台**：在线创建并保存 `.ltc` 全球收款主页（带几何收款二维码、`litecoin:` 支付链接与链上永久绑定 JSON）；
-   - **开放 API 在线调试台 & 合约库**：在线实测 8 大开放 REST 接口，直接审阅 3 份无托管 Solidity 合约（含 `LitepolisPartnerRegistry.sol`）与一键海外全节点 Ubuntu VPS 装机脚本。
+> **100% Non-Custodial Security Boundary**: LITEPOLIS never requests, generates, or touches seed phrases or private keys. Every diagnostic tool runs read-only on public addresses or connects to mainstream self-custody wallets (OKX, MetaMask, Rabby, Litescribe, UniSat).
 
-## 本地一键启动（Python 3.12，零第三方依赖）
+---
+
+## Core 2027 Live Workstations
+
+| Module | Live URL | What It Does |
+| :--- | :--- | :--- |
+| **2027 Halving #4 Radar** | https://litepolis.com/halving | Live countdown to Block `#3,360,000` (`6.25 -> 3.125 LTC`, ~1.80% post-halving inflation), 3D block conveyor, real-time fees & one-click daily brief. |
+| **LTC Yield & ETF Radar** | https://litepolis.com/earn | **Live DeFiLlama mainnet `cbLTC`/`LTC` pools** (Base Morpho Blue, Aerodrome, Beefy, Solana Raydium, BSC Venus) + **live Yahoo Finance quotes** for `NASDAQ: LTCC`, `NASDAQ: LITS`, `OTC: LTCN`. |
+| **LitVM L2 & Airdrop Score** | https://litepolis.com/litvm | One-click LitVM (`Chain ID 4441`) RPC setup, official zkLTC faucet, **0-100 on-chain Airdrop Readiness Score (`S/A/B/C`)** & 6 core ecosystem apps. |
+| **Scrypt 7-Coin Mining** | https://litepolis.com/mining | Live hashrate profitability & 2027 post-halving shutdown electricity rate calculator for Antminer L11 Pro / L9 / L7 & ElphaPex DG1+ across `LTC + DOGE + BELLS + PEP + LKY + DINGO`. |
+| **10s Wallet Shield & Dual `.ltc`** | https://litepolis.com/shield | Read-only UTXO anti-burn audit protecting valuable `.ltc` names/inscriptions + **dual-standard `.ltc` resolver** checking both Ordinals First-is-First and Nexus Wallet / Polygon UNS (`0xA3f3...5d00`) to prevent mis-sends. |
+| **OBS Halving Live Widget** | https://litepolis.com/widget | Free live-ticking 2027 Halving overlay ready to embed in YouTube / X streams and blogs. |
+| **UniScan & Ordinals Toolkit** | https://litepolis.com/uniscan | 27M+ Litecoin inscriptions, 689+ Runes, LTC-20 3-ruleset auditor, and non-custodial BIP-174 PSBT studio. |
+
+---
+
+## Free Streamable HTTP MCP Server (7 Tools · Zero API Key)
+
+Connect Claude, Cursor, Windsurf, VS Code, or any MCP-compatible AI agent directly to `POST https://litepolis.com/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "litepolis": {
+      "url": "https://litepolis.com/mcp"
+    }
+  }
+}
+```
+
+### Included Read-Only MCP Tools
+1. `litecoin_halving_pulse` — Live LTC price, Block `#3,360,000` Halving #4 countdown, mempool & Base `cbLTC` supply.
+2. `litecoin_live_yield_and_etf` — Live DeFiLlama mainnet `cbLTC`/`LTC` APY & TVL pools + Wall Street `LTCC`/`LITS`/`LTCN` quotes.
+3. `litecoin_mining_profitability` — Live Scrypt hashrate & 7-coin merged-mining profitability before/after 2027 halving.
+4. `litecoin_litvm_status` — Live LitVM LiteForge (`Chain ID 4441`) block height, gas, faucet & ecosystem apps.
+5. `litecoin_mweb_audit` — Read-only MWEB privacy extension block flow & anomaly risk audit.
+6. `litecoin_resolve_ltc_name` — Dual-standard `.ltc` resolver (Ordinals First-is-First + Polygon UNS / Nexus Wallet).
+7. `litecoin_portal_health` — Mainnet sync health and upstream telemetry status.
+
+Discovery files: [/.well-known/mcp.json](https://litepolis.com/.well-known/mcp.json) · [/.well-known/agent.json](https://litepolis.com/.well-known/agent.json) · [/openapi.json](https://litepolis.com/openapi.json) · [/llms.txt](https://litepolis.com/llms.txt) · [/llms-full.txt](https://litepolis.com/llms-full.txt)
+
+---
+
+## Daily Automated Open Datasets (CC BY 4.0)
+
+Updated daily via GitHub Actions (`.github/workflows/sync-live-telemetry.yml`):
+- Markdown summary: [datasets/litecoin-2027-pulse.md](./datasets/litecoin-2027-pulse.md)
+- Machine-readable JSON: [datasets/litecoin-2027-pulse.json](./datasets/litecoin-2027-pulse.json)
+
+---
+
+## Local Development (Python 3.9+, Zero Third-Party Dependencies)
 
 ```bash
 python3 -B -m unittest discover -s tests -v
-python3 -B -m litesight.demo_seed --db /tmp/litesight-showcase.sqlite3
-python3 -B -m litesight.api --db /tmp/litesight-showcase.sqlite3 --port 8780
+python3 -B -m litesight.demo_seed --db /tmp/litepolis-dev.sqlite3
+python3 -B -m litesight.api --db /tmp/litepolis-dev.sqlite3 --port 8780
 ```
+
+## Contact & Open Source
+
+- Official Portal: https://litepolis.com
+- Contact: `hello@litepolis.com`
+- Security Policy: [SECURITY.md](./SECURITY.md)

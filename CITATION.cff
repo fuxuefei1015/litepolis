@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "LITEPOLIS: Non-Custodial Litecoin 2027 Halving, Spot ETF, LitVM L2 & Scrypt Merged-Mining Open Portal"
+message: "If you cite LITEPOLIS telemetry, datasets, or open-source MCP tooling, please cite this repository."
+type: software
+authors:
+  - name: "LITEPOLIS Contributors"
+    website: "https://litepolis.com"
+    email: "hello@litepolis.com"
+repository-code: "https://github.com/fuxuefei1015/litepolis"
+url: "https://litepolis.com"
+license: MIT
+version: "13.2.0"
+date-released: "2026-12-29"
+keywords:
+  - litecoin
+  - ltc
+  - halving-2027
+  - litvm
+  - mweb
+  - scrypt-merged-mining
+  - mcp-server
+  - ordinals
+  - defillama

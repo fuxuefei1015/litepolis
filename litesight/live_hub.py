@@ -651,19 +651,82 @@ class LiveHub:
         self.timeout = timeout
         self._cache = {}
         self._lock = threading.Lock()
+        self._inflight = {}
 
     def _cached(self, key, ttl, fn):
+        """Singleflight + Stale-While-Revalidate cache so traffic bursts never stampede free upstream APIs."""
         now = time.time()
+        existing_val = None
+        stale_trigger = False
+        wait_evt = None
         with self._lock:
             entry = self._cache.get(key)
-            if entry and now - entry[0] < ttl:
-                return entry[1]
-        val = fn()
-        with self._lock:
-            if len(self._cache) > 1024:
-                self._cache.clear()
-            self._cache[key] = (now, val)
-        return val
+            if entry:
+                ts, existing_val = entry
+                if now - ts < ttl:
+                    return existing_val
+                # Stale hit: return cached value immediately and refresh asynchronously once
+                if key not in self._inflight:
+                    self._inflight[key] = threading.Event()
+                    stale_trigger = True
+            else:
+                # Cold miss: deduplicate concurrent callers via singleflight event
+                wait_evt = self._inflight.get(key)
+                if wait_evt is None:
+                    self._inflight[key] = threading.Event()
+
+        if existing_val is not None:
+            if stale_trigger:
+                def _bg_refresh():
+                    try:
+                        val = fn()
+                        with self._lock:
+                            self._put_cache_locked(key, val)
+                    except Exception:
+                        pass
+                    finally:
+                        with self._lock:
+                            ev = self._inflight.pop(key, None)
+                        if ev is not None:
+                            ev.set()
+                threading.Thread(target=_bg_refresh, daemon=True, name=f'hub-swr-{key[:18]}').start()
+            return existing_val
+
+        if wait_evt is not None:
+            wait_evt.wait(timeout=min(self.timeout + 2, 14))
+            with self._lock:
+                entry = self._cache.get(key)
+                if entry:
+                    return entry[1]
+
+        try:
+            val = fn()
+            with self._lock:
+                self._put_cache_locked(key, val)
+            return val
+        finally:
+            with self._lock:
+                ev = self._inflight.pop(key, None)
+            if ev is not None:
+                ev.set()
+
+    def _put_cache_locked(self, key, val):
+        if len(self._cache) >= 1024:
+            # Evict oldest 25% progressively instead of clearing the whole cache at once
+            oldest = sorted(self._cache.items(), key=lambda kv: kv[1][0])[:256]
+            for k, _ in oldest:
+                self._cache.pop(k, None)
+        self._cache[key] = (time.time(), val)
+
+    def start_hub_warmer(self):
+        """Warm core endpoints asynchronously on server startup so first visitors hit warm memory cache."""
+        def _warm():
+            for fn in (self.pulse, self.litvm_hub, self.mining_and_mweb_hub):
+                try:
+                    fn()
+                except Exception:
+                    pass
+        threading.Thread(target=_warm, daemon=True, name='hub-startup-warmer').start()
 
     def _http_json(self, url, *, method='GET', payload=None, timeout=None):
         data = json.dumps(payload).encode('utf-8') if payload is not None else None
@@ -2251,6 +2314,56 @@ class LiveHub:
             vip_level = 'standard'
             vip_tier = '新 0x 地址（建议去「闪兑 · LitVM」领免费测试币打卡）'
 
+        # On-chain verifiable LitVM 2027 Airdrop Readiness Score (0-100)
+        checks = [
+            {
+                'id': 'faucet_gas',
+                'passed': zkltc > 0 or litvm_txs > 0,
+                'points': 20,
+                'label_zh': '持有 LitVM zkLTC 测试网 Gas',
+                'label_en': 'Funded with LitVM zkLTC Gas',
+            },
+            {
+                'id': 'first_tx',
+                'passed': litvm_txs >= 1,
+                'points': 20,
+                'label_zh': '已完成 LitVM 首笔链上交互',
+                'label_en': 'Completed First LitVM On-Chain TX',
+            },
+            {
+                'id': 'active_5tx',
+                'passed': litvm_txs >= 5,
+                'points': 20,
+                'label_zh': '达成 5+ 笔活跃二层交互',
+                'label_en': '5+ Active Layer-2 Transactions',
+            },
+            {
+                'id': 'power_20tx',
+                'passed': litvm_txs >= 20,
+                'points': 15,
+                'label_zh': '达成 20+ 笔深度防女巫交互',
+                'label_en': '20+ Deep Anti-Sybil Transactions',
+            },
+            {
+                'id': 'base_cbltc',
+                'passed': cbltc > 0,
+                'points': 25,
+                'label_zh': 'Base 主网持有真实 cbLTC 跨链证明',
+                'label_en': 'Verified Base Mainnet cbLTC Holder',
+            },
+        ]
+        score = sum(c['points'] for c in checks if c['passed'])
+        if score >= 80:
+            grade, tier_en, tier_zh = 'S', 'Genesis Whale Tier', '创世核心交互档'
+        elif score >= 60:
+            grade, tier_en, tier_zh = 'A', 'High-Weight Active Tier', '高权重活跃档'
+        elif score >= 35:
+            grade, tier_en, tier_zh = 'B', 'Verified Testnet Tier', '已入门验证档'
+        else:
+            grade, tier_en, tier_zh = 'C', 'Starter (Needs Check-In)', '待起步（建议先领水打卡）'
+
+        next_step = next((c for c in checks if not c['passed']), None)
+
         return {
             'kind': 'evm_l2',
             'live': litvm_ok or base_ok,
@@ -2268,6 +2381,18 @@ class LiveHub:
                 'cbltc_balance': cbltc,
                 'cbltc_usd': round(cbltc * ltc_usd, 2),
                 'contract': CBLTC_CONTRACT,
+            },
+            'airdrop_readiness': {
+                'score': score,
+                'max_score': 100,
+                'grade': grade,
+                'tier_zh': tier_zh,
+                'tier_en': tier_en,
+                'passed_count': sum(1 for c in checks if c['passed']),
+                'total_checks': len(checks),
+                'checks': checks,
+                'next_step_zh': next_step['label_zh'] if next_step else '全部 5 项链上权重均已满格！',
+                'next_step_en': next_step['label_en'] if next_step else 'All 5 on-chain criteria completed!',
             },
             'vip': {
                 'level': vip_level,

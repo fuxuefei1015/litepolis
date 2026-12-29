@@ -1,0 +1,36 @@
+name: Sync Daily Litecoin 2027 Telemetry
+
+on:
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch live Litecoin 2027 telemetry from litepolis.com
+        run: python3 scripts/sync_live_telemetry.py
+
+      - name: Commit updated CC BY 4.0 dataset if changed
+        run: |
+          git config user.name "litepolis-telemetry-bot"
+          git config user.email "hello@litepolis.com"
+          git add datasets/
+          if ! git diff --cached --quiet; then
+            git commit -m "data: sync daily Litecoin 2027 halving, cbLTC yield & ETF snapshot"
+            git push
+          else
+            echo "No dataset changes to commit."
+          fi

@@ -1057,6 +1057,11 @@
     const instItems = (STATE.ecoData && STATE.ecoData.institutional) || [];
     const instRadarHtml = (instItems.length ? instItems.slice(0, 5) : []).map((it) => {
       const isLive = it.status === 'LIVE';
+      const lq = it.live_quote;
+      const chg = lq && typeof lq.change_pct === 'number' ? lq.change_pct : null;
+      const rightBadge = lq
+        ? `<div style="text-align:right;flex-shrink:0;"><div class="mono num" style="font-size:13.5px;font-weight:800;color:#fff;">$${fmtNum(lq.price_usd, lq.price_usd < 2 ? 3 : 2)}</div>${chg !== null ? `<div class="mono num ${chg >= 0 ? 'up' : 'down'}" style="font-size:11px;font-weight:700;">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</div>` : ''}</div>`
+        : `<span class="badge ${isLive ? 'badge-live' : 'badge-amber'}" style="flex-shrink:0;">${isLive ? t('已上线', 'LIVE') : t('2027 Q1 试点', '2027 Q1')}</span>`;
       return `
         <div class="eco-item" style="margin-bottom:8px;">
           <div style="min-width:0;">
@@ -1066,7 +1071,7 @@
             </div>
             <div class="muted" style="font-size:12px;margin-top:3px;">${esc(t(it.highlight_zh, it.highlight_en))}</div>
           </div>
-          <span class="badge ${isLive ? 'badge-live' : 'badge-amber'}" style="flex-shrink:0;">${isLive ? t('已上线', 'LIVE') : t('2027 Q1 试点', '2027 Q1')}</span>
+          ${rightBadge}
         </div>`;
     }).join('');
 
@@ -1102,6 +1107,7 @@
               <button class="btn-silver" data-action="nav" data-route="inswap" type="button">${ico('bolt', 14)} ${t('LitVM 二层生态与空投', 'LitVM L2 & Airdrops')}</button>
               <button class="btn-secondary" data-action="nav" data-route="earn" type="button">${ico('layers', 14)} ${t('全网 LTC 生息与 ETF', 'LTC Yield & Spot ETF')}</button>
               <button class="btn-ghost" data-action="share-poster" data-mode="halving" type="button">${ico('share', 14)} ${t('生成高清减半海报', 'Share HD Poster')}</button>
+              <button class="btn-ghost" data-action="copy-daily-brief" type="button">${ico('copy', 14)} ${t('复制今日数据简报', 'Copy Live Brief')}</button>
               <button class="btn-ghost" data-action="open-widget-modal" type="button">${ico('tv', 14)} ${t('直播挂件', 'Live Widget')}</button>
             </div>
           </div>
@@ -2513,16 +2519,28 @@
           <input id="litvmAddrInput" class="text-input mono" value="${esc(STATE.litvmScanAddr)}" placeholder="0x...">
           <button class="btn-primary" type="submit">${t('查询二层战绩', 'Check 0x Activity')}</button>
         </form>
-        ${l2Res && l2Res.kind === 'evm_l2' ? `
+        ${l2Res && l2Res.kind === 'evm_l2' ? (() => {
+          const ar = l2Res.airdrop_readiness || { score: 0, grade: 'C', tier_zh: '待起步', tier_en: 'Starter', checks: [] };
+          const chkChips = (ar.checks || []).map((c) => `
+            <span class="badge ${c.passed ? 'badge-live' : 'badge-silver'}" style="font-size:11.5px;padding:4px 8px;">
+              ${c.passed ? '✓' : '○'} ${esc(t(c.label_zh, c.label_en))} (+${c.points})
+            </span>`).join('');
+          return `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-            <span class="mono muted" style="font-size:12px;">${esc(l2Res.address)}</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-live" style="font-size:12.5px;">${t('空投就绪评分', 'Airdrop Score')}: ${ar.score}/100 (${esc(ar.grade)})</span>
+              <span class="mono muted" style="font-size:12px;">${esc(l2Res.address)}</span>
+            </div>
             <button class="btn-ghost btn-sm" data-action="share-poster" data-mode="litvm" type="button">${ico('share', 13)} ${t('生成二层战绩海报', 'Share L2 Report Poster')}</button>
           </div>
-          <div class="grid-3" style="margin-bottom:0;">
+          <div class="progress-track" style="margin:0 0 10px;"><div class="progress-fill" style="width:${ar.score}%;"></div></div>
+          <div class="grid-3" style="margin-bottom:10px;">
             <div class="kpi-card"><div class="kpi-head"><span>LitVM zkLTC / ${t('交互笔数', 'TXs')}</span></div><div class="kpi-val mono num" style="font-size:18px;">${fmtNum(l2Res.litvm.zkltc_balance, 4)} zkLTC · ${l2Res.litvm.tx_count} TXs</div></div>
             <div class="kpi-card"><div class="kpi-head"><span>Base cbLTC ${t('真实持仓', 'Mainnet')}</span></div><div class="kpi-val mono num" style="font-size:18px;">${fmtNum(l2Res.base.cbltc_balance, 4)} cbLTC</div></div>
-            <div class="kpi-card"><div class="kpi-head"><span>${t('积分权重等级', 'Airdrop Tier')}</span></div><div class="kpi-val" style="font-size:16px;color:#34d399;">${esc(l2Res.vip.points_multiplier)} · ${esc(t(l2Res.vip.label_zh, 'Verified L2 Participant'))}</div></div>
-          </div>` : ''}
+            <div class="kpi-card"><div class="kpi-head"><span>${t('链上空投评级', 'Readiness Tier')}</span></div><div class="kpi-val" style="font-size:16px;color:#34d399;">${esc(ar.grade)} · ${esc(t(ar.tier_zh, ar.tier_en))}</div><div class="kpi-sub">${t('下一步', 'Next')}: ${esc(t(ar.next_step_zh, ar.next_step_en))}</div></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${chkChips}</div>`;
+        })() : ''}
       </div>
 
       <div class="section-head"><h2 class="section-title">${ico('globe', 16)} ${t('LitVM 六大重点生态项目导航（按交互权重排序）', '6 Core LitVM Ecosystem Projects (Ranked by Airdrop Priority)')}</h2></div>
@@ -3204,6 +3222,25 @@
       closeModal();
       STATE.walletSubTab = 'kol';
       switchRoute('wallet');
+    } else if (act === 'copy-daily-brief') {
+      const p = STATE.pulse || {};
+      const h = p.halving || {};
+      const px = p.price || {};
+      const cb = p.cbltc || {};
+      const inst = (STATE.ecoData && STATE.ecoData.institutional) || [];
+      const ltcc = inst.find((x) => x.id === 'canary-ltcc');
+      const lits = inst.find((x) => x.id === 'lite-strategy');
+      const ltccStr = ltcc && ltcc.live_quote ? `LTCC $${ltcc.live_quote.price_usd}` : 'NASDAQ: LTCC';
+      const litsStr = lits && lits.live_quote ? `LITS $${lits.live_quote.price_usd}` : 'NASDAQ: LITS';
+      const brief = STATE.lang === 'zh'
+        ? `【莱特币 2027 实时战报 · LITEPOLIS】\n• LTC 现价：$${fmtNum(px.usd, 2)} (${px.change_24h_pct >= 0 ? '+' : ''}${px.change_24h_pct || 0}% 24h)\n• 第四次减半 (#3,360,000)：剩余 ${fmtNum(h.days_remaining)} 天 (${fmtNum(h.blocks_remaining)} 块)，奖励将由 6.25 砍至 3.125 LTC\n• Base 主网 cbLTC 锁仓：${fmtNum(cb.supply, 0)} LTC\n• 华尔街标的：${ltccStr} · ${litsStr}\n实时看板 & 10秒免登录钱包体检：https://litepolis.com`
+        : `Litecoin 2027 Live Brief via LITEPOLIS:\n• LTC Spot: $${fmtNum(px.usd, 2)} (${px.change_24h_pct >= 0 ? '+' : ''}${px.change_24h_pct || 0}% 24h)\n• Halving #4 (#3,360,000): ${fmtNum(h.days_remaining)} days left (${fmtNum(h.blocks_remaining)} blocks) — reward cuts 6.25 -> 3.125 LTC\n• Base Mainnet cbLTC Supply: ${fmtNum(cb.supply, 0)} LTC\n• Wall Street: ${ltccStr} | ${litsStr}\nLive tracker & 10s read-only wallet check: https://litepolis.com #Litecoin #LTC #LitVM`;
+      try {
+        if (navigator.clipboard) await navigator.clipboard.writeText(brief);
+        showToast(t('已复制今日实时数据简报，可直接发推或发群！', 'Live Litecoin daily brief copied to clipboard!'), 'success');
+      } catch (_) {
+        openModal(t('今日实时数据简报', 'Live Litecoin Daily Brief'), `<div class="code-box">${esc(brief)}</div>`);
+      }
     } else if (act === 'open-x-social') {
       if (OFFICIAL_SOCIAL.xUrl) {
         window.open(OFFICIAL_SOCIAL.xUrl, '_blank', 'noopener,noreferrer');

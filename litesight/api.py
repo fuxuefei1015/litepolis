@@ -1095,6 +1095,7 @@ def main():
     LIVE_HUB['hub'] = live_hub.LiveHub(gateway=PERMAWEB['gateway'])
     MARKET_ENGINE['engine'] = market_engine.MarketEngine(Path(str(a.db) + '.state.sqlite3'), gateway=PERMAWEB['gateway'])
     _start_listing_watcher(MARKET_ENGINE['engine'], interval_sec=120)
+    LIVE_HUB['hub'].start_hub_warmer()
     from . import live_feeds
     live_feeds.start_background_warmer()
     if a.host != '127.0.0.1':

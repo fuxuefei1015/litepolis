@@ -80,6 +80,45 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         self.assertNotIn('/wallet-ext/popup.js', html)
         self.assertNotIn('lwDrawerBackdrop', html)
 
+    def test_live_hub_singleflight_cache_deduplicates_burst(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import time
+        from litesight.live_hub import LiveHub
+
+        hub = LiveHub()
+        calls = {'n': 0}
+
+        def slow_loader():
+            calls['n'] += 1
+            time.sleep(0.08)
+            return {'ok': True, 'n': calls['n']}
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            res = list(pool.map(lambda _: hub._cached('burst_key', 60, slow_loader), range(8)))
+        self.assertEqual(calls['n'], 1)
+        self.assertTrue(all(r['ok'] for r in res))
+
+    def test_litvm_airdrop_readiness_scoring(self):
+        from litesight.live_hub import LiveHub
+
+        hub = LiveHub()
+        with mock.patch.object(hub, 'fetch_price', return_value={'usd': 40.0}):
+            def fake_rpc(url, method, params):
+                if method == 'eth_getBalance':
+                    return hex(int(1.5 * 1e18))
+                if method == 'eth_getTransactionCount':
+                    return hex(25)
+                if method == 'eth_call':
+                    return hex(int(2.0 * 1e8))
+                return '0x0'
+
+            with mock.patch.object(hub, '_evm_rpc', side_effect=fake_rpc):
+                out = hub._scan_evm_address('0x1111111111111111111111111111111111111111')
+        ar = out['airdrop_readiness']
+        self.assertEqual(ar['score'], 100)
+        self.assertEqual(ar['grade'], 'S')
+        self.assertEqual(ar['passed_count'], 5)
+
 
 if __name__ == '__main__':
     unittest.main()
