@@ -24,10 +24,29 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: ExaSearchBot
+Allow: /
+
+User-agent: LinkupBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
 User-agent: Google-Extended
 Allow: /
 
 User-agent: Bingbot
+Allow: /
+
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+Crawl-delay: 2
 Allow: /
 
 Sitemap: https://litepolis.com/sitemap.xml

@@ -1,5 +1,6 @@
 """Litesight Read-Only HTTP API & Portal Server (loopback-only by default, GET-only, strict CSP)."""
 import argparse
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -28,6 +29,36 @@ MAINNET_REFERENCE_HEIGHT = 3_254_820  # Late-Dec 2026 mainnet reference height w
 _HIST_ENV = os.environ.get('LITESIGHT_HISTORICAL_ZIP', '').strip()
 HISTORICAL_MAINNET_ZIP = Path(_HIST_ENV) if _HIST_ENV else None
 SERVER_STARTED_AT = int(time.time())
+_HOT_LIVE_CACHE = {}
+_HOT_LIVE_LOCK = threading.Lock()
+_STATIC_MEM_CACHE = {}
+
+
+def _cached_live_call(key, ttl_sec, fn):
+    now = time.monotonic()
+    with _HOT_LIVE_LOCK:
+        hit = _HOT_LIVE_CACHE.get(key)
+        if hit and hit[0] > now:
+            return hit[1]
+    val = fn()
+    with _HOT_LIVE_LOCK:
+        if len(_HOT_LIVE_CACHE) > 512:
+            _HOT_LIVE_CACHE.clear()
+        _HOT_LIVE_CACHE[key] = (now + ttl_sec, val)
+    return val
+
+
+def _read_static_cached(fpath: Path) -> bytes:
+    st = fpath.stat()
+    key = (str(fpath), st.st_mtime_ns, st.st_size)
+    hit = _STATIC_MEM_CACHE.get(key)
+    if hit is not None:
+        return hit
+    data = fpath.read_bytes()
+    if len(_STATIC_MEM_CACHE) > 64:
+        _STATIC_MEM_CACHE.clear()
+    _STATIC_MEM_CACHE[key] = data
+    return data
 
 STATIC_FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
@@ -379,7 +410,7 @@ def route_live(path, query):
             return 200, hub.pulse()
         if path == '/v1/live/explorer':
             page = int(query.get('page', '0') or 0)
-            return 200, hub.explorer_snapshot(page=page)
+            return 200, _cached_live_call(f'explorer:{page}', 30.0, lambda: hub.explorer_snapshot(page=page))
         if path == '/v1/live/inscription':
             return 200, hub.inspect_inscription(query.get('id', ''))
         if path == '/v1/live/inscription-media':
@@ -444,12 +475,12 @@ def route_live(path, query):
             names = query.get('names', '').strip()
             if not names:
                 return 400, {'error': '请输入要查的域名，例如 888.ltc'}
-            return 200, hub.check_domains(names)
+            return 200, _cached_live_call(f'domain:{names.lower()}', 45.0, lambda: hub.check_domains(names))
         if path == '/v1/live/wallet':
             q = query.get('q', '').strip() or query.get('address', '').strip()
             if not q:
                 return 400, {'error': '请输入莱特币地址、0x 地址或 .ltc 域名'}
-            return 200, hub.scan_wallet(q)
+            return 200, _cached_live_call(f'wallet:{q.lower()}', 45.0, lambda: hub.scan_wallet(q))
     except (ValueError, permavault.PermavaultError) as err:
         return 400, {'error': str(err)}
     except OSError as err:
@@ -853,9 +884,34 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
             merged_headers['X-Botpolis-Gate'] = 'verified' if agent else ('anonymous' if status < 400 else 'blocked')
             return status, body, merged_headers, agent
 
+        def _etag_matches(self, etag):
+            inm = (self.headers.get('If-None-Match') or '').strip()
+            if not inm or not etag:
+                return False
+            clean = lambda s: s.strip().removeprefix('W/').strip('"')
+            want = clean(etag)
+            for part in inm.split(','):
+                p = part.strip()
+                if p == '*' or clean(p) == want:
+                    return True
+            return False
+
         def _send_bytes(self, status, content_type, body, extra_headers=None, cache_control='no-store', allow_frame=False):
+            etag = None
+            if status == 200 and body and cache_control and not cache_control.startswith('no-store'):
+                etag = 'W/"' + hashlib.sha256(body).hexdigest()[:16] + '"'
+                if self._etag_matches(etag):
+                    self.send_response(304)
+                    self.send_header('ETag', etag)
+                    self.send_header('Cache-Control', cache_control)
+                    for hk, hv in (extra_headers or {}).items():
+                        self.send_header(hk, hv)
+                    self.end_headers()
+                    return
             self.send_response(status)
             self.send_header('Content-Type', content_type)
+            if etag:
+                self.send_header('ETag', etag)
             for hk, hv in (extra_headers or {}).items():
                 self.send_header(hk, hv)
             self.send_header('Content-Length', str(len(body)))
@@ -881,7 +937,12 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
 
         def _send_json(self, status, payload, extra_headers=None):
             raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            self._send_bytes(status, 'application/json; charset=utf-8', raw, extra_headers=extra_headers)
+            cc = 'no-store'
+            if extra_headers and 'Cache-Control' in extra_headers:
+                hdrs = dict(extra_headers)
+                cc = hdrs.pop('Cache-Control')
+                extra_headers = hdrs
+            self._send_bytes(status, 'application/json; charset=utf-8', raw, extra_headers=extra_headers, cache_control=cc)
 
         def do_POST(self):
             parsed = urlsplit(self.path)
@@ -957,7 +1018,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 guide = (
                     '# LITEPOLIS MCP Server (Streamable HTTP · Protocol 2025-06-18)\n'
                     'Endpoint: POST https://litepolis.com/mcp\n'
-                    'Authentication: None required (6 free read-only Litecoin 2027 tools)\n'
+                    'Authentication: None required (9 free read-only Litecoin 2027 tools)\n'
                     'MCP Card: https://litepolis.com/.well-known/mcp.json\n'
                     'A2A Agent Card: https://litepolis.com/.well-known/agent.json\n'
                     'OpenAPI 3.1: https://litepolis.com/openapi.json\n'
@@ -966,11 +1027,55 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 self._send_bytes(200, 'text/plain; charset=utf-8', guide, cache_control='public, max-age=3600')
                 return
 
-            if path in ('/.well-known/mcp.json', '/.well-known/mcp/server-card.json'):
+            if path in ('/.well-known/security.txt', '/security.txt'):
+                sec_txt = (
+                    'Contact: mailto:hello@litepolis.com\n'
+                    'Expires: 2027-12-31T23:59:59.000Z\n'
+                    'Preferred-Languages: en, zh\n'
+                    'Canonical: https://litepolis.com/.well-known/security.txt\n'
+                    'Policy: https://litepolis.com/privacy\n'
+                ).encode('utf-8')
+                self._send_bytes(200, 'text/plain; charset=utf-8', sec_txt, cache_control='public, max-age=3600')
+                return
+
+            if path in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'):
+                self._send_json(200, {
+                    'resource': 'https://litepolis.com/mcp',
+                    'resource_name': 'Litepolis 2027 Litecoin Ecosystem Read-Only MCP',
+                    'resource_documentation': 'https://litepolis.com/llms.txt',
+                    'bearer_methods_supported': ['header'],
+                    'scopes_supported': ['litecoin:read'],
+                    'authorization_required': False,
+                    'note': 'All 9 Litepolis MCP tools are free and read-only; no API key or token required.',
+                }, extra_headers={'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*'})
+                return
+
+            if path == '/.well-known/ai-catalog.json':
+                self._send_json(200, {
+                    'schema_version': '1.0',
+                    'name': 'Litepolis',
+                    'url': 'https://litepolis.com',
+                    'contact': 'hello@litepolis.com',
+                    'description': 'Litecoin 2027 halving, live MWEB HogEx privacy pool ledger, 7-coin Scrypt merge-mining calculator, LitVM Chain 4441 hub, cbLTC DeFi yields & .ltc PayFi.',
+                    'llms_txt': 'https://litepolis.com/llms.txt',
+                    'llms_full_txt': 'https://litepolis.com/llms-full.txt',
+                    'openapi': 'https://litepolis.com/openapi.json',
+                    'agent_card': 'https://litepolis.com/.well-known/agent.json',
+                    'mcp_servers': [{
+                        'name': 'com.litepolis/mcp',
+                        'endpoint': 'https://litepolis.com/mcp',
+                        'server_card': 'https://litepolis.com/.well-known/mcp/server-card.json',
+                        'tools': 9,
+                        'auth_required': False,
+                    }],
+                }, extra_headers={'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*'})
+                return
+
+            if path in ('/.well-known/mcp.json', '/.well-known/mcp', '/.well-known/mcp/server-card.json', '/.well-known/mcp/server-card', '/mcp/server-card', '/mcp/server-card.json'):
                 self._send_json(200, ai_geo.build_mcp_server_card(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
                 return
 
-            if path in ('/.well-known/agent.json', '/.well-known/agent-card.json'):
+            if path in ('/.well-known/agent.json', '/.well-known/agent-card.json', '/.well-known/agents.json'):
                 self._send_json(200, ai_geo.build_a2a_agent_card(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
                 return
 
@@ -995,14 +1100,19 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 if not fpath.is_file():
                     self._send_json(404, {'error': 'static asset missing'})
                     return
-                raw_bytes = fpath.read_bytes()
+                raw_bytes = _read_static_cached(fpath)
                 extra_hdrs = None
                 if fname == 'index.html':
                     raw_q = parse_qs(parsed.query, keep_blank_values=True)
                     flat_q = {k: v[0] for k, v in raw_q.items() if v}
                     raw_bytes = _render_seo_index_html(raw_bytes, lookup_path, flat_q, self.headers.get('Accept-Language', ''))
                     extra_hdrs = {'Link': '<https://litepolis.com/llms.txt>; rel="describedby", <https://litepolis.com/.well-known/mcp.json>; rel="service-desc", <https://litepolis.com/index.md>; rel="alternate"; type="text/markdown"'}
-                cc = 'public, max-age=3600' if lookup_path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt') else 'no-store'
+                if lookup_path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt'):
+                    cc = 'public, max-age=3600'
+                elif ctype.startswith('text/html') or ctype.startswith('application/javascript') or ctype.startswith('text/css'):
+                    cc = 'public, max-age=180, stale-while-revalidate=300'
+                else:
+                    cc = 'public, max-age=300'
                 self._send_bytes(200, ctype, raw_bytes, extra_headers=extra_hdrs, cache_control=cc, allow_frame=(fname == 'widget.html'))
                 return
 
