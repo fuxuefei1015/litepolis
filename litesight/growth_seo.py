@@ -12,6 +12,7 @@ import urllib.parse
 
 SITE_URL = 'https://litepolis.com'
 CONTACT_EMAIL = 'hello@litepolis.com'
+_SNAP_CACHE = {'ts': 0.0, 'hub_id': None, 'data': None}
 
 
 def _esc(val):
@@ -19,9 +20,18 @@ def _esc(val):
 
 
 def get_fast_live_snapshot(live_hub_obj):
-    """Return non-blocking live telemetry snapshot for SSR HTML, Markdown mirrors, Datasets & SVG badges."""
+    """Return non-blocking live telemetry snapshot (cached 180s for sub-ms SSR & stable ETag 304s)."""
+    now = time.time()
+    if (
+        live_hub_obj is not None
+        and _SNAP_CACHE['data'] is not None
+        and _SNAP_CACHE['hub_id'] == id(live_hub_obj)
+        and (now - _SNAP_CACHE['ts']) < 180.0
+    ):
+        return dict(_SNAP_CACHE['data'])
+    bucket_ts = int(now // 180) * 180
     snap = {
-        'updated_utc': time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()),
+        'updated_utc': time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(bucket_ts)),
         'ltc_usd': 55.0,
         'change_24h_pct': 0.0,
         'height': 3_254_820,
@@ -79,12 +89,16 @@ def get_fast_live_snapshot(live_hub_obj):
         pass
     try:
         from . import live_feeds
-        yp = live_feeds.fetch_defillama_ltc_pools(wait_first_sec=0.05)
+        yp = live_feeds.fetch_live_yield_pools(wait_first_sec=0.05)
         pools = yp.get('pools') or []
         if pools:
             snap['top_cbltc_apy_pct'] = round(max(float(x.get('apy_pct') or 0) for x in pools[:6]), 2)
     except Exception:
         pass
+    if live_hub_obj is not None:
+        _SNAP_CACHE['ts'] = now
+        _SNAP_CACHE['hub_id'] = id(live_hub_obj)
+        _SNAP_CACHE['data'] = dict(snap)
     return snap
 
 
