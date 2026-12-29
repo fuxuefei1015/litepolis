@@ -1,23 +1,36 @@
 # LITEPOLIS — Litecoin 2027 Full-Stack Super-Portal
 
-> 100% non-custodial command center built for the Litecoin 2027 cycle (Halving #4 at Block #3,360,000, Spot ETF & Corporate Treasury tracking, LitVM Layer-2 Chain 4441, Base cbLTC yield comparison, Scrypt 7-coin merged-mining calculator, and 10-second read-only wallet anti-burn check).
+> 100% non-custodial command center built for the Litecoin 2027 cycle (Halving #4 at Block #3,360,000, Spot ETF & Corporate Treasury tracking, LitVM Layer-2 Chain 4441, Base cbLTC yield comparison, Scrypt 7-coin merged-mining calculator, MWEB audits, and 10-second read-only wallet anti-burn check).
+> Contact: hello@litepolis.com
+> Full AI Reference: https://litepolis.com/llms-full.txt
+> Home Markdown Mirror: https://litepolis.com/index.md
 
-## Core Pages
-- [Home & Command Center](https://litepolis.com/): Live LTC price, network hashrate, block height, and 2027 catalyst overview.
-- [2027 Halving Countdown](https://litepolis.com/halving): Live countdown to Litecoin Halving #4 (Block #3,360,000, reward cutting from 6.25 to 3.125 LTC, post-halving annual inflation ~1.80% below physical Gold) plus 3D live block conveyor.
-- [LitVM Layer-2 Hub](https://litepolis.com/litvm): LitVM (Chain ID 4441) 1-click network setup, free zkLTC faucet links, ecosystem directory, and 0x testnet activity checker.
-- [LTC Yield & Spot ETF Radar](https://litepolis.com/earn): Non-custodial Base Mainnet cbLTC lending pool comparator (Morpho, Aerodrome) plus Wall Street Spot ETF (LTCC) and public corporate treasury tracker.
-- [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining): Daily net profitability and post-2027 halving shutdown electricity rate simulator for Antminer L11 Pro, L9, L7, and ElphaPex DG1+ across LTC + DOGE + BELLS + PEP + LKY + DINGO.
-- [10s Read-Only Wallet Shield & Creator Leaderboard](https://litepolis.com/shield): Zero-login read-only Litecoin address audit that flags valuable `.ltc` names and inscriptions to prevent accidental burn, plus `?ref=` creator referral tracking.
-- [Free OBS Halving Stream Widget](https://litepolis.com/widget): Free live-ticking 2027 Litecoin Halving overlay for YouTube/X livestreams and blogs.
-- [UniScan Explorer](https://litepolis.com/uniscan): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
+## Free AI Agent & MCP Standard Endpoints (Zero API Key Required)
+- Streamable HTTP MCP Server: `POST https://litepolis.com/mcp` (7 live read-only Litecoin tools: `litecoin_halving_pulse`, `litecoin_live_yield_and_etf`, `litecoin_mining_profitability`, `litecoin_litvm_status`, `litecoin_mweb_audit`, `litecoin_resolve_ltc_name`, `litecoin_portal_health`)
+- MCP Discovery Card: https://litepolis.com/.well-known/mcp.json (alias: https://litepolis.com/.well-known/mcp/server-card.json)
+- Google A2A Agent Card: https://litepolis.com/.well-known/agent.json (alias: https://litepolis.com/.well-known/agent-card.json)
+- OpenAPI 3.1 Spec: https://litepolis.com/openapi.json
+
+## Core Pages (Each Supports a Clean `.md` Markdown Mirror)
+- [Home & Command Center](https://litepolis.com/) ([index.md](https://litepolis.com/index.md)): Live LTC price, network hashrate, block height, and 2027 catalyst overview.
+- [2027 Halving Countdown](https://litepolis.com/halving) ([halving.md](https://litepolis.com/halving.md)): Live countdown to Litecoin Halving #4 (Block #3,360,000, reward cutting from 6.25 to 3.125 LTC, post-halving annual inflation ~1.80%).
+- [LitVM Layer-2 Hub](https://litepolis.com/litvm) ([litvm.md](https://litepolis.com/litvm.md)): LitVM (Chain ID 4441) 1-click network setup, free zkLTC faucet links, ecosystem directory, and 0x testnet activity checker.
+- [LTC Yield & Spot ETF Radar](https://litepolis.com/earn) ([earn.md](https://litepolis.com/earn.md)): Non-custodial Base Mainnet cbLTC lending pool comparator (Morpho, Aerodrome) plus Wall Street Spot ETF (LTCC) and public corporate treasury tracker.
+- [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining) ([mining.md](https://litepolis.com/mining.md)): Daily net profitability and post-2027 halving shutdown electricity rate simulator for Antminer L11 Pro, L9, L7, and ElphaPex DG1+ across LTC + DOGE + BELLS + PEP + LKY + DINGO.
+- [10s Read-Only Wallet Shield & MWEB Audit](https://litepolis.com/shield) ([shield.md](https://litepolis.com/shield.md)): Zero-login read-only Litecoin address audit flagging valuable `.ltc` names and inscriptions to prevent accidental burn.
+- [UniScan Explorer](https://litepolis.com/uniscan) ([uniscan.md](https://litepolis.com/uniscan.md)): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
+- [LTC-20 & Ordinals Toolkit](https://litepolis.com/ordinals) ([ordinals.md](https://litepolis.com/ordinals.md)): LTC-20 3-ruleset directory and non-custodial PSBT tools.
 - [FAQ & Methodology](https://litepolis.com/faq): Data sources, non-custodial security model, and methodology.
 
 ## Public Read-Only JSON Endpoints
-- `GET https://litepolis.com/v1/live/health` — Service health and live upstream sync status.
+- `GET https://litepolis.com/health` (alias `/v1/live/health`) — Service health and live upstream sync status.
 - `GET https://litepolis.com/v1/live/pulse` — Real-time LTC price, halving countdown, and inscription metrics.
+- `GET https://litepolis.com/v1/live/yield-pools` — Live DeFiLlama mainnet cbLTC/LTC DeFi yield pools (APY & TVL).
+- `GET https://litepolis.com/v1/live/institutional` — Real-time Wall Street Litecoin Spot ETF (LTCC), LTCN & Lite Strategy (LITS) quotes.
+- `GET https://litepolis.com/v1/live/domain?names=888.ltc` — Dual-standard .ltc resolver (Ordinals First-is-First + Polygon UNS / Nexus Wallet).
 - `GET https://litepolis.com/v1/live/mining` — Live Scrypt hashrate, difficulty, and 7-coin merged-mining yields.
 - `GET https://litepolis.com/v1/live/litvm` — Live LitVM LiteForge Testnet (Chain 4441) block height and gas status.
+- `GET https://litepolis.com/v1/shield/audit` — MWEB privacy layer flow and risk audit.
 
 ## Open Source
 - GitHub Repository: https://github.com/fuxuefei1015/litepolis

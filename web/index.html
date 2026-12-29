@@ -26,12 +26,12 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
-  <title>LITEPOLIS · Litecoin 2027 Halving, Institutional &amp; Layer-2 Super-Portal</title>
+  <title>LITEPOLIS · Litecoin 2027 Halving, Spot ETF &amp; L2 Portal</title>
+  <link rel="alternate" type="text/markdown" href="https://litepolis.com/index.md" title="Markdown mirror for AI agents">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"LITEPOLIS","url":"https://litepolis.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Non-custodial Litecoin 2027 ecosystem super-portal for Halving #4 tracking, Spot ETF & institutional treasury monitoring, LitVM Layer-2 quests, LTC yield comparison, Scrypt merged mining, and wallet anti-burn auditing."}
+  {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://litepolis.com/#org","name":"LITEPOLIS","url":"https://litepolis.com/","email":"hello@litepolis.com","sameAs":["https://github.com/fuxuefei1015/litepolis"]},{"@type":"WebSite","@id":"https://litepolis.com/#website","name":"LITEPOLIS · Litecoin 2027 Super-Portal","url":"https://litepolis.com/","publisher":{"@id":"https://litepolis.com/#org"}},{"@type":"WebApplication","name":"LITEPOLIS","url":"https://litepolis.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","publisher":{"@id":"https://litepolis.com/#org"},"description":"Non-custodial Litecoin 2027 ecosystem portal for Halving #4 (#3,360,000), Spot ETF (LTCC), LitVM Layer-2, Scrypt 7-coin merged mining, MWEB risk audits, and free read-only MCP tools."},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"When is the Litecoin 2027 4th Halving and what happens to block rewards?","acceptedAnswer":{"@type":"Answer","text":"Litecoin Halving #4 occurs at Block #3,360,000 (projected July 2027). The block reward drops from 6.25 LTC to 3.125 LTC, cutting daily issuance from 3,600 LTC to 1,800 LTC (~1.80% annual inflation)."}},{"@type":"Question","name":"Does LITEPOLIS provide a free MCP server or API for AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. Connect directly to POST https://litepolis.com/mcp with zero API key to query 7 free read-only Litecoin tools (Halving countdown, live DeFiLlama cbLTC yields & Wall Street ETF quotes, Scrypt 7-coin merged mining, LitVM L2 status, MWEB audit, and dual-standard .ltc domain resolution). Discovery files are available at /.well-known/mcp.json, /.well-known/agent.json, /openapi.json, and /llms.txt."}}]}]}
   </script>
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/wallet-ext/popup.css">
 </head>
 <body>
   <!-- Top Real-Time Chain Telemetry Strip -->
@@ -137,20 +137,11 @@
       <button class="btn-ghost btn-sm" data-action="open-trust-modal" type="button" id="footerTrustBtn">安全与透明说明</button>
       <button class="btn-ghost btn-sm" data-action="jump-partner-api" type="button" id="footerApiBtn">Open API &amp; Contracts</button>
       <a id="footerGithubLink" class="btn-ghost btn-sm" href="https://github.com/fuxuefei1015/litepolis" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">GitHub 开源</a>
+      <a id="footerEmailLink" class="btn-ghost btn-sm" href="mailto:hello@litepolis.com" style="text-decoration:none;">✉️ hello@litepolis.com</a>
       <span id="footerRightText"></span>
     </div>
   </footer>
 
-  <!-- Official Litepolis Dual-Chain Browser Wallet Extension Drawer -->
-  <div id="lwDrawerBackdrop" class="lw-drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Litepolis Wallet">
-    <div class="lw-drawer-frame">
-      <div id="lwAppRoot" class="lw-shell"></div>
-    </div>
-  </div>
-
-  <script src="/wallet-ext/bip39_words.js"></script>
-  <script src="/wallet-ext/crypto_core.js"></script>
-  <script src="/wallet-ext/popup.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

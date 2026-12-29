@@ -103,16 +103,39 @@ def halving_metrics(current_height, current_block_time=None):
     }
 
 
-def ecosystem_intelligence():
-    """Curated institutional ETF, public treasury, and L2/cross-chain ecosystem directory.
-
-    Provenance is explicitly marked as `curated_reference` until live external feeds are attached.
+def ecosystem_intelligence(*, include_live=True):
+    """Curated institutional ETF, public treasury, and L2/cross-chain ecosystem directory
+    enriched with live Wall Street market quotes (Yahoo Finance, 5m TTL cache).
     """
+    live_q = {}
+    quote_source = 'curated_reference_snapshot'
+    quote_updated_at = None
+    if include_live:
+        try:
+            from . import live_feeds
+            qf = live_feeds.fetch_institutional_quotes()
+            if qf.get('live') and qf.get('quotes'):
+                live_q = qf['quotes']
+                quote_source = qf.get('source') or 'Yahoo Finance'
+                quote_updated_at = qf.get('updated_at')
+        except Exception:
+            pass
+
+    def _with_quote(item, symbol=None):
+        out = dict(item)
+        if symbol:
+            out['quote_symbol'] = symbol
+            if symbol in live_q:
+                out['live_quote'] = live_q[symbol]
+        return out
+
     return {
-        'provenance': 'curated_reference_snapshot',
-        'updated_date': '2026-12-23',
+        'provenance': 'live_market_enriched' if live_q else 'curated_reference_snapshot',
+        'quote_source': quote_source,
+        'quote_updated_at': quote_updated_at,
+        'updated_date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'),
         'institutional': [
-            {
+            _with_quote({
                 'id': 'canary-ltcc',
                 'category': 'US Spot ETF',
                 'name': 'Canary Litecoin ETF',
@@ -121,18 +144,18 @@ def ecosystem_intelligence():
                 'highlight_en': 'First SEC-registered US spot Litecoin ETF (launched Oct 2025)',
                 'highlight_zh': '美股首个获批上市的莱特币现货 ETF（纳斯达克代码 LTCC）',
                 'status': 'LIVE',
-            },
-            {
+            }, 'LTCC'),
+            _with_quote({
                 'id': 'lite-strategy',
                 'category': 'Public Treasury',
                 'name': 'Lite Strategy, Inc. (fka MEI Pharma)',
-                'ticker': 'NASDAQ',
+                'ticker': 'NASDAQ: LITS',
                 'reported_holdings_ltc': '~930,000 LTC',
                 'highlight_en': '$100M corporate treasury pivot backed by Charlie Lee, GSR & ParaFi',
                 'highlight_zh': '美股上市公司 1 亿美元转型莱特币财库储备，持仓近 93 万枚 LTC',
                 'status': 'LIVE',
-            },
-            {
+            }, 'LITS'),
+            _with_quote({
                 'id': 'grayscale-ltcn',
                 'category': 'Institutional Trust',
                 'name': 'Grayscale Litecoin Trust',
@@ -140,16 +163,16 @@ def ecosystem_intelligence():
                 'highlight_en': 'Legacy regulated institutional investment vehicle for LTC exposure',
                 'highlight_zh': '灰度莱特币信托基金，传统机构合规持仓重要通道',
                 'status': 'LIVE',
-            },
-            {
+            }, 'LTCN'),
+            _with_quote({
                 'id': 'luxxfolio',
                 'category': 'Public Miner & Treasury',
                 'name': 'Luxxfolio Holdings Inc.',
-                'ticker': 'CSE: LUXX',
+                'ticker': 'CSE: LUXX / OTC: LUXXF',
                 'highlight_en': 'Publicly listed Litecoin infrastructure & corporate reserve holder',
                 'highlight_zh': '加拿大上市莱特币矿企与长期财库持有机构',
                 'status': 'LIVE',
-            },
+            }, 'LUXXF'),
             {
                 'id': 'canton-cltc',
                 'category': 'Institutional RWA Network',

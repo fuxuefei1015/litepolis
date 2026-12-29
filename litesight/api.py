@@ -10,7 +10,7 @@ import io
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, artifacts, earn, growth, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
+from . import BRAND_NAME, __version__, ai_geo, artifacts, earn, growth, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
 from .botpolis_id import BotpolisID
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
@@ -77,10 +77,10 @@ STATIC_FILES = {
 SPA_ROUTE_SEO = {
     '/': {
         'canonical': '/',
-        'title_en': 'LITEPOLIS · Litecoin 2027 Halving Countdown, Spot ETF & Layer-2 Super-Portal',
-        'title_zh': 'LITEPOLIS · 莱特币 2027 减半倒计时、现货 ETF 与二层生态总入口',
-        'desc_en': 'Live Litecoin 2027 Halving #4 (#3,360,000) countdown, Nasdaq Spot ETF (LTCC) & corporate treasury radar, LitVM Layer-2 airdrop quests, LTC yield & 10s wallet anti-burn scan.',
-        'desc_zh': '实时追踪莱特币 2027 第四次减半 (#3,360,000) 倒计时、纳斯达克现货 ETF (LTCC) 与美股财库、LitVM 二层空投交互、LTC 安全生息比价与 10 秒免费钱包防误烧体检。',
+        'title_en': 'LITEPOLIS · Litecoin 2027 Halving, Spot ETF & L2 Portal',
+        'title_zh': 'LITEPOLIS · 莱特币 2027 减半倒计时、ETF 与二层生态门户',
+        'desc_en': 'Non-custodial Litecoin 2027 Halving #4 (#3,360,000) countdown, Spot ETF (LTCC) radar, LitVM L2, Scrypt 7-coin mining, MWEB audit & free MCP API.',
+        'desc_zh': '实时追踪莱特币 2027 第四次减半 (#3,360,000) 倒计时、现货 ETF (LTCC)、LitVM 二层、Scrypt 七币挖矿收益、MWEB 审计与免费只读 MCP 接口。',
     },
     '/halving': {
         'canonical': '/halving',
@@ -191,6 +191,8 @@ def _render_seo_index_html(raw_html_bytes, path, query_dict, accept_lang=''):
     html = _re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{canon_url}">', html, count=1)
     html = _re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{title}">', html, count=1)
     html = _re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{desc}">', html, count=1)
+    ssr_block = ai_geo.render_ssr_overview_html(canon_path, use_zh=use_zh)
+    html = html.replace('<section id="view-overview" class="view-section fade-in"></section>', f'<section id="view-overview" class="view-section fade-in">{ssr_block}</section>', 1)
     return html.encode('utf-8')
 
 WALLET_EXT_FILES = {
@@ -310,6 +312,10 @@ def route_live(path, query):
     """`/v1/live/*`: real-time read-only Litecoin UniSat flagship endpoints."""
     hub = LIVE_HUB['hub']
     try:
+        if path == '/v1/live/yield-pools':
+            return 200, earn.list_vaults(include_live_pools=True)
+        if path == '/v1/live/institutional':
+            return 200, macro.ecosystem_intelligence(include_live=True)
         if path == '/v1/live/health':
             p = hub.fetch_price()
             c = hub.fetch_ltc_chain()
@@ -840,8 +846,26 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
 
         def do_POST(self):
             parsed = urlsplit(self.path)
+            if parsed.path == '/mcp':
+                try:
+                    clen = int(self.headers.get('Content-Length') or 0)
+                except ValueError:
+                    clen = 0
+                if clen <= 0 or clen > 131_072:
+                    self._send_json(413, {'error': 'invalid request body size (max 128 KB)'})
+                    return
+                try:
+                    body = json.loads(self.rfile.read(clen).decode('utf-8'))
+                    if not isinstance(body, dict):
+                        raise ValueError('JSON object required')
+                except Exception:
+                    self._send_json(400, {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Parse error'}})
+                    return
+                resp = ai_geo.handle_mcp_rpc(body, index, route_live)
+                self._send_json(200, resp, extra_headers={'Access-Control-Allow-Origin': '*'})
+                return
             if not parsed.path.startswith('/v1/action/'):
-                self._send_json(405, {'error': 'POST allowed only on /v1/action/* endpoints'})
+                self._send_json(405, {'error': 'POST allowed only on /mcp or /v1/action/* endpoints'})
                 return
             g_status, g_body, g_headers, g_agent = self._check_botpolis_gate()
             if g_status >= 400:
@@ -889,6 +913,42 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 return
             parsed = urlsplit(self.path)
             path = parsed.path
+
+            if path == '/mcp':
+                guide = (
+                    '# LITEPOLIS MCP Server (Streamable HTTP · Protocol 2025-06-18)\n'
+                    'Endpoint: POST https://litepolis.com/mcp\n'
+                    'Authentication: None required (6 free read-only Litecoin 2027 tools)\n'
+                    'MCP Card: https://litepolis.com/.well-known/mcp.json\n'
+                    'A2A Agent Card: https://litepolis.com/.well-known/agent.json\n'
+                    'OpenAPI 3.1: https://litepolis.com/openapi.json\n'
+                    'Contact: hello@litepolis.com\n'
+                ).encode('utf-8')
+                self._send_bytes(200, 'text/plain; charset=utf-8', guide, cache_control='public, max-age=3600')
+                return
+
+            if path in ('/.well-known/mcp.json', '/.well-known/mcp/server-card.json'):
+                self._send_json(200, ai_geo.build_mcp_server_card(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
+                return
+
+            if path in ('/.well-known/agent.json', '/.well-known/agent-card.json'):
+                self._send_json(200, ai_geo.build_a2a_agent_card(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
+                return
+
+            if path == '/openapi.json':
+                self._send_json(200, ai_geo.build_openapi_spec(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
+                return
+
+            if path == '/llms-full.txt':
+                self._send_bytes(200, 'text/plain; charset=utf-8', ai_geo.build_llms_full_txt().encode('utf-8'), cache_control='public, max-age=3600')
+                return
+
+            if path.endswith('.md') and '/' not in path[1:]:
+                md_text = ai_geo.build_markdown_mirror(path[1:-3])
+                if md_text is not None:
+                    self._send_bytes(200, 'text/markdown; charset=utf-8', md_text.encode('utf-8'), cache_control='public, max-age=3600')
+                    return
+
             if path in STATIC_FILES:
                 fname, ctype = STATIC_FILES[path]
                 fpath = WEB_DIR / fname
@@ -896,12 +956,14 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     self._send_json(404, {'error': 'static asset missing'})
                     return
                 raw_bytes = fpath.read_bytes()
+                extra_hdrs = None
                 if fname == 'index.html':
                     raw_q = parse_qs(parsed.query, keep_blank_values=True)
                     flat_q = {k: v[0] for k, v in raw_q.items() if v}
                     raw_bytes = _render_seo_index_html(raw_bytes, path, flat_q, self.headers.get('Accept-Language', ''))
+                    extra_hdrs = {'Link': '<https://litepolis.com/llms.txt>; rel="describedby", <https://litepolis.com/.well-known/mcp.json>; rel="service-desc", <https://litepolis.com/index.md>; rel="alternate"; type="text/markdown"'}
                 cc = 'public, max-age=3600' if path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt') else 'no-store'
-                self._send_bytes(200, ctype, raw_bytes, cache_control=cc, allow_frame=(fname == 'widget.html'))
+                self._send_bytes(200, ctype, raw_bytes, extra_headers=extra_hdrs, cache_control=cc, allow_frame=(fname == 'widget.html'))
                 return
 
             if path in WALLET_EXT_FILES:
@@ -911,6 +973,11 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     self._send_json(404, {'error': 'wallet extension asset missing'})
                     return
                 self._send_bytes(200, ctype, fpath.read_bytes())
+                return
+
+            if path == '/health':
+                status, payload = route_live('/v1/live/health', {})
+                self._send_json(status, payload, extra_headers={'Cache-Control': 'no-store'})
                 return
 
             if path.startswith('/v1/live/'):
@@ -1028,6 +1095,8 @@ def main():
     LIVE_HUB['hub'] = live_hub.LiveHub(gateway=PERMAWEB['gateway'])
     MARKET_ENGINE['engine'] = market_engine.MarketEngine(Path(str(a.db) + '.state.sqlite3'), gateway=PERMAWEB['gateway'])
     _start_listing_watcher(MARKET_ENGINE['engine'], interval_sec=120)
+    from . import live_feeds
+    live_feeds.start_background_warmer()
     if a.host != '127.0.0.1':
         p.error('bind strictly to 127.0.0.1 and expose publicly via Caddy/Nginx read-only TLS proxy')
     lock = threading.Lock()

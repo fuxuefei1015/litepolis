@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import permavault
+from . import live_feeds, permavault
 
 LITS_PER_LTC = 100_000_000
 HALVING_HEIGHT = 3_360_000
@@ -1758,7 +1758,28 @@ class LiveHub:
         parts = [p.strip() for p in re.split(r'[\s,;，；]+', raw_names or '') if p.strip()]
         if not parts:
             raise ValueError('请至少输入一个域名，例如 888.ltc')
-        return permavault.check_names(parts[:25], self.gateway)
+        res = permavault.check_names(parts[:25], self.gateway)
+        names_list = res.get('names') or []
+        ltc_targets = [it for it in names_list if str(it.get('name') or '').lower().endswith('.ltc')][:5]
+        if ltc_targets:
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                futs = {it['name']: pool.submit(live_feeds.resolve_unstoppable_ltc, it['name']) for it in ltc_targets}
+                for it in ltc_targets:
+                    try:
+                        uns = futs[it['name']].result(timeout=7)
+                    except Exception:
+                        uns = None
+                    if uns:
+                        it['unstoppable'] = uns
+                        ord_reg = it.get('status') == 'registered'
+                        uns_reg = bool(uns.get('registered'))
+                        ord_owner = ((it.get('registration') or {}).get('owner') or '').strip()
+                        uns_ltc = (uns.get('ltc_address') or '').strip()
+                        it['dual_standard_conflict'] = bool(
+                            ord_reg and uns_reg and (not uns_ltc or uns_ltc != ord_owner)
+                        )
+        res['dual_standard_supported'] = True
+        return res
 
     def scan_wallet(self, query_str):
         raw = (query_str or '').strip()
@@ -1773,26 +1794,46 @@ class LiveHub:
         q = items[0]
         resolved_from_domain = None
         if DOMAIN_RE.match(q.lower()):
-            res = permavault.check_names([q.lower()], self.gateway)
+            d_clean = q.lower()
+            res = permavault.check_names([d_clean], self.gateway)
             item = (res.get('names') or [None])[0]
             reg = (item or {}).get('registration') or {}
             owner = reg.get('owner')
-            if not item or item.get('status') != 'registered' or not owner:
+            uns_info = live_feeds.resolve_unstoppable_ltc(d_clean) if d_clean.endswith('.ltc') else None
+
+            if item and item.get('status') == 'registered' and owner:
+                resolved_from_domain = {
+                    'name': item.get('name') or d_clean,
+                    'standard': 'Litecoin Ordinals First-is-First (.ltc)',
+                    'status': item.get('status'),
+                    'id': reg.get('id'),
+                    'number': reg.get('number'),
+                    'height': reg.get('height'),
+                    'owner': owner,
+                    'points_to': item.get('points_to'),
+                    'unstoppable': uns_info,
+                    'dual_standard_conflict': bool(
+                        uns_info and uns_info.get('registered') and (not uns_info.get('ltc_address') or uns_info.get('ltc_address') != owner)
+                    ),
+                }
+                q = owner
+            elif uns_info and uns_info.get('registered') and uns_info.get('ltc_address') and LTC_ADDRESS_RE.match(uns_info['ltc_address']):
+                resolved_from_domain = {
+                    'name': d_clean,
+                    'standard': 'Unstoppable Domains (Nexus Wallet / Polygon UNS)',
+                    'status': 'registered_unstoppable_only',
+                    'owner': uns_info['ltc_address'],
+                    'unstoppable': uns_info,
+                    'dual_standard_conflict': False,
+                }
+                q = uns_info['ltc_address']
+            else:
                 return {
                     'kind': 'domain_unregistered',
-                    'query': q.lower(),
+                    'query': d_clean,
                     'domain_info': item,
+                    'unstoppable': uns_info,
                 }
-            resolved_from_domain = {
-                'name': item.get('name') or q.lower(),
-                'status': item.get('status'),
-                'id': reg.get('id'),
-                'number': reg.get('number'),
-                'height': reg.get('height'),
-                'owner': owner,
-                'points_to': item.get('points_to'),
-            }
-            q = owner
 
         if LTC_ADDRESS_RE.match(q):
             return self._scan_ltc_address(q, resolved_from_domain)

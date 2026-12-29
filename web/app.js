@@ -32,10 +32,16 @@
     tv: '<rect x="2" y="7" width="20" height="15" rx="2"/><path d="M17 2l-5 5-5-5"/>',
   };
 
-  // Single-switch official social URLs: fill xUrl once your official X handle is live
+  // Single-switch official social & affiliate URLs: fill once your official accounts/referral codes are ready
   const OFFICIAL_SOCIAL = {
     xUrl: '',
     telegramUrl: '',
+  };
+  const AFFILIATE_POOLS = {
+    viabtc: 'https://www.viabtc.com/pool/state?coin=LTC',
+    emcd: 'https://emcd.io/pool/ltc/',
+    f2pool: 'https://www.f2pool.com/coin/litecoin',
+    binance: 'https://pool.binance.com/',
   };
 
   function ico(name, size = 14) {
@@ -1288,15 +1294,28 @@
     const ltcUsd = (STATE.pulse && STATE.pulse.price && STATE.pulse.price.usd) || 55.0;
     const cbUsd = fmtUsdCompact(cbSupply * ltcUsd);
 
-    const liveVenuesHtml = `
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">${ico('check', 16)} ${t('今日主网真实可用 LTC 跨链与生息通道（点击直达官方协议）', 'Live Mainnet LTC Cross-Chain & Yield Venues (Verified Contracts)')}</h2>
-          <div class="muted" style="font-size:12px;">${t('本站绝不托管用户资金，以下均为已在 Base 主网正式运行、公开可查的真实外部协议', '100% non-custodial directory of live, audited mainnet venues available today')}</div>
-        </div>
-        <span class="badge badge-live">${t('Base 主网已上线', 'Live on Base Mainnet')}</span>
-      </div>
-      <div class="grid-3">
+    const livePoolsObj = vData.live_mainnet_pools || {};
+    const livePools = (livePoolsObj.pools || []).slice(0, 6);
+    const livePoolsCards = livePools.length
+      ? livePools.map((p) => `
+        <div class="kpi-card" style="border-color:rgba(16,185,129,0.34);">
+          <div class="kpi-head">
+            <strong>${esc(p.project_name || p.project)}</strong>
+            <span class="badge badge-live">${esc(p.chain)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px;">
+            <span class="mono" style="font-size:15px;font-weight:700;color:#fff;">${esc(p.symbol)}</span>
+            <span class="up mono num" style="font-size:20px;font-weight:800;">${fmtNum(p.apy_pct, 2)}% APY</span>
+          </div>
+          <div class="muted mono" style="font-size:12px;margin-top:4px;">
+            TVL: <strong>${fmtUsdCompact(p.tvl_usd)}</strong> · ${t('基础', 'Base')} ${fmtNum(p.apy_base_pct, 2)}% ${p.apy_reward_pct > 0 ? `+ ${t('激励', 'Reward')} ${fmtNum(p.apy_reward_pct, 2)}%` : ''}
+          </div>
+          <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+            <a href="${esc(p.defillama_url)}" target="_blank" rel="noopener noreferrer" class="muted">DeFiLlama ↗</a>
+            <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" style="font-weight:700;">${t('直达官方池 ↗', 'Open Protocol ↗')}</a>
+          </div>
+        </div>`).join('')
+      : `
         <div class="kpi-card" style="border-color:rgba(16,185,129,0.38);">
           <div class="kpi-head"><strong>Coinbase Official cbLTC</strong><span class="badge badge-live">1:1 PoR</span></div>
           <div class="kpi-val mono num" style="font-size:19px;">${fmtNum(cbSupply, 0)} cbLTC <span class="muted" style="font-size:12px;">(≈ ${cbUsd})</span></div>
@@ -1323,33 +1342,53 @@
             <span class="muted">${t('非托管 LP 池', 'Non-Custodial LP')}</span>
             <a href="https://aerodrome.finance/liquidity" target="_blank" rel="noopener noreferrer" style="font-weight:700;">${t('前往 Aerodrome ↗', 'Open Aerodrome ↗')}</a>
           </div>
+        </div>`;
+
+    const liveVenuesHtml = `
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">${ico('check', 16)} ${t('今日主网真实可用 LTC 跨链与生息池（DeFiLlama 实时拉取）', 'Live Mainnet LTC & cbLTC DeFi Yield Pools (DeFiLlama Live)')}</h2>
+          <div class="muted" style="font-size:12px;">${t(`本站 100% 不托管资金；Coinbase 官方 Base cbLTC 当前链上总锁仓 ${fmtNum(cbSupply, 0)} 枚 (≈ ${cbUsd})，下方为真实主网池子实时 APY 与 TVL`, `100% non-custodial live directory — Coinbase Base cbLTC on-chain supply: ${fmtNum(cbSupply, 0)} LTC (≈ ${cbUsd})`)}</div>
         </div>
-      </div>`;
+        <span class="badge badge-live">${livePoolsObj.live ? t('DeFiLlama 实时数据', 'DeFiLlama Live') : t('主网已上线', 'Live Mainnet')}</span>
+      </div>
+      <div class="grid-3">${livePoolsCards}</div>`;
 
     const vaultCards = vaults.map((v) => {
       const active = v.id === STATE.earnVaultId;
       return `
         <div class="vault-card ${active ? 'active' : ''}" data-action="pick-earn-vault" data-vid="${esc(v.id)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span class="badge badge-amber">${t('沙盘模型', 'Simulator')} · ${esc(v.network)}</span>
-            <span class="up mono num" style="font-size:21px;font-weight:800;">${esc(v.net_apy_pct)}% APY</span>
+            <span class="badge badge-amber">${t('未上链预览 · 沙盘', 'Preview Simulator')} · ${esc(v.network)}</span>
+            <span class="up mono num" style="font-size:21px;font-weight:800;">${esc(v.net_apy_pct)}% ${t('模拟', 'Est.')}</span>
           </div>
           <strong style="font-size:15px;color:#fff;">${esc(t(v.name_zh, v.name_en))}</strong>
           <div class="badge badge-silver" style="align-self:flex-start;">${esc(t(v.risk_tier_zh, v.risk_tier_en))}</div>
           <div class="muted" style="font-size:12px;line-height:1.55;">${esc(t(v.strategy_zh, v.strategy_en))}</div>
           <div style="display:flex;justify-content:space-between;font-size:11.5px;padding-top:8px;border-top:1px solid var(--border);margin-top:auto;" class="mono muted">
-            <span>${t('设计容量', 'Design Cap')}: ${esc(v.tvl_cap_ltc)} LTC</span>
+            <span>${t('状态: 待审计/未上线', 'Status: Pre-Mainnet')}</span>
             <span>${esc(v.underlying)}</span>
           </div>
         </div>`;
     }).join('');
 
-    const instCards = ((eco && eco.institutional) || []).map((it) => `
+    const instCards = ((eco && eco.institutional) || []).map((it) => {
+      const lq = it.live_quote;
+      const chg = lq && typeof lq.change_pct === 'number' ? lq.change_pct : null;
+      const quoteRow = lq
+        ? `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+             <span class="mono num" style="font-size:16px;font-weight:800;color:#fff;">$${fmtNum(lq.price_usd, lq.price_usd < 2 ? 3 : 2)}</span>
+             ${chg !== null ? `<span class="mono num ${chg >= 0 ? 'up' : 'down'}" style="font-size:12px;font-weight:700;">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>` : '<span class="muted" style="font-size:11px;">Yahoo Live</span>'}
+           </div>`
+        : '';
+      return `
       <div class="kpi-card">
-        <div class="kpi-head"><span class="mono" style="color:#93c5fd;font-weight:700;">${esc(it.ticker)}</span><span class="badge ${it.status === 'LIVE' ? 'badge-live' : 'badge-amber'}">${it.status === 'LIVE' ? t('运行中', 'LIVE') : t('2027 Q1', 'PILOT')}</span></div>
+        <div class="kpi-head"><span class="mono" style="color:#93c5fd;font-weight:700;">${esc(it.ticker)}</span><span class="badge ${lq ? 'badge-live' : (it.status === 'LIVE' ? 'badge-blue' : 'badge-amber')}">${lq ? t('实时报价', 'LIVE QUOTE') : (it.status === 'LIVE' ? t('运行中', 'LIVE') : t('2027 Q1', 'PILOT'))}</span></div>
         <strong style="font-size:14.5px;color:#fff;margin-top:2px;">${esc(it.name)}</strong>
         <div class="muted" style="font-size:12px;margin-top:3px;">${esc(t(it.highlight_zh, it.highlight_en))}</div>
-      </div>`).join('');
+        ${quoteRow}
+      </div>`;
+    }).join('');
 
     const walletGuides = ((eco && eco.wallets) || []).map((w) => `
       <div class="kpi-card">
@@ -1500,11 +1539,11 @@
         </div>
         <div class="card">
           <div class="section-head"><h3 class="section-title">${t('主流多币联合挖矿矿池支持矩阵', 'Mainstream Multi-Coin AuxPoW Mining Pools')}</h3></div>
-          <div class="table-wrap"><table><thead><tr><th>${t('矿池', 'Pool')}</th><th>${t('支持联挖币种', 'Merged Coins Paid')}</th><th>${t('特色', 'Highlight')}</th></tr></thead><tbody>
-            <tr><td><strong>ViaBTC</strong></td><td class="mono">LTC + DOGE + BELLS + PEP + LKY + JKC + DINGO</td><td class="muted">${t('币种最全 · 支持自动闪兑', 'Full 7+ coins · Auto-convert')}</td></tr>
-            <tr><td><strong>EMCD Pool</strong></td><td class="mono">LTC + DOGE + BELLS + LKY + PEP + DINGO</td><td class="muted">${t('低费率 · 矿工理财配套', 'Low fee · Miner savings')}</td></tr>
-            <tr><td><strong>F2Pool (鱼池)</strong></td><td class="mono">LTC + DOGE + BELLS + PEP + LKY + JKC</td><td class="muted">${t('老牌高算力深度矿池', 'High hashrate depth')}</td></tr>
-            <tr><td><strong>Binance Pool</strong></td><td class="mono">LTC + DOGE + BELLS</td><td class="muted">${t('直通现货账户免提币费', 'Direct spot wallet payout')}</td></tr>
+          <div class="table-wrap"><table><thead><tr><th>${t('矿池', 'Pool')}</th><th>${t('支持联挖币种', 'Merged Coins Paid')}</th><th>${t('特色', 'Highlight')}</th><th>${t('入口', 'Link')}</th></tr></thead><tbody>
+            <tr><td><strong>ViaBTC</strong></td><td class="mono">LTC + DOGE + BELLS + PEP + LKY + JKC + DINGO</td><td class="muted">${t('币种最全 · 支持自动闪兑', 'Full 7+ coins · Auto-convert')}</td><td><a href="${esc(AFFILIATE_POOLS.viabtc)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm" style="text-decoration:none;">${t('去挖矿 ↗', 'Start ↗')}</a></td></tr>
+            <tr><td><strong>EMCD Pool</strong></td><td class="mono">LTC + DOGE + BELLS + LKY + PEP + DINGO</td><td class="muted">${t('低费率 · 矿工理财配套', 'Low fee · Miner savings')}</td><td><a href="${esc(AFFILIATE_POOLS.emcd)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm" style="text-decoration:none;">${t('去挖矿 ↗', 'Start ↗')}</a></td></tr>
+            <tr><td><strong>F2Pool (鱼池)</strong></td><td class="mono">LTC + DOGE + BELLS + PEP + LKY + JKC</td><td class="muted">${t('老牌高算力深度矿池', 'High hashrate depth')}</td><td><a href="${esc(AFFILIATE_POOLS.f2pool)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm" style="text-decoration:none;">${t('去挖矿 ↗', 'Start ↗')}</a></td></tr>
+            <tr><td><strong>Binance Pool</strong></td><td class="mono">LTC + DOGE + BELLS</td><td class="muted">${t('直通现货账户免提币费', 'Direct spot wallet payout')}</td><td><a href="${esc(AFFILIATE_POOLS.binance)}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm" style="text-decoration:none;">${t('去挖矿 ↗', 'Start ↗')}</a></td></tr>
           </tbody></table></div>
         </div>
       </div>`;
@@ -2034,7 +2073,25 @@
           </div>
         </div>
       </div>`).join('');
+    const rfd = r.resolved_from_domain;
+    const uns = rfd && rfd.unstoppable;
+    const dualBanner = rfd && uns ? `
+      <div class="notice-strip" style="margin-bottom:12px;border-color:${rfd.dual_standard_conflict ? 'rgba(245,158,11,0.55)' : 'rgba(56,189,248,0.35)'};">
+        <div>
+          <strong>${t(`双标准 .ltc 链上核验：${rfd.name}`, `Dual-Standard .ltc On-Chain Verification: ${rfd.name}`)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:3px;">
+            ① ${t('Ordinals 链上首发', 'Ordinals First-is-First')}: <span class="mono">${esc(rfd.owner || '--')}</span> ·
+            ② ${t('Nexus / Unstoppable (Polygon UNS)', 'Nexus / Unstoppable (Polygon UNS)')}:
+            ${uns.registered
+              ? `<span class="mono">${esc(uns.ltc_address || uns.owner_evm || 'Registered')}</span>${uns.polygonscan_url ? ` (<a href="${esc(uns.polygonscan_url)}" target="_blank" rel="noopener noreferrer">Polygonscan ↗</a>)` : ''}`
+              : t('未在 Unstoppable 注册', 'Not minted on UNS')}
+          </div>
+          ${rfd.dual_standard_conflict ? `<div style="color:#fcd34d;font-size:12px;margin-top:4px;">${t('⚠️ 两套 .ltc 域名标准均已被注册且归属不同，转账前请务必向收款方二次核对完整 ltc1... 地址！', '⚠️ Both .ltc standards are registered with different owners — always confirm the exact ltc1... address before sending!')}</div>` : ''}
+        </div>
+      </div>` : '';
+
     return `
+      ${dualBanner}
       <div class="card">
         <div class="section-head">
           <div><h2 class="section-title">${t('.ltc / .lite 链上首发域名与纯数字靓号专场', 'Verified On-Chain .ltc / .lite Domains & Number Club')}</h2></div>
@@ -2738,7 +2795,25 @@
     const chips = (dom.active || []).map((n) => `<span class="domain-chip"><span class="up">${ico('check', 12)}</span><strong>${esc(n.name)}</strong></span>`).join('');
     const utxoRows = (ug.items || []).map((u) => `<tr><td class="mono" style="font-size:11.5px;">${shortAddr(u.outpoint, 12, 8)}</td><td class="mono num"><strong>${fmtNum(u.value_ltc, 6)} LTC</strong></td><td><span class="badge ${u.category === 'safe' ? 'badge-live' : u.category === 'reclaimable' ? 'badge-amber' : 'badge-blue'}">${u.category === 'safe' ? t('可安全花费', 'Safe Spendable') : u.category === 'reclaimable' ? t('可提取废卡', 'Reclaimable') : t('已加锁保护真资产', 'Locked Asset')}</span></td></tr>`).join('');
 
+    const rfd = r.resolved_from_domain;
+    const uns = rfd && rfd.unstoppable;
+    const dualBanner = rfd && uns ? `
+      <div class="notice-strip" style="margin-bottom:12px;border-color:${rfd.dual_standard_conflict ? 'rgba(245,158,11,0.55)' : 'rgba(56,189,248,0.35)'};">
+        <div>
+          <strong>${t(`双标准 .ltc 链上核验：${rfd.name}`, `Dual-Standard .ltc On-Chain Verification: ${rfd.name}`)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:3px;">
+            ① ${t('Ordinals 链上首发', 'Ordinals First-is-First')}: <span class="mono">${esc(rfd.owner || '--')}</span> ·
+            ② ${t('Nexus / Unstoppable (Polygon UNS)', 'Nexus / Unstoppable (Polygon UNS)')}:
+            ${uns.registered
+              ? `<span class="mono">${esc(uns.ltc_address || uns.owner_evm || 'Registered')}</span>${uns.polygonscan_url ? ` (<a href="${esc(uns.polygonscan_url)}" target="_blank" rel="noopener noreferrer">Polygonscan ↗</a>)` : ''}`
+              : t('未在 Unstoppable 注册', 'Not minted on UNS')}
+          </div>
+          ${rfd.dual_standard_conflict ? `<div style="color:#fcd34d;font-size:12px;margin-top:4px;">${t('⚠️ 两套 .ltc 域名标准均已被注册且归属不同，转账前请务必向收款方二次核对完整 ltc1... 地址！', '⚠️ Both .ltc standards are registered with different owners — always confirm the exact ltc1... address before sending!')}</div>` : ''}
+        </div>
+      </div>` : '';
+
     return `
+      ${dualBanner}
       <div class="card">
         <div class="section-head">
           <div>
@@ -2958,27 +3033,17 @@
       </div>`;
   }
 
-  // Wallet Modal (Mainstream Self-Custody First — No .ZIP Sideload Friction)
+  // Wallet Modal (100% Non-Custodial Mainstream Wallets & Zero-Risk Read-Only Audit)
   function openWalletModal() {
-    const lwReady = !!(window.LitepolisWalletUI && window.LitepolisWalletUI.isUnlocked());
     openModal(
-      t('连接主流钱包或免插件查账', 'Connect Wallet or Instant Read-Only Bind'),
-      `<button class="wallet-option" data-action="connect-provider" data-prov="okx" type="button" style="border-color:rgba(56,189,248,0.45);"><div><strong>OKX Web3 Wallet</strong><div class="dim" style="font-size:11.5px;">${t('同时支持莱特币主网 L1 + LitVM 二层 + Base cbLTC', 'Supports Litecoin L1, LitVM L2 & Base cbLTC')}</div></div><span class="badge ${window.okxwallet ? 'badge-live' : ''}">${window.okxwallet ? t('已就绪', 'Ready') : t('推荐主流', 'Popular')}</span></button>
+      t('连接主流钱包或免插件查账', 'Connect Mainstream Wallet or Read-Only Audit'),
+      `<div class="toast success" style="margin-bottom:10px;">${ico('shield', 14)} ${t('100% 免托管 · 本站永不生成、收集或接触您的助记词与私钥，仅支持连接主流自托管钱包或输入公开地址只读体检。', '100% Non-Custodial · Litepolis never touches seed phrases or private keys. Connect your mainstream wallet or paste any public address for read-only audit.')}</div>
+       <button class="wallet-option" data-action="connect-provider" data-prov="okx" type="button" style="border-color:rgba(56,189,248,0.45);"><div><strong>OKX Web3 Wallet</strong><div class="dim" style="font-size:11.5px;">${t('同时支持莱特币主网 L1 + LitVM 二层 + Base cbLTC', 'Supports Litecoin L1, LitVM L2 & Base cbLTC')}</div></div><span class="badge ${window.okxwallet ? 'badge-live' : ''}">${window.okxwallet ? t('已就绪', 'Ready') : t('推荐主流', 'Popular')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="evm" type="button"><div><strong>MetaMask / Rabby</strong><div class="dim" style="font-size:11.5px;">LitVM L2 (Chain 4441) &amp; Base cbLTC</div></div><span class="badge ${window.ethereum ? 'badge-live' : ''}">${window.ethereum ? t('已就绪', 'Ready') : t('二层通用', 'EVM L2')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="litescribe" type="button"><div><strong>Litescribe Wallet</strong><div class="dim" style="font-size:11.5px;">Litecoin Ordinals, LTC-20 &amp; PSBT</div></div><span class="badge ${window.litescribe ? 'badge-live' : ''}">${window.litescribe ? t('已就绪', 'Ready') : t('铭文插件', 'Ordinals')}</span></button>
        <button class="wallet-option" data-action="connect-provider" data-prov="unisat" type="button"><div><strong>UniSat Compatible</strong><div class="dim" style="font-size:11.5px;">Ordinals &amp; BIP-174 Atomic Swap</div></div><span class="badge ${window.unisat ? 'badge-live' : ''}">${window.unisat ? t('已就绪', 'Ready') : t('插件钱包', 'Extension')}</span></button>
-       <button class="wallet-option" data-action="connect-provider" data-prov="litepolis" type="button">
-         <div>
-           <div style="display:flex;align-items:center;gap:6px;">
-             <strong>${t('内置双链沙盘钱包 (免装插件体验)', 'Embedded Dual-Chain Sandbox Wallet')}</strong>
-             <span class="badge badge-silver">${t('本地离线加密', 'Local Vault')}</span>
-           </div>
-           <div class="dim" style="font-size:11.5px;margin-top:2px;">${t('在浏览器内直接生成 ltc1q + 0x 测试/体验账户，私钥仅存本地', 'In-browser ltc1q + 0x self-custody sandbox encrypted in Web Crypto')}</div>
-         </div>
-         <span class="badge badge-blue">${lwReady ? t('已解锁', 'Unlocked') : t('打开', 'Open')}</span>
-       </button>
        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
-         <strong style="display:block;margin-bottom:6px;">${t('零风险推荐 · 直接输入公开地址或 Nexus / .ltc 域名只读体检：', 'Zero-Risk Recommended · Paste Any Public LTC / Nexus / 0x Address:')}</strong>
+         <strong style="display:block;margin-bottom:6px;">${t('零风险推荐 · 直接输入公开地址或 Nexus / Ordinals .ltc 域名只读体检：', 'Zero-Risk Recommended · Paste Any Public LTC / Nexus .ltc / 0x Address:')}</strong>
          <div class="input-row"><input id="manualBindAddrInput" class="text-input mono" value="888.ltc"><button class="btn-primary" data-action="bind-readonly-addr" type="button">${t('立即查账', 'Inspect')}</button></div>
        </div>`
     );
@@ -3356,11 +3421,24 @@
         const res = await apiGet(`/v1/live/domain?names=${encodeURIComponent(nm)}`);
         const it = (res.names || [])[0] || {};
         const reg = it.registration || {};
+        const uns = it.unstoppable;
+        const unsHtml = uns ? `
+          <div style="margin-top:12px;">
+            <strong style="font-size:13px;">${t('② Nexus Wallet / Unstoppable Domains (Polygon UNS 标准)', '② Nexus Wallet / Unstoppable Domains (Polygon UNS)')}</strong>
+            <div class="table-wrap" style="margin-top:6px;"><table><tbody>
+              <tr><td class="muted">${t('链上状态', 'Status')}</td><td>${uns.registered ? `<span class="badge badge-live">${t('已铸造', 'Minted on Polygon')}</span>` : `<span class="badge badge-silver">${t('未铸造', 'Not Minted')}</span>`}</td></tr>
+              ${uns.owner_evm ? `<tr><td class="muted">Polygon Owner</td><td class="mono">${esc(uns.owner_evm)}</td></tr>` : ''}
+              ${uns.ltc_address ? `<tr><td class="muted">LTC Record</td><td class="mono">${esc(uns.ltc_address)}</td></tr>` : ''}
+            </tbody></table></div>
+            ${it.dual_standard_conflict ? `<div class="toast error" style="margin-top:8px;">${t('⚠️ 注意：该 .ltc 同时在 Ordinals 与 Unstoppable 两套标准注册，转币前请务必核对完整 ltc1... 地址！', '⚠️ Warning: Registered on BOTH Ordinals and Unstoppable standards — verify the exact ltc1... address before sending!')}</div>` : ''}
+          </div>` : '';
         openModal(
-          `${nm} · ${t('链上首发证明', 'First-is-First Proof')}`,
-          it.status === 'registered'
-            ? `<div class="toast success">${ico('check', 14)} ${t('确认为链上首发有效域名', 'Verified First-is-First Authentic Domain')}</div><div class="table-wrap"><table><tbody><tr><td class="muted">Inscription #</td><td class="mono">#${fmtNum(reg.number)}</td></tr><tr><td class="muted">Block</td><td class="mono">#${fmtNum(reg.height)}</td></tr><tr><td class="muted">Owner</td><td class="mono">${esc(reg.owner)}</td></tr></tbody></table></div>`
-            : `<div class="toast">${t('尚未注册，可抢注', 'Available to register')}</div>`
+          `${nm} · ${t('双标准链上核验', 'Dual-Standard On-Chain Proof')}`,
+          `<strong style="font-size:13px;">${t('① Litecoin Ordinals 文本首发标准', '① Litecoin Ordinals First-is-First Standard')}</strong>` +
+          (it.status === 'registered'
+            ? `<div class="toast success" style="margin-top:6px;">${ico('check', 14)} ${t('确认为链上首发有效域名', 'Verified First-is-First Authentic Domain')}</div><div class="table-wrap"><table><tbody><tr><td class="muted">Inscription #</td><td class="mono">#${fmtNum(reg.number)}</td></tr><tr><td class="muted">Block</td><td class="mono">#${fmtNum(reg.height)}</td></tr><tr><td class="muted">Owner</td><td class="mono">${esc(reg.owner)}</td></tr></tbody></table></div>`
+            : `<div class="toast" style="margin-top:6px;">${t('Ordinals 标准尚未注册', 'Available on Ordinals standard')}</div>`) +
+          unsHtml
         );
       } catch (err) {
         openModal('Error', `<div class="toast error">${esc(err.message)}</div>`);

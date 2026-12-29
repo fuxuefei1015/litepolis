@@ -19,7 +19,10 @@ VAULTS = (
         'risk_tier_zh': '低风险 · 超额抵押借贷利息',
         'risk_tier_en': 'Low Risk · Overcollateralized Lending',
         'tvl_cap_ltc': '150,000',
-        'current_tvl_ltc': '42,800',
+        'current_tvl_ltc': '0 (Pre-Mainnet Preview)',
+        'status': 'PRE_MAINNET_SIMULATOR',
+        'is_live_contract': False,
+        'audited': False,
         'performance_fee_pct': '10%',
         'strategy_zh': '自动将 zkLTC / cbLTC 分配至 LitVM 官方战略投资的 Lithium 借贷池与 Base Morpho 蓝筹池赚取借币利息。',
         'strategy_en': 'Allocates zkLTC / cbLTC across LitVM Lithium lending markets and Base Morpho blue-chip pools.',
@@ -36,7 +39,10 @@ VAULTS = (
         'risk_tier_zh': '中低风险 · 上市公司财库同款策略',
         'risk_tier_en': 'Moderate-Low · Corporate Treasury Strategy',
         'tvl_cap_ltc': '100,000',
-        'current_tvl_ltc': '28,450',
+        'current_tvl_ltc': '0 (Pre-Mainnet Preview)',
+        'status': 'PRE_MAINNET_SIMULATOR',
+        'is_live_contract': False,
+        'audited': False,
         'performance_fee_pct': '12%',
         'strategy_zh': '把纳斯达克上市公司 Lite Strategy 的机构备兑期权与永续合约正资金费率套利平民化，稳赚波动率权利金。',
         'strategy_en': 'Democratizes corporate-treasury covered-call overlays and delta-neutral funding-rate harvesting.',
@@ -53,7 +59,10 @@ VAULTS = (
         'risk_tier_zh': '中风险 · 合约做市手续费分成',
         'risk_tier_en': 'Moderate · Perp Market-Making Fee Share',
         'tvl_cap_ltc': '80,000',
-        'current_tvl_ltc': '19,200',
+        'current_tvl_ltc': '0 (Pre-Mainnet Preview)',
+        'status': 'PRE_MAINNET_SIMULATOR',
+        'is_live_contract': False,
+        'audited': False,
         'performance_fee_pct': '15%',
         'strategy_zh': '为白银与 Toto Finance 实物阴极铜（CuTT）链上合约提供底层做市流动性，分成 70% 交易与清算手续费。',
         'strategy_en': 'Provides liquidity backing for LitVM Silver & Physical Copper (CuTT) perpetuals, earning 70% of trading fees.',
@@ -72,12 +81,21 @@ def _clean_evm_address(addr):
     return low
 
 
-def list_vaults():
+def list_vaults(*, include_live_pools=True):
+    live_pools = None
+    if include_live_pools:
+        try:
+            from . import live_feeds
+            live_pools = live_feeds.fetch_live_yield_pools()
+        except Exception:
+            live_pools = {'live': False, 'pools': [], 'pool_count': 0}
     return {
-        'protocol': 'Litesight Earn (yLTC ERC-4626 Standard)',
+        'protocol': 'Litesight Earn (Live Base cbLTC Pools + Pre-Mainnet yLTC ERC-4626 Simulator)',
         'non_custodial': True,
         'emergency_exit_guaranteed': True,
+        'simulator_notice': 'yLTC vaults below are open-source pre-mainnet simulators (not yet audited or deployed). Use the live DeFiLlama-indexed mainnet pools for active deposits today.',
         'contract_file': 'contracts/src/YLTCVault.sol',
+        'live_mainnet_pools': live_pools,
         'vaults': list(VAULTS),
     }
 
