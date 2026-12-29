@@ -1,28 +1,50 @@
-# LITEPOLIS — Litecoin 2027 Full-Stack Super-Portal
+# LITEPOLIS — Litecoin 2027 Full-Stack Super-Portal & Free 10-Tool MCP Server
 
-> 100% non-custodial command center built for the Litecoin 2027 cycle (Halving #4 at Block #3,360,000, Spot ETF & Corporate Treasury tracking, LitVM Layer-2 Chain 4441, Base cbLTC yield comparison, Scrypt 7-coin merged-mining calculator, MWEB audits, and 10-second read-only wallet anti-burn check).
+> 100% non-custodial command center built for the Litecoin 2027 cycle: Halving #4 at Block #3,360,000, Spot ETF (`NASDAQ: LTCC`), Grayscale `LTCN` NAV & `LITS` Treasury tracking, LitVM Layer-2 (`Chain ID 4441`), live DeFiLlama Base `cbLTC` yields, Scrypt 7-coin merged-mining calculator, consensus-exact MWEB HogEx privacy pool ledger (`~490K+ LTC`), non-custodial PayFi `.ltc` QR checkout, and 10-second read-only UTXO anti-burn wallet audit.
 > Contact: hello@litepolis.com
+> Bilingual Native Routes: English (`https://litepolis.com/...`) & Simplified Chinese (`https://litepolis.com/zh/...`)
+> 1-Click Cursor / VS Code / Claude MCP Hub: https://litepolis.com/mcp-hub
+> AI Auto-Install Guide: https://litepolis.com/llms-install.md
 > Full AI Reference: https://litepolis.com/llms-full.txt
 > Home Markdown Mirror: https://litepolis.com/index.md
 
-## Free AI Agent & MCP Standard Endpoints (Zero API Key Required)
-- Streamable HTTP MCP Server: `POST https://litepolis.com/mcp` (9 live read-only Litecoin tools: `litecoin_halving_pulse`, `litecoin_live_yield_and_etf`, `litecoin_mining_profitability`, `litecoin_litvm_status`, `litecoin_mweb_audit`, `litecoin_cycle_and_whales`, `litecoin_payfi_checkout`, `litecoin_resolve_ltc_name`, `litecoin_portal_health`)
+## Free AI Agent & MCP Standard Endpoints (10 Tools · Zero API Key Required)
+- Streamable HTTP MCP Server: `POST https://litepolis.com/mcp` (10 live read-only Litecoin tools: `litecoin_halving_pulse`, `litecoin_live_yield_and_etf`, `litecoin_mining_profitability`, `litecoin_litvm_status`, `litecoin_mweb_audit`, `litecoin_cycle_and_whales`, `litecoin_payfi_checkout`, `litecoin_wallet_audit`, `litecoin_resolve_ltc_name`, `litecoin_portal_health`)
+- 1-Click MCP Install Portal: https://litepolis.com/mcp-hub (Chinese: https://litepolis.com/zh/mcp-hub)
+- AI Catalog & Discovery Manifest: https://litepolis.com/.well-known/ai-catalog.json
 - MCP Discovery Card: https://litepolis.com/.well-known/mcp.json (alias: https://litepolis.com/.well-known/mcp/server-card.json)
 - Google A2A Agent Card: https://litepolis.com/.well-known/agent.json (alias: https://litepolis.com/.well-known/agent-card.json)
 - OpenAPI 3.1 Spec: https://litepolis.com/openapi.json
 
-## Core Pages (Each Supports a Clean `.md` Markdown Mirror)
-- [Home & Command Center](https://litepolis.com/) ([index.md](https://litepolis.com/index.md)): Live LTC price, network hashrate, block height, and 2027 catalyst overview.
-- [2027 Halving Countdown](https://litepolis.com/halving) ([halving.md](https://litepolis.com/halving.md)): Live countdown to Litecoin Halving #4 (Block #3,360,000, reward cutting from 6.25 to 3.125 LTC, post-halving annual inflation ~1.80%).
-- [LitVM Layer-2 Hub](https://litepolis.com/litvm) ([litvm.md](https://litepolis.com/litvm.md)): LitVM (Chain ID 4441) 1-click network setup, free zkLTC faucet links, ecosystem directory, and 0x testnet activity checker.
-- [LTC Yield & Spot ETF Radar](https://litepolis.com/earn) ([earn.md](https://litepolis.com/earn.md)): Non-custodial Base Mainnet cbLTC lending pool comparator (Morpho, Aerodrome) plus Wall Street Spot ETF (LTCC) and public corporate treasury tracker.
-- [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining) ([mining.md](https://litepolis.com/mining.md)): Daily net profitability and post-2027 halving shutdown electricity rate simulator for Antminer L11 Pro, L9, L7, and ElphaPex DG1+ across LTC + DOGE + BELLS + PEP + LKY + DINGO.
-- [10s Read-Only Wallet Shield & Dual .ltc Verifier](https://litepolis.com/shield) ([shield.md](https://litepolis.com/shield.md)): Zero-login read-only Litecoin address audit flagging valuable `.ltc` names and inscriptions to prevent accidental burn.
-- [PayFi Global Non-Custodial Checkout & MWEB Clean Router](https://litepolis.com/pay) ([pay.md](https://litepolis.com/pay.md)): Instant shareable `.ltc` / `ltc1` invoice links (`/pay/<handle>`) with scannable ISO-18004 QR codes and MWEB-to-clean-USDC cross-chain settlement quotes.
-- [Live Mainnet MWEB HogEx Shielded Pool & Whale Radar](https://litepolis.com/mweb) ([mweb.md](https://litepolis.com/mweb.md)): Consensus-exact MWEB shielded supply (~490K+ LTC), block-by-block Peg-In/Peg-Out verification, CEX risk oracle, and live whale alerts.
-- [UniScan Explorer](https://litepolis.com/uniscan) ([uniscan.md](https://litepolis.com/uniscan.md)): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
-- [LTC-20 & Ordinals Toolkit](https://litepolis.com/ordinals) ([ordinals.md](https://litepolis.com/ordinals.md)): LTC-20 3-ruleset directory and non-custodial PSBT tools.
-- [FAQ & Methodology](https://litepolis.com/faq): Data sources, non-custodial security model, and methodology.
+## Open CC BY 4.0 Live JSON Datasets & Embeddable SVG Badges
+- Live 2027 Pulse Dataset: https://litepolis.com/datasets/pulse.json
+- Live MWEB HogEx Ledger Dataset: https://litepolis.com/datasets/mweb.json
+- Live 7-Coin Scrypt Mining Dataset: https://litepolis.com/datasets/mining.json
+- Live DeFiLlama cbLTC Yield Dataset: https://litepolis.com/datasets/yield.json
+- Live Halving SVG Badge: https://litepolis.com/badge/halving.svg
+- Live MWEB Shielded Supply SVG Badge: https://litepolis.com/badge/mweb.svg
+
+## Core Workstations (Bilingual `/...` & `/zh/...` + `.md` Markdown Mirrors)
+- [Home & Command Center](https://litepolis.com/) ([ZH](https://litepolis.com/zh) · [index.md](https://litepolis.com/index.md)): Live LTC price, network hashrate, block height, MWEB supply, and 2027 catalyst overview.
+- [2027 Halving Countdown](https://litepolis.com/halving) ([ZH](https://litepolis.com/zh/halving) · [halving.md](https://litepolis.com/halving.md)): Live countdown to Litecoin Halving #4 (Block #3,360,000, reward cutting from 6.25 to 3.125 LTC, post-halving annual inflation ~1.80%).
+- [LitVM Layer-2 Hub](https://litepolis.com/litvm) ([ZH](https://litepolis.com/zh/litvm) · [litvm.md](https://litepolis.com/litvm.md)): LitVM (Chain ID 4441) 1-click network setup, zkLTC faucet, 9 verified live ecosystem apps, and 0x on-chain readiness scorer.
+- [LTC Yield & Spot ETF Radar](https://litepolis.com/earn) ([ZH](https://litepolis.com/zh/earn) · [earn.md](https://litepolis.com/earn.md)): Live DeFiLlama Base Mainnet `cbLTC` yield pool calculator (Morpho, Aerodrome, Beefy) plus Wall Street Spot ETF (`LTCC`), `LTCN` & `LITS` quotes.
+- [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining) ([ZH](https://litepolis.com/zh/mining) · [mining.md](https://litepolis.com/mining.md)): Live CoinGecko 7-coin daily profitability, rig ROI payback days, 7-day mining pool block share & post-2027 halving shutdown electricity simulator.
+- [10s Read-Only Wallet Shield & Dual .ltc Verifier](https://litepolis.com/shield) ([ZH](https://litepolis.com/zh/shield) · [shield.md](https://litepolis.com/shield.md)): Zero-login read-only Litecoin & multi-wallet bundle audit flagging inscriptions and dual-standard `.ltc` conflicts.
+- [PayFi Global Non-Custodial Checkout & MWEB Clean Router](https://litepolis.com/pay) ([ZH](https://litepolis.com/zh/pay) · [pay.md](https://litepolis.com/pay.md)): Shareable `.ltc` / `ltc1` invoice links (`/pay/<handle>`) with camera-scannable ISO-18004 QR codes and MWEB-to-clean-USDC settlement routing.
+- [Live Mainnet MWEB HogEx Shielded Pool & Whale Radar](https://litepolis.com/mweb) ([ZH](https://litepolis.com/zh/mweb) · [mweb.md](https://litepolis.com/mweb.md)): Consensus-exact MWEB shielded supply (~490K+ LTC), block-by-block Peg-In/Peg-Out conservation audit, CEX risk oracle, and live whale stream.
+- [UniScan Explorer](https://litepolis.com/uniscan) ([ZH](https://litepolis.com/zh/uniscan) · [uniscan.md](https://litepolis.com/uniscan.md)): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
+- [LTC-20 & Ordinals Toolkit](https://litepolis.com/ordinals) ([ZH](https://litepolis.com/zh/ordinals) · [ordinals.md](https://litepolis.com/ordinals.md)): LTC-20 3-ruleset directory and non-custodial PSBT tools.
+
+## 2027 In-Depth Research Guides (Bilingual SSR + `.md` Mirrors)
+- [All 2027 Guides Hub](https://litepolis.com/guides) ([ZH](https://litepolis.com/zh/guides))
+- [Litecoin 2027 4th Halving Complete Guide](https://litepolis.com/guides/litecoin-halving-2027) ([.md](https://litepolis.com/guides/litecoin-halving-2027.md))
+- [Scrypt 7-Coin Merged Mining & 2027 Shutdown Rate Math](https://litepolis.com/guides/scrypt-merged-mining-2027) ([.md](https://litepolis.com/guides/scrypt-merged-mining-2027.md))
+- [Litecoin MWEB Privacy Pool, HogEx & CEX Clean Settlement Guide](https://litepolis.com/guides/litecoin-mweb-privacy-guide) ([.md](https://litepolis.com/guides/litecoin-mweb-privacy-guide.md))
+- [Base cbLTC Non-Custodial DeFi Yield Guide](https://litepolis.com/guides/cbltc-litecoin-defi-yield) ([.md](https://litepolis.com/guides/cbltc-litecoin-defi-yield.md))
+- [LitVM Layer-2 (Chain 4441) Ecosystem & Readiness Guide](https://litepolis.com/guides/litvm-layer2-airdrop-guide) ([.md](https://litepolis.com/guides/litvm-layer2-airdrop-guide.md))
+- [Wall Street Litecoin Spot ETF (LTCC), Grayscale LTCN & Treasury Guide](https://litepolis.com/guides/ltc-spot-etf-ltcn-treasury) ([.md](https://litepolis.com/guides/ltc-spot-etf-ltcn-treasury.md))
+- [Dual-Standard .ltc Domains (Ordinals vs Polygon UNS) Anti-Loss Guide](https://litepolis.com/guides/ltc-domain-dual-standard) ([.md](https://litepolis.com/guides/ltc-domain-dual-standard.md))
 
 ## Public Read-Only JSON Endpoints
 - `GET https://litepolis.com/health` (alias `/v1/live/health`) — Service health and live upstream sync status.
@@ -31,12 +53,12 @@
 - `GET https://litepolis.com/v1/live/whales` — Live mainnet & mempool whale transfers + MWEB large movements.
 - `GET https://litepolis.com/v1/live/cycle-signals` — Live LTC/BTC ratio, Grayscale LTCN NAV discount, LITS cost-basis & 4-cycle halving clock.
 - `GET https://litepolis.com/v1/live/payfi-quote?merchant=888.ltc&amount_usd=100` — Non-custodial BIP-21 invoice & MWEB clean settlement router.
+- `GET https://litepolis.com/v1/live/wallet?q=888.ltc` — Read-only UTXO anti-burn audit, multi-wallet bundle summary & 0x LitVM readiness score.
 - `GET https://litepolis.com/v1/live/yield-pools` — Live DeFiLlama mainnet cbLTC/LTC DeFi yield pools (APY & TVL).
 - `GET https://litepolis.com/v1/live/institutional` — Real-time Wall Street Litecoin Spot ETF (LTCC), LTCN & Lite Strategy (LITS) quotes.
 - `GET https://litepolis.com/v1/live/domain?names=888.ltc` — Dual-standard .ltc resolver (Ordinals First-is-First + Polygon UNS / Nexus Wallet).
-- `GET https://litepolis.com/v1/live/mining` — Live Scrypt hashrate, difficulty, and 7-coin merged-mining yields.
-- `GET https://litepolis.com/v1/live/litvm` — Live LitVM LiteForge Testnet (Chain 4441) block height and gas status.
-- `GET https://litepolis.com/v1/shield/audit` — MWEB privacy layer flow and risk audit.
+- `GET https://litepolis.com/v1/live/mining` — Live Scrypt hashrate, difficulty, 7-day pool block share, and 7-coin merged-mining yields.
+- `GET https://litepolis.com/v1/live/litvm` — Live LitVM LiteForge Testnet (Chain 4441) block height, gas status, and 9 verified apps.
 
 ## Open Source
 - GitHub Repository: https://github.com/fuxuefei1015/litepolis

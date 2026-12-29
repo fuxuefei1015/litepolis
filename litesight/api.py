@@ -1,5 +1,6 @@
 """Litesight Read-Only HTTP API & Portal Server (loopback-only by default, GET-only, strict CSP)."""
 import argparse
+import gzip
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -8,10 +9,10 @@ from pathlib import Path
 import threading
 import time
 import io
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 import zipfile
 
-from . import BRAND_NAME, __version__, ai_geo, artifacts, earn, growth, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
+from . import BRAND_NAME, __version__, ai_geo, artifacts, earn, growth, growth_seo, live_hub, ltc20_hub, macro, market_engine, payfi, perps, permavault, psbt, shield, wire
 from .botpolis_id import BotpolisID
 from .config import ConsensusError, GENESIS, HASH64_RE, format_ltc
 from .indexer import LitesightIndex
@@ -119,22 +120,22 @@ SPA_ROUTE_SEO = {
         'canonical': '/halving',
         'title_en': 'Litecoin 2027 Halving Countdown (#3,360,000) & Inflation Schedule · LITEPOLIS',
         'title_zh': '2027 莱特币第四次减半精确倒计时 (#3,360,000) 与通胀减半曲线 · LITEPOLIS',
-        'desc_en': 'Real-time Litecoin 2027 4th Halving block countdown (6.25 to 3.125 LTC), supply issuance curve, post-halving ~1.80% inflation rate & live 3D block conveyor.',
-        'desc_zh': '莱特币 2027 年第 3,360,000 区块奖励减半（6.25 降至 3.125 LTC）实时秒级倒计时、六次减半通胀率曲线与 3D 实时出块大屏。',
+        'desc_en': 'Real-time Litecoin 2027 4th Halving block countdown (6.25 to 3.125 LTC), supply issuance curve, ~1.80% sub-gold inflation rate & 4-cycle front-run wind-vanes.',
+        'desc_zh': '莱特币 2027 年第 3,360,000 区块奖励减半（6.25 降至 3.125 LTC）实时秒级倒计时、六次减半通胀率曲线与四轮周期风向标。',
     },
     '/litvm': {
         'canonical': '/litvm',
-        'title_en': 'LitVM Layer-2 Ecosystem Directory, zkLTC Faucet & Airdrop Quests · LITEPOLIS',
-        'title_zh': 'LitVM 二层生态项目导航、zkLTC 水龙头与空投交互打卡中心 · LITEPOLIS',
-        'desc_en': 'Explore LitVM (Chain ID 4441): 1-click network setup, free zkLTC faucet, verifiable on-chain check-in, 6 core ecosystem apps (Lithium, LiteSwap, Grail Bridge) & 0x activity checker.',
-        'desc_zh': '一站式玩转莱特币二层 LitVM (Chain 4441)：一键添加网络、官方免费领水、真实链上打卡、六大核心生态项目导航与 0x 地址活跃度快查。',
+        'title_en': 'LitVM Layer-2 Ecosystem Directory (9 Verified Apps), zkLTC Faucet & 0x Score · LITEPOLIS',
+        'title_zh': 'LitVM 二层生态项目实测导航（9 大入口）、zkLTC 水龙头与 0x 空投评分 · LITEPOLIS',
+        'desc_en': 'Explore LitVM (Chain ID 4441): 1-click network setup, free zkLTC faucet, verifiable on-chain check-in, 9 verified ecosystem links (Arkada, LiteSwap, Grail Bridge, Lester Labs, Toto) & live 0x RPC checker.',
+        'desc_zh': '一站式接入莱特币二层 LitVM (Chain 4441)：一键添加网络、官方免费领水、真实链上打卡、9 大实测直达生态项目导航与 0x 地址链上真实评分。',
     },
     '/earn': {
         'canonical': '/earn',
-        'title_en': 'Litecoin Yield Comparator (Base cbLTC & yLTC) & Spot ETF Radar · LITEPOLIS',
-        'title_zh': '全网 LTC 安全生息比价台 (Base cbLTC / yLTC) 与华尔街 ETF 雷达 · LITEPOLIS',
-        'desc_en': 'Compare non-custodial Litecoin yield across Base cbLTC lending pools and ERC-4626 vaults while tracking Canary LTCC Spot ETF, Lite Strategy (~930K LTC) & Canton cLTC.',
-        'desc_zh': '告别莱特币放冷钱包零收益：横向对比 Base 链 cbLTC 真实借贷池与非托管 ERC-4626 策略，实时追踪美股现货 ETF (LTCC) 与上市公司财库持仓。',
+        'title_en': 'Live Mainnet Litecoin Yield Calculator (Base cbLTC) & Spot ETF Tracker · LITEPOLIS',
+        'title_zh': '主网 LTC / cbLTC 真实生息计算器（DeFiLlama 实时）与华尔街 ETF 看板 · LITEPOLIS',
+        'desc_en': 'Compare live DeFiLlama non-custodial Litecoin yields across Base Mainnet cbLTC lending and LP pools (Morpho, Aerodrome) while tracking Nasdaq LTCC Spot ETF, Grayscale LTCN NAV discount & LITS treasury.',
+        'desc_zh': '实时拉取 DeFiLlama 主网 Base cbLTC 借贷与流动性池真实利率并测算净收益，同步追踪美股现货 ETF (LTCC)、灰度 LTCN 折溢价与上市公司财库持仓。',
     },
     '/mining': {
         'canonical': '/mining',
@@ -202,33 +203,53 @@ def _esc_attr(s):
     )
 
 
-def _render_seo_index_html(raw_html_bytes, path, query_dict, accept_lang=''):
+def _render_seo_index_html(raw_html_bytes, path, query_dict, accept_lang='', force_zh=False, check_subject=''):
     meta = SPA_ROUTE_SEO.get(path)
     if not meta:
         return raw_html_bytes
     q_lang = (query_dict.get('lang') or '').strip().lower()
-    if q_lang in ('zh', 'en'):
+    if force_zh:
+        use_zh = True
+    elif q_lang in ('zh', 'en'):
         use_zh = q_lang == 'zh'
     else:
         use_zh = 'zh' in (accept_lang or '').lower()
     html = raw_html_bytes.decode('utf-8')
-    title = _esc_attr(meta['title_zh'] if use_zh else meta['title_en'])
-    desc = _esc_attr(meta['desc_zh'] if use_zh else meta['desc_en'])
+    raw_title = meta['title_zh'] if use_zh else meta['title_en']
+    raw_desc = meta['desc_zh'] if use_zh else meta['desc_en']
+    if check_subject:
+        subj_clean = check_subject[:64]
+        raw_title = (
+            f'{subj_clean} · 莱特币链上资产防误烧体检与双标准 .ltc 核验 · LITEPOLIS'
+            if use_zh
+            else f'{subj_clean} · Litecoin On-Chain Wallet & Dual .ltc Shield Report · LITEPOLIS'
+        )
+        raw_desc = (
+            f'查看 {subj_clean} 的实时莱特币余额、UTXO 铭文防误烧隔离状态、双标准 .ltc 归属或 LitVM 二层交互评分（100% 免托管只读核验）。'
+            if use_zh
+            else f'Read-only non-custodial Litecoin & L2 report for {subj_clean}: live balance, UTXO inscription anti-burn status, dual-standard .ltc check & LitVM readiness.'
+        )
+    title = _esc_attr(raw_title)
+    desc = _esc_attr(raw_desc)
     canon_path = meta['canonical']
-    canon_url = f'https://litepolis.com{canon_path}'
+    en_url = f'https://litepolis.com{canon_path}'
+    zh_url = 'https://litepolis.com/zh' if canon_path == '/' else f'https://litepolis.com/zh{canon_path}'
+    canon_url = zh_url if (force_zh or q_lang == 'zh') else en_url
     html_lang = 'zh-CN' if use_zh else 'en'
 
     html = html.replace('<html lang="zh-CN">', f'<html lang="{html_lang}">', 1)
     import re as _re
+    if check_subject or query_dict.get('q'):
+        html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, follow">', 1)
     html = _re.sub(r'<title>.*?</title>', f'<title>{title}</title>', html, count=1)
     html = _re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">', html, count=1)
     html = _re.sub(
         r'<link rel="canonical" href="[^"]*">',
         (
             f'<link rel="canonical" href="{canon_url}">\n'
-            f'  <link rel="alternate" hreflang="en" href="{canon_url}?lang=en">\n'
-            f'  <link rel="alternate" hreflang="zh-CN" href="{canon_url}?lang=zh">\n'
-            f'  <link rel="alternate" hreflang="x-default" href="{canon_url}">'
+            f'  <link rel="alternate" hreflang="en" href="{en_url}">\n'
+            f'  <link rel="alternate" hreflang="zh-CN" href="{zh_url}">\n'
+            f'  <link rel="alternate" hreflang="x-default" href="{en_url}">'
         ),
         html,
         count=1,
@@ -238,7 +259,7 @@ def _render_seo_index_html(raw_html_bytes, path, query_dict, accept_lang=''):
     html = _re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{canon_url}">', html, count=1)
     html = _re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{title}">', html, count=1)
     html = _re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{desc}">', html, count=1)
-    ssr_block = ai_geo.render_ssr_overview_html(canon_path, use_zh=use_zh)
+    ssr_block = ai_geo.render_ssr_overview_html(canon_path, use_zh=use_zh, live_hub_obj=LIVE_HUB.get('hub'))
     html = html.replace('<section id="view-overview" class="view-section fade-in"></section>', f'<section id="view-overview" class="view-section fade-in">{ssr_block}</section>', 1)
     return html.encode('utf-8')
 
@@ -908,13 +929,26 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                         self.send_header(hk, hv)
                     self.end_headers()
                     return
+            out_body = body
+            is_compressible = any(
+                content_type.startswith(p)
+                for p in ('text/', 'application/json', 'application/javascript', 'application/xml', 'image/svg+xml')
+            )
+            accept_enc = (self.headers.get('Accept-Encoding') or '').lower()
+            use_gzip = status == 200 and is_compressible and len(body) >= 512 and 'gzip' in accept_enc
+            if use_gzip:
+                out_body = gzip.compress(body, compresslevel=5)
             self.send_response(status)
             self.send_header('Content-Type', content_type)
             if etag:
                 self.send_header('ETag', etag)
+            if is_compressible:
+                self.send_header('Vary', 'Accept-Encoding')
+            if use_gzip:
+                self.send_header('Content-Encoding', 'gzip')
             for hk, hv in (extra_headers or {}).items():
                 self.send_header(hk, hv)
-            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Content-Length', str(len(out_body)))
             self.send_header('Cache-Control', cache_control)
             self.send_header('X-Content-Type-Options', 'nosniff')
             if not allow_frame:
@@ -926,7 +960,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
             self.send_header('Content-Security-Policy', csp)
             self.end_headers()
             if not getattr(self, '_head_only', False):
-                self.wfile.write(body)
+                self.wfile.write(out_body)
 
         def do_HEAD(self):
             self._head_only = True
@@ -1012,15 +1046,27 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 self._send_json(414, {'error': 'URI too long'})
                 return
             parsed = urlsplit(self.path)
-            path = parsed.path
+            raw_path = parsed.path.rstrip('/') or '/'
+            force_zh = False
+            path = raw_path
+            if raw_path == '/zh':
+                force_zh = True
+                path = '/'
+            elif raw_path.startswith('/zh/'):
+                force_zh = True
+                path = raw_path[3:] or '/'
+            n_tools = len(ai_geo.MCP_TOOLS)
 
             if path == '/mcp':
                 guide = (
                     '# LITEPOLIS MCP Server (Streamable HTTP · Protocol 2025-06-18)\n'
                     'Endpoint: POST https://litepolis.com/mcp\n'
-                    'Authentication: None required (9 free read-only Litecoin 2027 tools)\n'
+                    f'Authentication: None required ({n_tools} free read-only Litecoin 2027 tools)\n'
+                    '1-Click Cursor & VS Code Hub: https://litepolis.com/mcp-hub\n'
+                    'Auto-Install Guide: https://litepolis.com/llms-install.md\n'
                     'MCP Card: https://litepolis.com/.well-known/mcp.json\n'
                     'A2A Agent Card: https://litepolis.com/.well-known/agent.json\n'
+                    'AI Catalog: https://litepolis.com/.well-known/ai-catalog.json\n'
                     'OpenAPI 3.1: https://litepolis.com/openapi.json\n'
                     'Contact: hello@litepolis.com\n'
                 ).encode('utf-8')
@@ -1046,7 +1092,7 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     'bearer_methods_supported': ['header'],
                     'scopes_supported': ['litecoin:read'],
                     'authorization_required': False,
-                    'note': 'All 9 Litepolis MCP tools are free and read-only; no API key or token required.',
+                    'note': f'All {n_tools} Litepolis MCP tools are free and read-only; no API key or token required.',
                 }, extra_headers={'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*'})
                 return
 
@@ -1056,18 +1102,27 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     'name': 'Litepolis',
                     'url': 'https://litepolis.com',
                     'contact': 'hello@litepolis.com',
+                    'license': 'CC-BY-4.0',
                     'description': 'Litecoin 2027 halving, live MWEB HogEx privacy pool ledger, 7-coin Scrypt merge-mining calculator, LitVM Chain 4441 hub, cbLTC DeFi yields & .ltc PayFi.',
                     'llms_txt': 'https://litepolis.com/llms.txt',
                     'llms_full_txt': 'https://litepolis.com/llms-full.txt',
+                    'llms_install_md': 'https://litepolis.com/llms-install.md',
+                    'mcp_hub': 'https://litepolis.com/mcp-hub',
                     'openapi': 'https://litepolis.com/openapi.json',
                     'agent_card': 'https://litepolis.com/.well-known/agent.json',
                     'mcp_servers': [{
                         'name': 'com.litepolis/mcp',
                         'endpoint': 'https://litepolis.com/mcp',
                         'server_card': 'https://litepolis.com/.well-known/mcp/server-card.json',
-                        'tools': 9,
+                        'tools': n_tools,
                         'auth_required': False,
                     }],
+                    'datasets': [
+                        'https://litepolis.com/datasets/pulse.json',
+                        'https://litepolis.com/datasets/mweb.json',
+                        'https://litepolis.com/datasets/mining.json',
+                        'https://litepolis.com/datasets/yield.json',
+                    ],
                 }, extra_headers={'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*'})
                 return
 
@@ -1083,18 +1138,73 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 self._send_json(200, ai_geo.build_openapi_spec(), extra_headers={'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*'})
                 return
 
+            if path == '/llms-install.md':
+                self._send_bytes(200, 'text/markdown; charset=utf-8', growth_seo.build_llms_install_md(ai_geo.MCP_TOOLS).encode('utf-8'), cache_control='public, max-age=3600')
+                return
+
             if path == '/llms-full.txt':
                 self._send_bytes(200, 'text/plain; charset=utf-8', ai_geo.build_llms_full_txt().encode('utf-8'), cache_control='public, max-age=3600')
                 return
 
+            if path in ('/badge/halving.svg', '/badge/mweb.svg'):
+                kind = 'mweb' if 'mweb' in path else 'halving'
+                svg_bytes = growth_seo.build_live_svg_badge(kind, LIVE_HUB.get('hub'))
+                self._send_bytes(200, 'image/svg+xml; charset=utf-8', svg_bytes, extra_headers={'Access-Control-Allow-Origin': '*'}, cache_control='public, max-age=120')
+                return
+
+            if path in ('/datasets/pulse.json', '/datasets/mweb.json', '/datasets/mining.json', '/datasets/yield.json'):
+                ds_map = {
+                    '/datasets/pulse.json': ('/v1/live/pulse', {}),
+                    '/datasets/mweb.json': ('/v1/live/mweb', {}),
+                    '/datasets/mining.json': ('/v1/live/mining', {}),
+                    '/datasets/yield.json': ('/v1/live/yield-pools', {}),
+                }
+                ep, eq = ds_map[path]
+                st_d, data_d = route_live(ep, eq)
+                wrapped = {
+                    'license': 'https://creativecommons.org/licenses/by/4.0/',
+                    'attribution': 'LITEPOLIS (https://litepolis.com)',
+                    'dataset': path,
+                    'generated_at': int(time.time()),
+                    'data': data_d,
+                }
+                raw_ds = json.dumps(wrapped, ensure_ascii=False, indent=2).encode('utf-8')
+                self._send_bytes(st_d, 'application/json; charset=utf-8', raw_ds, extra_headers={'Access-Control-Allow-Origin': '*'}, cache_control='public, max-age=180')
+                return
+
+            if path == '/mcp-hub':
+                html_mcp = growth_seo.render_mcp_hub_html(ai_geo.MCP_TOOLS, LIVE_HUB.get('hub'), use_zh=force_zh)
+                self._send_bytes(200, 'text/html; charset=utf-8', html_mcp, cache_control='public, max-age=180, stale-while-revalidate=600')
+                return
+
+            if path == '/guides':
+                html_g = growth_seo.render_guides_index_html(LIVE_HUB.get('hub'), use_zh=force_zh)
+                self._send_bytes(200, 'text/html; charset=utf-8', html_g, cache_control='public, max-age=180, stale-while-revalidate=600')
+                return
+
+            if path.startswith('/guides/') and len(path) <= 96:
+                g_tail = path[len('/guides/'):]
+                if g_tail.endswith('.md'):
+                    md_g = growth_seo.build_guide_markdown(g_tail[:-3], LIVE_HUB.get('hub'))
+                    if md_g is not None:
+                        self._send_bytes(200, 'text/markdown; charset=utf-8', md_g.encode('utf-8'), cache_control='public, max-age=300')
+                        return
+                else:
+                    html_gd = growth_seo.render_guide_detail_html(g_tail, LIVE_HUB.get('hub'), use_zh=force_zh)
+                    if html_gd is not None:
+                        self._send_bytes(200, 'text/html; charset=utf-8', html_gd, cache_control='public, max-age=180, stale-while-revalidate=600')
+                        return
+
             if path.endswith('.md') and '/' not in path[1:]:
-                md_text = ai_geo.build_markdown_mirror(path[1:-3])
+                md_text = ai_geo.build_markdown_mirror(path[1:-3], live_hub_obj=LIVE_HUB.get('hub'))
                 if md_text is not None:
                     self._send_bytes(200, 'text/markdown; charset=utf-8', md_text.encode('utf-8'), cache_control='public, max-age=3600')
                     return
 
-            if path in STATIC_FILES or (path.startswith('/pay/') and len(path) <= 96):
-                lookup_path = '/pay' if path.startswith('/pay/') else path
+            is_check_deep = path.startswith('/check/') and 7 < len(path) <= 120
+            if path in STATIC_FILES or (path.startswith('/pay/') and len(path) <= 96) or is_check_deep:
+                check_subj = unquote(path[7:]).strip() if is_check_deep else ''
+                lookup_path = '/shield' if is_check_deep else ('/pay' if path.startswith('/pay/') else path)
                 fname, ctype = STATIC_FILES[lookup_path]
                 fpath = WEB_DIR / fname
                 if not fpath.is_file():
@@ -1105,8 +1215,18 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 if fname == 'index.html':
                     raw_q = parse_qs(parsed.query, keep_blank_values=True)
                     flat_q = {k: v[0] for k, v in raw_q.items() if v}
-                    raw_bytes = _render_seo_index_html(raw_bytes, lookup_path, flat_q, self.headers.get('Accept-Language', ''))
-                    extra_hdrs = {'Link': '<https://litepolis.com/llms.txt>; rel="describedby", <https://litepolis.com/.well-known/mcp.json>; rel="service-desc", <https://litepolis.com/index.md>; rel="alternate"; type="text/markdown"'}
+                    raw_bytes = _render_seo_index_html(
+                        raw_bytes,
+                        lookup_path,
+                        flat_q,
+                        self.headers.get('Accept-Language', ''),
+                        force_zh=force_zh,
+                        check_subject=check_subj or flat_q.get('q', ''),
+                    )
+                    md_alt = 'index.md' if lookup_path == '/' else f"{lookup_path.lstrip('/')}.md"
+                    extra_hdrs = {
+                        'Link': f'<https://litepolis.com/llms.txt>; rel="describedby", <https://litepolis.com/.well-known/mcp.json>; rel="service-desc", <https://litepolis.com/{md_alt}>; rel="alternate"; type="text/markdown"'
+                    }
                 if lookup_path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt'):
                     cc = 'public, max-age=3600'
                 elif ctype.startswith('text/html') or ctype.startswith('application/javascript') or ctype.startswith('text/css'):

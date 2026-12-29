@@ -1,6 +1,14 @@
 User-agent: *
 Allow: /
+Allow: /zh
+Allow: /zh/
+Allow: /guides
+Allow: /guides/
+Allow: /mcp-hub
+Allow: /datasets/
+Allow: /badge/
 Allow: /llms.txt
+Allow: /llms-install.md
 Allow: /llms-full.txt
 Allow: /.well-known/
 Allow: /openapi.json

@@ -55,27 +55,30 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         ltcc = next(x for x in eco['institutional'] if x['id'] == 'canary-ltcc')
         self.assertEqual(ltcc['live_quote']['price_usd'], 9.61)
 
-    def test_ai_geo_mcp_9_tools_and_markdown_mirrors(self):
+    def test_ai_geo_mcp_10_tools_and_markdown_mirrors(self):
         card = ai_geo.build_mcp_server_card()
         names = [t['name'] for t in card['tools']]
-        self.assertEqual(len(names), 9)
+        self.assertEqual(len(names), 10)
         self.assertIn('litecoin_live_yield_and_etf', names)
         self.assertIn('litecoin_cycle_and_whales', names)
         self.assertIn('litecoin_payfi_checkout', names)
+        self.assertIn('litecoin_wallet_audit', names)
         self.assertIn('litecoin_resolve_ltc_name', names)
 
         spec = ai_geo.build_openapi_spec()
         self.assertIn('/health', spec['paths'])
         self.assertIn('/v1/live/mweb', spec['paths'])
         self.assertIn('/v1/live/payfi-quote', spec['paths'])
+        self.assertIn('/v1/live/wallet', spec['paths'])
         self.assertIn('/v1/live/yield-pools', spec['paths'])
 
         md_earn = ai_geo.build_markdown_mirror('earn')
-        self.assertIn('9 free tools', md_earn)
+        self.assertIn('10 free read-only tools', md_earn)
         self.assertIsNotNone(ai_geo.build_markdown_mirror('pay'))
         self.assertIsNotNone(ai_geo.build_markdown_mirror('mweb'))
         llms_full = ai_geo.build_llms_full_txt()
         self.assertIn('litecoin_payfi_checkout', llms_full)
+        self.assertIn('litecoin_wallet_audit', llms_full)
 
     def test_index_html_removed_embedded_private_key_wallet_scripts(self):
         root = Path(__file__).resolve().parent.parent
@@ -177,6 +180,84 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         app_js = (Path(__file__).resolve().parents[1] / 'web' / 'app.js').read_text('utf-8')
         for removed in ('InSwap 二层合约交互沙盘', 'LitepolisWalletUI', 'LitepolisCrypto', 'direct-wallet-inscribe', 'exec-inswap', '2027 LitVM 开源 ERC-4626 金库收益沙盘'):
             self.assertNotIn(removed, app_js)
+
+    def test_v14_2_bilingual_zh_canonicals_guides_mcp_hub_datasets_and_gzip_etag(self):
+        import gzip
+        import tempfile
+        import threading
+        import urllib.error
+        import urllib.request
+        from litesight import api, indexer
+
+        with tempfile.TemporaryDirectory() as td:
+            idx = indexer.LitesightIndex(Path(td) / 'test.sqlite3', network='main')
+            srv = api.LitesightServer(('127.0.0.1', 0), api.make_handler(idx, threading.Lock()))
+            port = srv.server_address[1]
+            th = threading.Thread(target=srv.serve_forever, daemon=True)
+            th.start()
+            base = f'http://127.0.0.1:{port}'
+            try:
+                # 1. /zh/litvm self-referencing canonical & Chinese lang
+                with urllib.request.urlopen(f'{base}/zh/litvm', timeout=10) as r:
+                    zh_html = r.read().decode('utf-8')
+                    self.assertEqual(r.status, 200)
+                    self.assertIn('<html lang="zh-CN">', zh_html)
+                    self.assertIn('<link rel="canonical" href="https://litepolis.com/zh/litvm">', zh_html)
+
+                # 2. /check/888.ltc share URL custom OG title + noindex, follow crawl-budget guard
+                with urllib.request.urlopen(f'{base}/check/888.ltc', timeout=10) as r:
+                    chk_html = r.read().decode('utf-8')
+                    self.assertEqual(r.status, 200)
+                    self.assertIn('888.ltc', chk_html)
+                    self.assertIn('<meta name="robots" content="noindex, follow">', chk_html)
+
+                # 3. Bilingual guides + .md mirror + gzip + ETag 304
+                req_gz = urllib.request.Request(
+                    f'{base}/guides/litecoin-halving-2027',
+                    headers={'Accept-Encoding': 'gzip'},
+                )
+                with urllib.request.urlopen(req_gz, timeout=10) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.headers.get('Content-Encoding'), 'gzip')
+                    etag = r.headers.get('ETag')
+                    self.assertTrue(etag)
+                    gd_html = gzip.decompress(r.read()).decode('utf-8')
+                    self.assertIn('TechArticle', gd_html)
+                    self.assertIn('<link rel="canonical" href="https://litepolis.com/guides/litecoin-halving-2027">', gd_html)
+
+                req_304 = urllib.request.Request(
+                    f'{base}/guides/litecoin-halving-2027',
+                    headers={'If-None-Match': etag, 'Accept-Encoding': 'gzip'},
+                )
+                try:
+                    urllib.request.urlopen(req_304, timeout=10)
+                    self.fail('Expected HTTP 304')
+                except urllib.error.HTTPError as err:
+                    self.assertEqual(err.code, 304)
+
+                with urllib.request.urlopen(f'{base}/zh/guides/litecoin-halving-2027', timeout=10) as r:
+                    zgd = r.read().decode('utf-8')
+                    self.assertIn('<link rel="canonical" href="https://litepolis.com/zh/guides/litecoin-halving-2027">', zgd)
+
+                with urllib.request.urlopen(f'{base}/guides/litecoin-halving-2027.md', timeout=10) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn('3,360,000', r.read().decode('utf-8'))
+
+                # 4. /mcp-hub, /llms-install.md, /.well-known/ai-catalog.json, /badge/halving.svg
+                with urllib.request.urlopen(f'{base}/mcp-hub', timeout=10) as r:
+                    mh = r.read().decode('utf-8')
+                    self.assertIn('cursor://anysphere.cursor-deeplink/mcp/install', mh)
+                with urllib.request.urlopen(f'{base}/llms-install.md', timeout=10) as r:
+                    self.assertIn('litecoin_wallet_audit', r.read().decode('utf-8'))
+                with urllib.request.urlopen(f'{base}/.well-known/ai-catalog.json', timeout=10) as r:
+                    cat = json.loads(r.read().decode('utf-8'))
+                    self.assertEqual(cat['mcp_servers'][0]['tools'], 10)
+                with urllib.request.urlopen(f'{base}/badge/halving.svg', timeout=10) as r:
+                    self.assertIn('<svg', r.read().decode('utf-8'))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                idx.close()
 
 
 if __name__ == '__main__':

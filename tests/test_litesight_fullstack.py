@@ -164,7 +164,7 @@ class IndexerShieldPayfiAndPortalTests(unittest.TestCase):
         self.assertIn(b'rel="canonical" href="https://litepolis.com/mining"', mining_en)
         _, _, shield_zh = get('/shield?lang=zh')
         self.assertIn('防误烧体检'.encode('utf-8'), shield_zh)
-        self.assertIn(b'rel="canonical" href="https://litepolis.com/shield"', shield_zh)
+        self.assertIn(b'rel="canonical" href="https://litepolis.com/zh/shield"', shield_zh)
 
         # V13.0 Streamer / Website Live Halving Widget framing headers
         st_w, hdrs_w, body_w = get('/widget?lang=en&ref=testkol')

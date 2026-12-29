@@ -70,6 +70,18 @@ MCP_TOOLS = [
         'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
     },
     {
+        'name': 'litecoin_wallet_audit',
+        'description': 'Run a 100% read-only Litecoin wallet or domain audit (supports ltc1.../L.../M... mainnet addresses, 0x... LitVM/Base addresses, .ltc names, or comma-separated multi-wallet bundles): returns confirmed balance, UTXO inscription anti-burn classification, dual-standard .ltc ownership, or 0-100 LitVM airdrop readiness score.',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {
+                'query': {'type': 'string', 'description': 'Litecoin address, 0x EVM address, .ltc domain (e.g. 888.ltc), or comma-separated bundle'},
+            },
+            'required': ['query'],
+            'additionalProperties': False,
+        },
+    },
+    {
         'name': 'litecoin_portal_health',
         'description': 'Check LITEPOLIS mainnet indexer sync health, API endpoints, and non-custodial verification methodology.',
         'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
@@ -129,7 +141,12 @@ def build_openapi_spec():
         },
         'servers': [{'url': SITE_URL}],
         'paths': {
-            '/mcp': {'post': {'summary': 'Streamable HTTP MCP JSON-RPC 2.0 endpoint (9 free read-only Litecoin tools)', 'responses': {'200': {'description': 'JSON-RPC 2.0 response'}}}},
+            '/mcp': {'post': {'summary': 'Streamable HTTP MCP JSON-RPC 2.0 endpoint (10 free read-only Litecoin tools)', 'responses': {'200': {'description': 'JSON-RPC 2.0 response'}}}},
+            '/mcp-hub': {'get': {'summary': '1-click Cursor / VS Code MCP installer & CC BY 4.0 Open Datasets Hub', 'responses': {'200': {'description': 'HTML page'}}}},
+            '/llms-install.md': {'get': {'summary': 'Zero-key MCP auto-installation guide for AI coding agents', 'responses': {'200': {'description': 'Markdown guide'}}}},
+            '/.well-known/ai-catalog.json': {'get': {'summary': 'Unified AI service, MCP, A2A, OpenAPI & CC BY 4.0 dataset catalog', 'responses': {'200': {'description': 'Catalog JSON'}}}},
+            '/datasets/pulse.json': {'get': {'summary': 'CC BY 4.0 live Litecoin 2027 Halving, price & cycle wind-vane dataset', 'responses': {'200': {'description': 'Dataset JSON'}}}},
+            '/v1/live/wallet': {'get': {'summary': 'Read-only Litecoin L1, 0x LitVM/Base & dual-standard .ltc wallet audit (?q=888.ltc)', 'responses': {'200': {'description': 'Wallet audit JSON'}}}},
             '/health': {'get': {'summary': 'Portal sync health and upstream status', 'responses': {'200': {'description': 'Health JSON'}}}},
             '/v1/live/pulse': {'get': {'summary': 'Real-time LTC price, 2027 Halving #4 countdown, MWEB live supply & cycle signals', 'responses': {'200': {'description': 'Live pulse JSON'}}}},
             '/v1/live/mweb': {'get': {'summary': 'Live mainnet MWEB HogEx shielded supply, block Peg-In/Out flow & CEX risk oracle', 'responses': {'200': {'description': 'Live MWEB JSON'}}}},
@@ -222,6 +239,13 @@ def handle_mcp_rpc(body, index, route_live_fn):
                     'institutional_quotes': idata.get('institutional'),
                     'quote_source': idata.get('quote_source'),
                 }
+            elif tname == 'litecoin_wallet_audit':
+                q_str = str(args.get('query', '')).strip()
+                if not q_str:
+                    raise ValueError('query parameter is required (e.g. 888.ltc or ltc1q... or 0x...)')
+                st_w, data = route_live_fn('/v1/live/wallet', {'q': q_str})
+                if st_w >= 400:
+                    raise ValueError(data.get('error') or f'HTTP {st_w}')
             elif tname == 'litecoin_portal_health':
                 _, data = route_live_fn('/v1/live/health', {})
             else:
@@ -260,16 +284,16 @@ ROUTE_SSR_PROFILES = {
         '实时追踪莱特币第四次减半：每 840,000 个区块（约 4 年）区块奖励减半一次。预计 2027 年 7 月到达第 3,360,000 区块时，区块奖励将从 6.25 LTC 降至 3.125 LTC，每日新增发行从 3,600 枚腰斩至 1,800 枚，年通胀率降至约 1.80%。',
     ),
     '/litvm': (
-        'LitVM Layer-2 Ecosystem Directory, zkLTC Faucet & Airdrop Hub',
-        'LitVM 莱特币二层生态导航、zkLTC 免费水龙头与交互打卡中心',
-        'Explore LitVM (Chain ID 4441), the EVM-compatible zkRollup Layer-2 bringing smart contracts, DeFi liquidity, and programmable settlement to Litecoin. Add the network in one click, claim free zkLTC testnet gas, verify 0x wallet activity, and inspect core apps including Lithium, LiteSwap, and Grail Bridge.',
-        '一站式探索莱特币二层网络 LitVM（Chain ID 4441）：一键配置网络、免费领取 zkLTC 测试币、核验 0x 钱包活跃度并浏览 Lithium、LiteSwap、Grail Bridge 等核心生态应用。',
+        'LitVM Layer-2 Ecosystem Directory, zkLTC Faucet & On-Chain Readiness',
+        'LitVM 莱特币二层生态实测导航、zkLTC 官方水龙头与 0x 链上交互核验',
+        'Explore LitVM (Chain ID 4441), the EVM-compatible zkRollup Layer-2 bringing smart contracts, DeFi liquidity, and RWA commodity settlement to Litecoin. Add Chain 4441 in one click, claim free zkLTC testnet gas, verify live 0x RPC activity, and access 9 verified ecosystem apps including Arkada, Superboard, LiteSwap, BitcoinOS Grail Bridge, Lester Labs, ZNS, and Toto Finance.',
+        '一站式接入莱特币二层网络 LitVM（Chain ID 4441）：一键写入钱包网络、直达官方水龙头领币、实时核验 0x 钱包真实链上交易笔数，并直达 Arkada、Superboard、LiteSwap、BitcoinOS Grail 跨链桥、Lester Labs、ZNS 与 Toto Finance 等 9 大实测生态入口。',
     ),
     '/earn': (
-        'Litecoin Yield Comparator (Base cbLTC / yLTC) & Spot ETF Radar',
-        '莱特币安全生息比价（Base cbLTC / yLTC）与华尔街现货 ETF 雷达',
-        'Compare non-custodial Litecoin yields across Base Mainnet cbLTC lending markets (Morpho, Aerodrome) and ERC-4626 vaults while tracking institutional Spot ETF (LTCC) flows, public corporate LTC treasuries, and Canton cLTC settlement.',
-        '横向对比 Base 主网 cbLTC 借贷池与非托管 ERC-4626 策略的真实年化收益，同步追踪纳斯达克莱特币现货 ETF (LTCC) 与上市公司财库持仓动态。',
+        'Live Mainnet Litecoin Yield (Base cbLTC) & Wall Street Spot ETF Tracker',
+        '主网 LTC / cbLTC 真实生息比价（DeFiLlama 实时）与华尔街现货 ETF 看板',
+        'Compare live DeFiLlama-verified non-custodial Litecoin yields across Base Mainnet cbLTC lending and LP pools (Morpho, Aerodrome) with an instant net-return calculator, while tracking Nasdaq Spot ETF (LTCC), Grayscale LTCN NAV discount, and corporate LTC treasuries.',
+        '实时拉取 DeFiLlama 主网已上线 Base cbLTC 借贷与流动性池真实利率并即时测算到期本息，同步追踪纳斯达克现货 ETF (LTCC)、灰度 LTCN 净值折溢价与美股上市公司财库持仓。',
     ),
     '/mining': (
         'Litecoin Scrypt 7-Coin Merged-Mining Calculator & 2027 Shutdown Test',
@@ -310,50 +334,77 @@ ROUTE_SSR_PROFILES = {
 }
 
 
-def render_ssr_overview_html(canon_path, use_zh=False):
+def render_ssr_overview_html(canon_path, use_zh=False, live_hub_obj=None):
+    from . import growth_seo
     prof = ROUTE_SSR_PROFILES.get(canon_path) or ROUTE_SSR_PROFILES['/']
     h1 = prof[1] if use_zh else prof[0]
     summary = prof[3] if use_zh else prof[2]
     other_summary = prof[2] if use_zh else prof[3]
+    snap = growth_seo.get_fast_live_snapshot(live_hub_obj)
+    p_prefix = '/zh' if use_zh else ''
+    guide_links = ''.join(
+        f'<li><a href="{p_prefix}/guides/{slug}">{growth_seo._esc(g["title_zh"] if use_zh else g["title_en"])}</a></li>'
+        for slug, g in growth_seo.SEO_GUIDES.items()
+    )
+    live_bullet_html = (
+        f'<h2>Live Litecoin Mainnet Telemetry ({growth_seo._esc(snap["updated_utc"])})</h2>'
+        '<ul>'
+        f'<li><strong>LTC Spot Price</strong>: ${snap["ltc_usd"]} ({("+" if snap["change_24h_pct"] >= 0 else "")}{snap["change_24h_pct"]}% 24h) · 1 BTC = {snap["ltc_per_btc"]} LTC</li>'
+        f'<li><strong>2027 Halving #4 (#3,360,000)</strong>: Current Block #{snap["height"]:,} · {snap["days_remaining"]} days ({snap["blocks_remaining"]:,} blocks) remaining · Cycle progress {snap["halving_progress_pct"]}% · Reward cuts 6.25 → 3.125 LTC (~1.80% annual inflation)</li>'
+        f'<li><strong>Live MWEB HogEx Shielded Pool</strong>: {snap["mweb_supply_ltc"]:,.2f} LTC ({snap["mweb_risk"]}) · Consensus balanced</li>'
+        f'<li><strong>Base Mainnet cbLTC &amp; Institutional</strong>: {snap["cbltc_supply"]:,.0f} cbLTC bridged (top DeFiLlama APY ~{snap["top_cbltc_apy_pct"]}%) · Grayscale LTCN vs NAV: {snap["ltcn_discount_pct"]}%</li>'
+        f'<li><strong>Scrypt 7-Coin Merged Mining</strong>: {snap["hashrate_phs"]} PH/s network hashrate · Typical L1 fee ~${snap["tx_fee_usd"]} ({snap["fee_lit_vb"]} lit/vB)</li>'
+        '</ul>'
+    )
     return (
         '<article class="ssr-seo-shell" style="padding:20px 0;line-height:1.7;">'
-        f'<h1 style="font-size:28px;margin:0 0 12px;">{h1}</h1>'
-        f'<p>{summary}</p>'
-        f'<p>{other_summary}</p>'
+        f'<h1 style="font-size:28px;margin:0 0 12px;">{growth_seo._esc(h1)}</h1>'
+        f'<p>{growth_seo._esc(summary)}</p>'
+        f'<p>{growth_seo._esc(other_summary)}</p>'
+        f'{live_bullet_html}'
         '<h2>Core Litecoin 2027 Tools &amp; Live Trackers</h2>'
         '<ul>'
-        '<li><a href="/halving">2027 Litecoin Halving #4 Countdown (#3,360,000 · 6.25 -> 3.125 LTC)</a> · <a href="/halving.md">Markdown</a></li>'
-        '<li><a href="/litvm">LitVM Layer-2 (Chain ID 4441) Faucet &amp; Ecosystem Directory</a> · <a href="/litvm.md">Markdown</a></li>'
-        '<li><a href="/earn">Non-Custodial LTC Yield Comparator (Base cbLTC) &amp; Spot ETF (LTCC) Radar</a> · <a href="/earn.md">Markdown</a></li>'
-        '<li><a href="/mining">Scrypt 7-Coin Merged-Mining Calculator (LTC + DOGE + BELLS + PEP + LKY + DINGO)</a> · <a href="/mining.md">Markdown</a></li>'
-        '<li><a href="/shield">10-Second Read-Only Wallet Anti-Burn Audit &amp; MWEB Risk Shield</a> · <a href="/shield.md">Markdown</a></li>'
-        '<li><a href="/pay">PayFi Non-Custodial .ltc Checkout &amp; MWEB Clean Settlement Router</a> · <a href="/pay.md">Markdown</a></li>'
-        '<li><a href="/mweb">Live Mainnet MWEB HogEx Shielded Pool &amp; Peg-In/Out Risk Radar</a> · <a href="/mweb.md">Markdown</a></li>'
-        '<li><a href="/uniscan">UniScan Mainnet Block, Mempool &amp; MWEB Explorer</a> · <a href="/ordinals">LTC-20 &amp; Ordinals Toolkit</a></li>'
+        f'<li><a href="{p_prefix}/halving">2027 Litecoin Halving #4 Countdown (#3,360,000 · 6.25 -> 3.125 LTC)</a> · <a href="/halving.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/litvm">LitVM Layer-2 (Chain ID 4441) Faucet, 0x Readiness &amp; 9 Verified Apps</a> · <a href="/litvm.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/earn">Live DeFiLlama Base cbLTC Yield Calculator &amp; Spot ETF (LTCC / LTCN) Tracker</a> · <a href="/earn.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/mining">Scrypt 7-Coin Merged-Mining Calculator (LTC + DOGE + BELLS + PEP + LKY + DINGO + JKC)</a> · <a href="/mining.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/shield">10-Second Read-Only Wallet Anti-Burn Audit &amp; Dual-Standard .ltc Verifier</a> · <a href="/shield.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/pay">PayFi Non-Custodial .ltc QR Checkout &amp; MWEB Clean Settlement Router</a> · <a href="/pay.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/mweb">Live Mainnet MWEB HogEx Shielded Pool &amp; Whale Stream</a> · <a href="/mweb.md">Markdown</a></li>'
+        f'<li><a href="{p_prefix}/uniscan">UniScan Mainnet Block, Mempool &amp; Runes Explorer</a> · <a href="{p_prefix}/ordinals">LTC-20 &amp; Ordinals Toolkit</a></li>'
         '</ul>'
-        '<h2>Free AI Agent &amp; MCP Server Access (No API Key Required)</h2>'
-        '<p>Connect AI agents directly to <code>POST https://litepolis.com/mcp</code> (Streamable HTTP MCP, 9 read-only Litecoin tools) or read '
-        '<a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> · <a href="/index.md">index.md</a> · '
-        '<a href="/.well-known/mcp.json">MCP Card</a> · <a href="/.well-known/agent.json">A2A Agent Card</a> · '
-        '<a href="/openapi.json">OpenAPI 3.1</a> · <a href="/faq">FAQ</a> · '
+        f'<h2><a href="{p_prefix}/guides">Litecoin 2027 Practical Guides &amp; Research</a></h2>'
+        f'<ul>{guide_links}</ul>'
+        f'<h2><a href="{p_prefix}/mcp-hub">Free AI Agent, 10-Tool MCP Server &amp; CC BY 4.0 Open Datasets</a></h2>'
+        '<p>Connect AI agents directly to <code>POST https://litepolis.com/mcp</code> (Streamable HTTP MCP, 10 free read-only Litecoin tools, zero API key) or visit '
+        f'<a href="{p_prefix}/mcp-hub">1-Click Cursor / VS Code MCP Hub</a> · <a href="/llms.txt">llms.txt</a> · <a href="/llms-install.md">llms-install.md</a> · <a href="/llms-full.txt">llms-full.txt</a> · '
+        '<a href="/.well-known/mcp.json">MCP Card</a> · <a href="/.well-known/agent.json">A2A Agent Card</a> · <a href="/.well-known/ai-catalog.json">AI Catalog</a> · '
+        '<a href="/datasets/pulse.json">CC BY 4.0 Live JSON Datasets</a> · <a href="/openapi.json">OpenAPI 3.1</a> · <a href="/faq">FAQ</a> · '
         f'Contact: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>'
         '</article>'
     )
 
 
-def build_markdown_mirror(slug):
+def build_markdown_mirror(slug, live_hub_obj=None):
+    from . import growth_seo
+    if slug == 'mcp-hub':
+        return growth_seo.build_llms_install_md(MCP_TOOLS)
     canon = '/' if slug in ('index', '') else '/' + slug
     prof = ROUTE_SSR_PROFILES.get(canon)
     if not prof:
         return None
+    snap = growth_seo.get_fast_live_snapshot(live_hub_obj)
     title_en, title_zh, desc_en, desc_zh = prof
+    zh_url = f'{SITE_URL}/zh' if canon == '/' else f'{SITE_URL}/zh{canon}'
     lines = [
         f'# {title_en}',
         f'## {title_zh}',
         '',
         f'> Canonical URL: {SITE_URL}{canon}',
+        f'> Chinese URL: {zh_url}',
         f'> Contact: {CONTACT_EMAIL}',
-        f'> Free Read-Only MCP Server: `POST {SITE_URL}/mcp` (Zero key required)',
+        f'> Free Read-Only MCP Server: `POST {SITE_URL}/mcp` (10 tools · Zero API key required)',
+        f'> 1-Click MCP Installer: {SITE_URL}/mcp-hub ({SITE_URL}/llms-install.md)',
         '',
         '## Overview (English)',
         desc_en,
@@ -361,19 +412,19 @@ def build_markdown_mirror(slug):
         '## 概览（中文）',
         desc_zh,
         '',
-        '## Key Litecoin 2027 Facts',
-        '- Halving #4 target block: `#3,360,000` (projected July 2027), block reward drops from `6.25 LTC` to `3.125 LTC`.',
-        '- Post-halving daily issuance drops from `3,600 LTC/day` to `1,800 LTC/day` (~1.80% annualized inflation).',
-        '- Non-custodial & read-only architecture: never asks for seed phrases or private keys.',
-        '- Scrypt merged mining covers LTC + DOGE + BELLS + PEP + LKY + DINGO.',
+        f'## Live Mainnet Snapshot ({snap["updated_utc"]})',
+        f'- **LTC Spot Price**: `${snap["ltc_usd"]}` (`{"+" if snap["change_24h_pct"] >= 0 else ""}{snap["change_24h_pct"]}%` 24h) | `1 BTC = {snap["ltc_per_btc"]} LTC`',
+        f'- **Mainnet Height**: `#{snap["height"]:,}` | **2027 Halving #4 (`#3,360,000`)**: `{snap["days_remaining"]} days` (`{snap["blocks_remaining"]:,} blocks`) remaining (`{snap["halving_progress_pct"]}%` epoch progress)',
+        '- **Block Subsidy Cut**: `6.25 LTC -> 3.125 LTC` (`3,600 -> 1,800 LTC/day`, annualized inflation drops to `~1.80%`, below physical gold)',
+        f'- **Live MWEB HogEx Shielded Supply**: `{snap["mweb_supply_ltc"]:,.2f} LTC` (Risk status: `{snap["mweb_risk"]}`)',
+        f'- **Base Mainnet cbLTC**: `{snap["cbltc_supply"]:,.0f} cbLTC` | **Grayscale LTCN vs NAV**: `{snap["ltcn_discount_pct"]}%`',
+        f'- **Scrypt Network Hashrate**: `{snap["hashrate_phs"]} PH/s` | **Typical L1 Fee**: `~${snap["tx_fee_usd"]}` (`{snap["fee_lit_vb"]} lit/vB`)',
         '',
-        '## Live Machine-Readable Endpoints',
-        f'- Streamable HTTP MCP Server: `POST {SITE_URL}/mcp` (9 free tools)',
-        f'- Live Pulse JSON: `GET {SITE_URL}/v1/live/pulse`',
-        f'- Scrypt Mining JSON: `GET {SITE_URL}/v1/live/mining`',
-        f'- LitVM Layer-2 JSON: `GET {SITE_URL}/v1/live/litvm`',
-        f'- MWEB Risk Audit JSON: `GET {SITE_URL}/v1/shield/audit`',
-        f'- Discovery: `{SITE_URL}/.well-known/mcp.json` · `{SITE_URL}/.well-known/agent.json` · `{SITE_URL}/openapi.json` · `{SITE_URL}/llms-full.txt`',
+        '## Live Machine-Readable Endpoints & Open Datasets (CC BY 4.0)',
+        f'- Streamable HTTP MCP Server: `POST {SITE_URL}/mcp` (10 free read-only tools)',
+        f'- Live Datasets: `{SITE_URL}/datasets/pulse.json` · `{SITE_URL}/datasets/mweb.json` · `{SITE_URL}/datasets/mining.json` · `{SITE_URL}/datasets/yield.json`',
+        f'- Live JSON APIs: `GET {SITE_URL}/v1/live/pulse` · `GET {SITE_URL}/v1/live/mweb` · `GET {SITE_URL}/v1/live/mining` · `GET {SITE_URL}/v1/live/yield-pools` · `GET {SITE_URL}/v1/live/litvm` · `GET {SITE_URL}/v1/live/wallet?q=888.ltc`',
+        f'- Discovery: `{SITE_URL}/.well-known/mcp.json` · `{SITE_URL}/.well-known/agent.json` · `{SITE_URL}/.well-known/ai-catalog.json` · `{SITE_URL}/openapi.json` · `{SITE_URL}/llms-full.txt`',
         '',
     ]
     return '\n'.join(lines)
@@ -389,7 +440,7 @@ def build_llms_full_txt():
         f'> Free Streamable HTTP MCP Server: POST {SITE_URL}/mcp (Zero authentication required)',
         f'> Discovery Cards: {SITE_URL}/.well-known/mcp.json | {SITE_URL}/.well-known/agent.json | {SITE_URL}/openapi.json',
         '',
-        '## 9 Free Read-Only MCP Tools (`POST https://litepolis.com/mcp`)',
+        '## 10 Free Read-Only MCP Tools (`POST https://litepolis.com/mcp`)',
     ]
     for t in MCP_TOOLS:
         sections.append(f"- `{t['name']}`: {t['description']}")

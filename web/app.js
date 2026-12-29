@@ -50,7 +50,15 @@
   }
 
   const INIT_PARAMS = new URLSearchParams((window.location && window.location.search) || '');
+  function isZhPathname(p) {
+    const raw = String(p || '');
+    return raw === '/zh' || raw.startsWith('/zh/');
+  }
   function resolveInitialLang() {
+    if (window.location && isZhPathname(window.location.pathname)) {
+      localStorage.setItem('litepolis_lang_v12', 'zh');
+      return 'zh';
+    }
     const qLang = (INIT_PARAMS.get('lang') || '').toLowerCase();
     if (qLang === 'en' || qLang === 'zh') {
       localStorage.setItem('litepolis_lang_v12', qLang);
@@ -84,8 +92,8 @@
     earnVaultId: 'yltc-halving-alpha',
     earnSelectedPoolIdx: 0,
     earnCustomApy: '',
-    earnAmount: '100',
-    earnDays: 180,
+    earnAmount: INIT_PARAMS.get('amt') || '100',
+    earnDays: Number(INIT_PARAMS.get('days')) || 180,
     // Explorer & Scrypt Mining
     explorerTab: 'blocks',
     explorerPage: 0,
@@ -93,10 +101,10 @@
     miningData: null,
     mwebRadar: null,
     whalesData: null,
-    rigGhs: 21.0,
-    rigPower: 3650,
-    rigElec: 0.06,
-    rigCost: 5800,
+    rigGhs: Number(INIT_PARAMS.get('ghs')) || 21.0,
+    rigPower: Number(INIT_PARAMS.get('pw')) || 3650,
+    rigElec: Number(INIT_PARAMS.get('elec')) || 0.06,
+    rigCost: INIT_PARAMS.has('cost') ? Number(INIT_PARAMS.get('cost')) : 5800,
     // PayFi Global Checkout
     payfiMerchant: INIT_PARAMS.get('merchant') || '888.ltc',
     payfiUsd: INIT_PARAMS.get('usd') || '100',
@@ -140,13 +148,13 @@
     // LitVM Layer-2
     litvmData: null,
     litvmCategory: 'all',
-    litvmScanAddr: '',
+    litvmScanAddr: (INIT_PARAMS.get('q') && INIT_PARAMS.get('q').trim().startsWith('0x')) ? INIT_PARAMS.get('q').trim() : '',
     litvmScanRes: null,
     lastCheckinTx: localStorage.getItem('litepolis_checkin_tx') || '',
     // Wallet · LiteID · KOL Referral · API
     walletSubTab: 'utxo',
     connectedWallet: null,
-    walletQuery: '',
+    walletQuery: (INIT_PARAMS.get('q') || '').trim(),
     walletResult: null,
     utxoFilter: 'all',
     profiles: [],
@@ -323,8 +331,14 @@
 
   function shareUrlWithRef(pathStr = '/') {
     const origin = (window.location && window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://litepolis.com';
+    let localizedPath = pathStr || '/';
+    if (STATE.lang === 'zh' && !isZhPathname(localizedPath)) {
+      localizedPath = localizedPath === '/' ? '/zh' : `/zh${localizedPath}`;
+    }
     const ref = STATE.refCode || (STATE.connectedWallet && STATE.connectedWallet.address && STATE.connectedWallet.address.endsWith('.ltc') ? STATE.connectedWallet.address : '');
-    return ref ? `${origin}${pathStr}?ref=${encodeURIComponent(ref)}` : `${origin}${pathStr}`;
+    if (!ref) return `${origin}${localizedPath}`;
+    const sep = localizedPath.includes('?') ? '&' : '?';
+    return `${origin}${localizedPath}${sep}ref=${encodeURIComponent(ref)}`;
   }
 
   function showToast(msg, kind = 'info') {
@@ -597,10 +611,19 @@
   };
 
   function parseLocationToRoute() {
-    const rawPathname = ((window.location && window.location.pathname) || '/').replace(/\/+$/, '') || '/';
-    const rawPath = rawPathname.toLowerCase();
+    const fullPathname = ((window.location && window.location.pathname) || '/').replace(/\/+$/, '') || '/';
+    const strippedPathname = fullPathname.toLowerCase() === '/zh'
+      ? '/'
+      : (fullPathname.toLowerCase().startsWith('/zh/') ? (fullPathname.slice(3) || '/') : fullPathname);
+    const rawPath = strippedPathname.toLowerCase();
+    const curSearch = new URLSearchParams((window.location && window.location.search) || '');
+    const qParam = (curSearch.get('q') || '').trim();
+    if (rawPath.startsWith('/check/') && strippedPathname.length > 7) {
+      const seg = decodeURIComponent(strippedPathname.slice(7) || '').trim();
+      return { route: 'wallet', walletSubTab: 'utxo', checkQuery: seg };
+    }
     if (rawPath === '/pay' || rawPath.startsWith('/pay/')) {
-      const seg = decodeURIComponent(rawPathname.slice(5) || '').trim();
+      const seg = decodeURIComponent(strippedPathname.slice(5) || '').trim();
       return { route: 'wallet', walletSubTab: 'payfi', payfiMerchant: seg || STATE.payfiMerchant };
     }
     if (rawPath === '/mweb') {
@@ -614,7 +637,7 @@
     if (token === 'mining') return { route: 'mining' };
     if (token === 'pay') return { route: 'wallet', walletSubTab: 'payfi' };
     if (token === 'mweb') return { route: 'explorer', explorerTab: 'mweb' };
-    if (token === 'shield' || token === 'wallet') return { route: 'wallet' };
+    if (token === 'shield' || token === 'wallet') return { route: 'wallet', walletSubTab: 'utxo', checkQuery: qParam };
     if (token === 'uniscan' || token === 'explorer') return { route: 'explorer' };
     if (token === 'ltc20') return { route: 'ordinals', ordinalsTab: 'ltc20' };
     if (token === 'market') return { route: 'ordinals', ordinalsTab: 'market' };
@@ -660,6 +683,16 @@
     if (widBtn) widBtn.innerHTML = `${ico('tv', 13)} <span>${t('减半直播挂件', 'Live Widget')}</span>`;
     const commBtn = $('#footerCommunityBtn');
     if (commBtn) commBtn.innerHTML = `${ico('globe', 13)} <span>${t('官方社群 & 达人合作', 'Community & Creators')}</span>`;
+    const guidesLink = $('#footerGuidesLink');
+    if (guidesLink) {
+      guidesLink.textContent = t('2027 实战指南', '2027 Guides');
+      guidesLink.setAttribute('href', STATE.lang === 'zh' ? '/zh/guides' : '/guides');
+    }
+    const mcpLink = $('#footerMcpLink');
+    if (mcpLink) {
+      mcpLink.textContent = t('AI / MCP 接入', 'AI & MCP Hub');
+      mcpLink.setAttribute('href', STATE.lang === 'zh' ? '/zh/mcp-hub' : '/mcp-hub');
+    }
     const abtLink = $('#footerAboutLink');
     if (abtLink) abtLink.textContent = t('关于我们', 'About');
     const faqLink = $('#footerFaqLink');
@@ -759,10 +792,12 @@
     }
     STATE.route = route;
     if (pushHistory && window.history && window.history.pushState) {
-      const curParams = new URLSearchParams(window.location.search);
-      if (STATE.refCode && !curParams.get('ref')) curParams.set('ref', STATE.refCode);
+      const keepZhPrefix = STATE.lang === 'zh' && window.location && isZhPathname(window.location.pathname);
+      const finalPath = keepZhPrefix ? (targetPath === '/' ? '/zh' : `/zh${targetPath}`) : targetPath;
+      const curParams = new URLSearchParams();
+      if (STATE.refCode) curParams.set('ref', STATE.refCode);
       const qs = curParams.toString();
-      const nextUrl = `${targetPath}${qs ? '?' + qs : ''}`;
+      const nextUrl = `${finalPath}${qs ? '?' + qs : ''}`;
       if (window.location.pathname + window.location.search !== nextUrl) {
         window.history.pushState({ route, ordinalsTab: STATE.ordinalsTab }, '', nextUrl);
       }
@@ -1443,7 +1478,42 @@
         </div>`;
       })() : ''}
 
-      ${buildHalvingInflationCardHtml()}`;
+      ${buildHalvingInflationCardHtml()}
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">${ico('list', 16)} ${t('2027 莱特币生态深度实战指南（双语长文库）', 'Litecoin 2027 In-Depth Research & Practical Guides')}</h2>
+              <div class="muted" style="font-size:12px;">${t('围绕减半周期、一挖七币关机线、MWEB 防拒收、cbLTC 生息与双标准域名撰写的实操手册', 'Actionable guides covering Halving #4, 7-coin merged mining, MWEB CEX safety, cbLTC yields & .ltc standards')}</div>
+            </div>
+            <a class="btn-secondary btn-sm" href="${STATE.lang === 'zh' ? '/zh/guides' : '/guides'}" style="text-decoration:none;">${t('全部 7 篇指南 →', 'All 7 Guides →')}</a>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+            <a class="pill-btn" href="${STATE.lang === 'zh' ? '/zh/guides/litecoin-halving-2027' : '/guides/litecoin-halving-2027'}" style="text-decoration:none;">${t('2027 第四次减半全景手册', '2027 Halving #4 Playbook')}</a>
+            <a class="pill-btn" href="${STATE.lang === 'zh' ? '/zh/guides/scrypt-merged-mining-2027' : '/guides/scrypt-merged-mining-2027'}" style="text-decoration:none;">${t('Scrypt 一挖七币与关机电价', '7-Coin Mining & Shutdown Math')}</a>
+            <a class="pill-btn" href="${STATE.lang === 'zh' ? '/zh/guides/litecoin-mweb-privacy-guide' : '/guides/litecoin-mweb-privacy-guide'}" style="text-decoration:none;">${t('MWEB 隐私池与防交易所拒收', 'MWEB Privacy & Clean Settlement')}</a>
+            <a class="pill-btn" href="${STATE.lang === 'zh' ? '/zh/guides/cbltc-litecoin-defi-yield' : '/guides/cbltc-litecoin-defi-yield'}" style="text-decoration:none;">${t('Base cbLTC 主网生息实操', 'Base cbLTC DeFi Yield Guide')}</a>
+            <a class="pill-btn" href="${STATE.lang === 'zh' ? '/zh/guides/ltc-domain-dual-standard' : '/guides/ltc-domain-dual-standard'}" style="text-decoration:none;">${t('.ltc 双标准域名防转错指南', 'Dual .ltc Domain Safety Guide')}</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">${ico('code', 16)} ${t('AI Agent / MCP 零密钥接入 & CC BY 4.0 实时数据集', 'Free 10-Tool MCP Server & CC BY 4.0 Live Datasets')}</h2>
+              <div class="muted" style="font-size:12px;">${t('免 API Key 一键装入 Cursor / VS Code / Claude，让 AI 实时读取莱特币减半、MWEB、挖矿与钱包体检数据', 'Zero-key 1-click Cursor & VS Code MCP install + live machine-readable JSON feeds and SVG badges')}</div>
+            </div>
+            <a class="btn-primary btn-sm" href="${STATE.lang === 'zh' ? '/zh/mcp-hub' : '/mcp-hub'}" style="text-decoration:none;">${t('一键接入 MCP →', '1-Click MCP Hub →')}</a>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+            <a class="pill-btn mono" href="/llms-install.md" target="_blank" rel="noopener" style="text-decoration:none;">/llms-install.md</a>
+            <a class="pill-btn mono" href="/datasets/pulse.json" target="_blank" rel="noopener" style="text-decoration:none;">/datasets/pulse.json</a>
+            <a class="pill-btn mono" href="/datasets/mweb.json" target="_blank" rel="noopener" style="text-decoration:none;">/datasets/mweb.json</a>
+            <a class="pill-btn mono" href="/datasets/mining.json" target="_blank" rel="noopener" style="text-decoration:none;">/datasets/mining.json</a>
+            <a class="pill-btn mono" href="/badge/halving.svg" target="_blank" rel="noopener" style="text-decoration:none;">/badge/halving.svg</a>
+          </div>
+        </div>
+      </div>`;
 
     const hForm = $('#homeQuickScanForm');
     if (hForm) {
@@ -1788,6 +1858,14 @@
           <div class="kpi-card"><div class="kpi-head"><span>${t('日毛收入 / 日电费', 'Daily Gross / Power')}</span></div><div class="kpi-val num" style="font-size:18px;">$${fmtNum(dy.gross_usd, 2)} <span class="muted" style="font-size:12px;">(-$${fmtNum(dy.elec_cost_usd, 2)})</span></div><div class="kpi-sub">${paybackDays ? t(`静态回本 ≈ ${fmtNum(paybackDays, 0)} 天`, `ROI Payback ≈ ${fmtNum(paybackDays, 0)} days`) : `LTC $${m.ltc_usd} · DOGE $${m.doge_usd}`}</div></div>
           <div class="kpi-card" style="border-color:rgba(16,185,129,0.4);"><div class="kpi-head"><span class="up">${t('当前日净利 / 关机电价', 'Current Net / Shutdown Rate')}</span></div><div class="kpi-val num ${dy.net_profit_usd >= 0 ? 'up' : 'down'}">$${fmtNum(dy.net_profit_usd, 2)} / ${t('天', 'd')}</div><div class="kpi-sub">${t('月净赚', 'Monthly')} ≈ <strong>$${fmtNum(dy.monthly_net_usd, 0)}</strong> · ${t('关机线', 'Max')} $${breakEvenNow}/kWh</div></div>
           <div class="kpi-card" style="border-color:rgba(245,158,11,0.4);"><div class="kpi-head"><span style="color:#fcd34d;">${t('2027 减半后净利 / 关机线', 'Post-2027 Halving Net')}</span></div><div class="kpi-val num ${dy.post_2027_halving_net_usd >= 0 ? 'up' : 'down'}">$${fmtNum(dy.post_2027_halving_net_usd, 2)} / ${t('天', 'd')}</div><div class="kpi-sub">${t('减半后关机线', 'Post-Halving Max')} <strong>$${breakEvenPost}/kWh</strong> (${t('DOGE不减半', 'DOGE steady')})</div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);margin-bottom:4px;">
+          <span class="muted" style="font-size:12px;">${t('算完矿机收益后的下一步：', 'Next steps with your mining output:')}</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary btn-sm" data-action="copy-text" data-txt="${esc(shareUrlWithRef(`/mining?ghs=${encodeURIComponent(STATE.rigGhs)}&pw=${encodeURIComponent(STATE.rigPower)}&elec=${encodeURIComponent(STATE.rigElec)}&cost=${encodeURIComponent(STATE.rigCost || 0)}`))}" type="button">${ico('share', 12)} ${t('复制当前矿机参数直链', 'Copy Rig Config Link')}</button>
+            <button class="btn-secondary btn-sm" data-action="bridge-to-earn" data-amt="${Math.max(1, Math.round(Number(dy.ltc_coins || 0) * 365))}" type="button">${ico('layers', 12)} ${t(`测算年产 ${fmtNum(Math.max(1, Math.round(Number(dy.ltc_coins || 0) * 365)), 0)} LTC 生息收益 →`, `Simulate ${fmtNum(Math.max(1, Math.round(Number(dy.ltc_coins || 0) * 365)), 0)} LTC Annual Yield →`)}</button>
+            <button class="btn-ghost btn-sm" data-action="nav" data-route="pay" type="button">${ico('idcard', 12)} ${t('生成矿场电费 / 托管收款码 →', 'Create Hosting QR Invoice →')}</button>
+          </div>
         </div>
 
         ${perCoinRows ? `
@@ -2886,6 +2964,10 @@
               <div class="kpi-card"><div class="kpi-head"><span>Base 主网 cbLTC ${t('真实持仓', 'Holdings')}</span></div><div class="kpi-val mono num" style="font-size:18px;">${fmtNum(l2Res.base.cbltc_balance, 4)} cbLTC</div><div class="kpi-sub">≈ $${fmtNum(l2Res.base.cbltc_usd || 0, 2)}</div></div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;">${chkRows}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+              <button class="btn-secondary btn-sm" data-action="copy-text" data-txt="${esc(shareUrlWithRef('/check/' + encodeURIComponent(l2Res.address)))}" type="button">${ico('share', 12)} ${t('复制该 0x 核验永久分享直链', 'Copy Shareable 0x Audit URL')}</button>
+              <button class="btn-secondary btn-sm" data-action="bridge-to-earn" data-amt="${Math.max(1, Math.round(Number((l2Res.base && l2Res.base.cbltc_balance) || 100)))}" type="button">${ico('layers', 12)} ${t('测算 Base 主网 cbLTC 真实生息 →', 'Simulate Base cbLTC Live Yield →')}</button>
+            </div>
           </div>`;
         })() : ''}
       </div>
@@ -3009,6 +3091,13 @@
               <button class="btn-ghost btn-sm" data-action="copy-text" data-txt="${esc(inv.bip21_uri)}" type="button">${ico('copy', 13)} ${t('复制 BIP-21 链接', 'Copy BIP-21 URI')}</button>
             </div>
             <div class="code-box" style="font-size:11px;">${esc(inv.share_checkout_url)}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <span class="muted" style="font-size:11.5px;">${t('收到账单的付款人实用工具：', 'Payer safety & self-service:')}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-ghost btn-sm" data-action="w-subtab" data-sub="utxo" type="button">${ico('shield', 12)} ${t('付款前查钱包防误烧 →', 'Check My Wallet First →')}</button>
+                <button class="btn-secondary btn-sm" data-action="focus-payfi-create" type="button">${ico('plus', 12)} ${t('免费生成我自己的收款码 →', 'Create My Own QR Invoice →')}</button>
+              </div>
+            </div>
           ` : skeletonHtml()}
         </div>
 
@@ -3280,10 +3369,14 @@
               <button class="btn-ghost btn-sm" data-action="share-poster" data-mode="wallet" type="button">${ico('share', 13)} ${t('导出核验图', 'Export Card')}</button>
             </div>
           </div>
-          <div class="grid-3" style="margin-bottom:0;">
+          <div class="grid-3" style="margin-bottom:10px;">
             <div class="kpi-card"><div class="kpi-head"><span>LitVM zkLTC / TXs</span></div><div class="kpi-val mono num">${fmtNum(r.litvm.zkltc_balance, 4)} <span class="muted" style="font-size:12px;">(${r.litvm.tx_count} TXs)</span></div></div>
             <div class="kpi-card"><div class="kpi-head"><span>Base cbLTC</span></div><div class="kpi-val mono num">${fmtNum(r.base.cbltc_balance, 4)}</div></div>
             <div class="kpi-card"><div class="kpi-head"><span>${t('链上空投评分', 'Readiness Score')}</span></div><div class="kpi-val mono num" style="color:#34d399;">${ar.score} / 100 (${esc(ar.grade)})</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
+            <button class="btn-secondary btn-sm" data-action="copy-text" data-txt="${esc(shareUrlWithRef('/check/' + encodeURIComponent(r.address)))}" type="button">${ico('share', 12)} ${t('复制永久核验直链 (/check/...)', 'Copy Permanent Audit Link')}</button>
+            <button class="btn-secondary btn-sm" data-action="bridge-to-earn" data-amt="${Math.max(1, Math.round(Number((r.base && r.base.cbltc_balance) || 100)))}" type="button">${ico('layers', 12)} ${t('测算 Base cbLTC 真实生息 →', 'Simulate Base cbLTC Yield →')}</button>
           </div>
         </div>`;
     }
@@ -3338,6 +3431,14 @@
           <div class="kpi-card"><div class="kpi-head"><span style="color:#fcd34d;">${t('可提回废卡钱', 'Reclaimable Dust')}</span></div><div class="kpi-val num">${fmtNum(ug.reclaimable_dust_ltc, 5)} LTC</div></div>
         </div>
         ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${chips}</div>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);margin-bottom:12px;">
+          <span class="muted" style="font-size:12px;">${t('围绕该地址的一键流转工具：', '1-Click actions for this wallet:')}</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary btn-sm" data-action="bridge-to-payfi" data-merchant="${esc((rfd && rfd.name) || ((dom.active && dom.active[0] && dom.active[0].name) || r.address))}" type="button">${ico('idcard', 12)} ${t('用该地址生成免托管收款码 →', 'Create QR Invoice for Wallet →')}</button>
+            <button class="btn-secondary btn-sm" data-action="bridge-to-earn" data-amt="${Math.max(1, Math.round(Number(b.confirmed_ltc || 100)))}" type="button">${ico('layers', 12)} ${t(`测算 ${fmtNum(Math.max(1, Math.round(Number(b.confirmed_ltc || 100))), 0)} LTC 主网生息 →`, `Simulate ${fmtNum(Math.max(1, Math.round(Number(b.confirmed_ltc || 100))), 0)} LTC Yield →`)}</button>
+            <button class="btn-ghost btn-sm" data-action="copy-text" data-txt="${esc(shareUrlWithRef('/check/' + encodeURIComponent((rfd && rfd.name) || r.address)))}" type="button">${ico('share', 12)} ${t('复制永久体检直链 (/check/...)', 'Copy Permanent Audit URL')}</button>
+          </div>
+        </div>
         <details class="pro-drawer"><summary>${t(`查看全部 ${ug.total_utxos} 笔链上 UTXO 防误烧明细`, `View All ${ug.total_utxos} On-Chain UTXO Protection Records`)}</summary><div class="table-wrap"><table><thead><tr><th>Outpoint</th><th>LTC</th><th>${t('保护状态', 'Shield Status')}</th></tr></thead><tbody>${utxoRows}</tbody></table></div></details>
       </div>`;
   }
@@ -3796,10 +3897,32 @@
       closeSpotlight();
       STATE.walletSubTab = 'partner';
       switchRoute('wallet');
+    } else if (act === 'bridge-to-payfi') {
+      STATE.payfiMerchant = (el.dataset.merchant || '888.ltc').trim();
+      STATE.payfiQuote = null;
+      STATE.walletSubTab = 'payfi';
+      switchRoute('pay');
+    } else if (act === 'bridge-to-earn') {
+      STATE.earnAmount = String(el.dataset.amt || '100');
+      switchRoute('earn');
+    } else if (act === 'focus-payfi-create') {
+      const inp = $('#payfiMerchantInput');
+      if (inp) {
+        inp.focus();
+        inp.select();
+        showToast(t('输入你的 .ltc 域名或 ltc1... 地址，点击下方按钮即可免费生成专属收款码', 'Enter your .ltc name or ltc1... address to generate your own free QR invoice'), 'info');
+      }
     } else if (act === 'toggle-lang') {
       STATE.lang = STATE.lang === 'zh' ? 'en' : 'zh';
       localStorage.setItem('litepolis_lang_v12', STATE.lang);
       localStorage.setItem('litepolis_lang_v9', STATE.lang);
+      if (window.history && window.history.replaceState && window.location) {
+        const curP = window.location.pathname || '/';
+        if (STATE.lang === 'en' && isZhPathname(curP)) {
+          const enP = curP === '/zh' ? '/' : (curP.slice(3) || '/');
+          window.history.replaceState(window.history.state, '', enP + (window.location.search || ''));
+        }
+      }
       renderChrome();
       rerenderActiveView();
     } else if (act === 'close-modal') {
@@ -4193,4 +4316,7 @@
   if (initLoc.explorerTab) STATE.explorerTab = initLoc.explorerTab;
   if (INIT_PARAMS.get('ref')) trackRefEvent('visit');
   switchRoute(initLoc.route, false);
+  if (initLoc.checkQuery) {
+    runWalletScan(initLoc.checkQuery);
+  }
 })();

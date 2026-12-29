@@ -30,7 +30,7 @@ def post_json(path, payload):
 
 def main():
     errors = []
-    routes = ['/', '/halving', '/litvm', '/earn', '/mining', '/shield', '/pay', '/mweb', '/widget', '/health', '/llms.txt', '/.well-known/mcp.json', '/openapi.json']
+    routes = ['/', '/zh', '/halving', '/litvm', '/earn', '/mining', '/shield', '/pay', '/mweb', '/guides', '/zh/guides', '/mcp-hub', '/widget', '/health', '/llms.txt', '/llms-install.md', '/.well-known/mcp.json', '/.well-known/ai-catalog.json', '/openapi.json']
     for r in routes:
         try:
             st, _ = get(r)
@@ -50,7 +50,7 @@ def main():
     try:
         st, tl = post_json('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})
         cnt = len(((tl.get('result') or {}).get('tools')) or [])
-        if st != 200 or cnt < 9:
+        if st != 200 or cnt < 10:
             errors.append(f'MCP tools/list unexpected: status={st} count={cnt}')
     except Exception as exc:
         errors.append(f'MCP tools/list failed: {exc}')
@@ -70,7 +70,7 @@ def main():
         for e in errors:
             print('  -', e)
         sys.exit(1)
-    print(f'[OK] {ts} litepolis.com daily audit ALL GREEN ({len(routes)} routes, DeFiLlama, 7-tool MCP, backups fresh)')
+    print(f'[OK] {ts} litepolis.com daily audit ALL GREEN ({len(routes)} routes, DeFiLlama, 10-tool MCP, backups fresh)')
 
 
 if __name__ == '__main__':
