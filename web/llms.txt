@@ -6,7 +6,7 @@
 > Home Markdown Mirror: https://litepolis.com/index.md
 
 ## Free AI Agent & MCP Standard Endpoints (Zero API Key Required)
-- Streamable HTTP MCP Server: `POST https://litepolis.com/mcp` (7 live read-only Litecoin tools: `litecoin_halving_pulse`, `litecoin_live_yield_and_etf`, `litecoin_mining_profitability`, `litecoin_litvm_status`, `litecoin_mweb_audit`, `litecoin_resolve_ltc_name`, `litecoin_portal_health`)
+- Streamable HTTP MCP Server: `POST https://litepolis.com/mcp` (9 live read-only Litecoin tools: `litecoin_halving_pulse`, `litecoin_live_yield_and_etf`, `litecoin_mining_profitability`, `litecoin_litvm_status`, `litecoin_mweb_audit`, `litecoin_cycle_and_whales`, `litecoin_payfi_checkout`, `litecoin_resolve_ltc_name`, `litecoin_portal_health`)
 - MCP Discovery Card: https://litepolis.com/.well-known/mcp.json (alias: https://litepolis.com/.well-known/mcp/server-card.json)
 - Google A2A Agent Card: https://litepolis.com/.well-known/agent.json (alias: https://litepolis.com/.well-known/agent-card.json)
 - OpenAPI 3.1 Spec: https://litepolis.com/openapi.json
@@ -17,14 +17,20 @@
 - [LitVM Layer-2 Hub](https://litepolis.com/litvm) ([litvm.md](https://litepolis.com/litvm.md)): LitVM (Chain ID 4441) 1-click network setup, free zkLTC faucet links, ecosystem directory, and 0x testnet activity checker.
 - [LTC Yield & Spot ETF Radar](https://litepolis.com/earn) ([earn.md](https://litepolis.com/earn.md)): Non-custodial Base Mainnet cbLTC lending pool comparator (Morpho, Aerodrome) plus Wall Street Spot ETF (LTCC) and public corporate treasury tracker.
 - [Scrypt 7-Coin Merged-Mining Calculator](https://litepolis.com/mining) ([mining.md](https://litepolis.com/mining.md)): Daily net profitability and post-2027 halving shutdown electricity rate simulator for Antminer L11 Pro, L9, L7, and ElphaPex DG1+ across LTC + DOGE + BELLS + PEP + LKY + DINGO.
-- [10s Read-Only Wallet Shield & MWEB Audit](https://litepolis.com/shield) ([shield.md](https://litepolis.com/shield.md)): Zero-login read-only Litecoin address audit flagging valuable `.ltc` names and inscriptions to prevent accidental burn.
+- [10s Read-Only Wallet Shield & Dual .ltc Verifier](https://litepolis.com/shield) ([shield.md](https://litepolis.com/shield.md)): Zero-login read-only Litecoin address audit flagging valuable `.ltc` names and inscriptions to prevent accidental burn.
+- [PayFi Global Non-Custodial Checkout & MWEB Clean Router](https://litepolis.com/pay) ([pay.md](https://litepolis.com/pay.md)): Instant shareable `.ltc` / `ltc1` invoice links (`/pay/<handle>`) with scannable ISO-18004 QR codes and MWEB-to-clean-USDC cross-chain settlement quotes.
+- [Live Mainnet MWEB HogEx Shielded Pool & Whale Radar](https://litepolis.com/mweb) ([mweb.md](https://litepolis.com/mweb.md)): Consensus-exact MWEB shielded supply (~490K+ LTC), block-by-block Peg-In/Peg-Out verification, CEX risk oracle, and live whale alerts.
 - [UniScan Explorer](https://litepolis.com/uniscan) ([uniscan.md](https://litepolis.com/uniscan.md)): Live Litecoin mainnet blocks, transactions, MWEB stats, and inscriptions explorer.
 - [LTC-20 & Ordinals Toolkit](https://litepolis.com/ordinals) ([ordinals.md](https://litepolis.com/ordinals.md)): LTC-20 3-ruleset directory and non-custodial PSBT tools.
 - [FAQ & Methodology](https://litepolis.com/faq): Data sources, non-custodial security model, and methodology.
 
 ## Public Read-Only JSON Endpoints
 - `GET https://litepolis.com/health` (alias `/v1/live/health`) — Service health and live upstream sync status.
-- `GET https://litepolis.com/v1/live/pulse` — Real-time LTC price, halving countdown, and inscription metrics.
+- `GET https://litepolis.com/v1/live/pulse` — Real-time LTC price, halving countdown, live MWEB supply, and 2027 cycle wind-vanes.
+- `GET https://litepolis.com/v1/live/mweb` — Consensus-exact mainnet MWEB HogEx shielded supply, 6-block Peg-In/Peg-Out ledger & CEX risk oracle.
+- `GET https://litepolis.com/v1/live/whales` — Live mainnet & mempool whale transfers + MWEB large movements.
+- `GET https://litepolis.com/v1/live/cycle-signals` — Live LTC/BTC ratio, Grayscale LTCN NAV discount, LITS cost-basis & 4-cycle halving clock.
+- `GET https://litepolis.com/v1/live/payfi-quote?merchant=888.ltc&amount_usd=100` — Non-custodial BIP-21 invoice & MWEB clean settlement router.
 - `GET https://litepolis.com/v1/live/yield-pools` — Live DeFiLlama mainnet cbLTC/LTC DeFi yield pools (APY & TVL).
 - `GET https://litepolis.com/v1/live/institutional` — Real-time Wall Street Litecoin Spot ETF (LTCC), LTCN & Lite Strategy (LITS) quotes.
 - `GET https://litepolis.com/v1/live/domain?names=888.ltc` — Dual-standard .ltc resolver (Ordinals First-is-First + Polygon UNS / Nexus Wallet).

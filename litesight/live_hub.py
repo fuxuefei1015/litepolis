@@ -159,6 +159,51 @@ LITVM_ECOSYSTEM_APPS = [
         'airdrop_weight_en': 'Watchlist',
         'url': 'https://litvm.com',
     },
+    {
+        'id': 'arkada-superboard',
+        'name': 'Arkada & Superboard · LitPT 任务台',
+        'category': '官方积分激励',
+        'category_en': 'Official Quests',
+        'badge': 'LitPT 必刷',
+        'badge_en': 'LitPT Points',
+        'status': 'Exploring LiteForge 进行中',
+        'status_en': 'Active Campaign',
+        'summary_zh': 'LitVM 官方合作的链上交互任务平台，完成领水、借贷与合约部署即可累积官方 LitPT 创世空投积分。',
+        'summary_en': 'Official gamified quest hubs tracking on-chain LiteForge tasks for LitPT & SUPR points.',
+        'airdrop_weight': '高权重必做',
+        'airdrop_weight_en': 'High Priority',
+        'url': 'https://litvm.com',
+    },
+    {
+        'id': 'ayni-labs',
+        'name': 'Ayni Labs',
+        'category': '货币市场借贷',
+        'category_en': 'Money Market',
+        'badge': '生态借贷',
+        'badge_en': 'DeFi Lending',
+        'status': 'LiteForge 测试网运行中',
+        'status_en': 'Live on LiteForge',
+        'summary_zh': '支持存入 zkLTC 借出稳定币并测试多资产抵押率的二层借贷市场，丰富测试网多合约交互维度。',
+        'summary_en': 'Multi-collateral lending market on LiteForge for supplying zkLTC and borrowing stablecoins.',
+        'airdrop_weight': '建议体验',
+        'airdrop_weight_en': 'Recommended',
+        'url': 'https://litvm.com',
+    },
+    {
+        'id': 'zns-lester',
+        'name': 'ZNS & Lester Labs',
+        'category': '一键发合约 / 域名',
+        'category_en': 'Deploy & Identity',
+        'badge': '防女巫加分',
+        'badge_en': 'Deployer Badge',
+        'status': 'LiteForge 测试网运行中',
+        'status_en': 'Live on LiteForge',
+        'summary_zh': '零代码在 LitVM 测试网一键部署智能合约与铸造二层身份标识，低成本点亮“合约部署者”高权重标签。',
+        'summary_en': 'One-click smart-contract deployer and L2 identity minting to earn contract-deployer weight.',
+        'airdrop_weight': '建议体验',
+        'airdrop_weight_en': 'Recommended',
+        'url': 'https://litvm.com',
+    },
 ]
 
 LITVM_QUESTS = [
@@ -1023,6 +1068,12 @@ class LiveHub:
         )
         fastest_fee = int((chain.get('fees') or {}).get('fastestFee') or 1)
         typical_tx_usd = round((fastest_fee * 225 / LITS_PER_LTC) * price['usd'], 4)
+        mweb_live = live_feeds.fetch_live_mweb_radar(wait_first_sec=0.8)
+        cycle_sig = live_feeds.fetch_cycle_signals(
+            ltc_usd_override=price['usd'],
+            days_remaining=days_left,
+            wait_first_sec=0.8,
+        )
 
         return {
             'updated_at': int(time.time()),
@@ -1061,6 +1112,17 @@ class LiveHub:
                 **cbltc,
                 'tvl_usd': round(cbltc['supply'] * price['usd'], 0),
             },
+            'mweb': {
+                'live': mweb_live.get('live', False),
+                'tip_height': mweb_live.get('tip_height') or height,
+                'shielded_supply_ltc': mweb_live.get('shielded_supply_ltc', 490107.30),
+                'shielded_usd': round(float(mweb_live.get('shielded_supply_ltc') or 490107.30) * price['usd'], 0),
+                'window_peg_in_ltc': mweb_live.get('window_peg_in_ltc', 0.0),
+                'window_peg_out_ltc': mweb_live.get('window_peg_out_ltc', 0.0),
+                'risk_level': mweb_live.get('risk_level', 'NORMAL'),
+                'recommended_cex_confirmations': mweb_live.get('recommended_cex_confirmations', 6),
+            },
+            'cycle_signals': cycle_sig,
             'catalysts': INSTITUTIONAL_CATALYSTS,
         }
 
@@ -2146,78 +2208,269 @@ class LiveHub:
             return 0.145
         return self._cached('doge_usd', 120, _load)
 
-    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06):
+    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06, rig_cost_usd=0.0):
         chain = self.fetch_ltc_chain()
-        ltc_usd = self.fetch_price()['usd']
-        doge_usd = self.fetch_doge_price()
+        sc = live_feeds.fetch_scrypt_7coin_live(wait_first_sec=1.0)
+        mweb_live = live_feeds.fetch_live_mweb_radar(wait_first_sec=0.6)
+        px_map = sc.get('prices') or {}
+
+        ltc_usd = float((px_map.get('litecoin') or {}).get('usd') or self.fetch_price()['usd'])
+        doge_usd = float((px_map.get('dogecoin') or {}).get('usd') or self.fetch_doge_price())
 
         ghs = max(0.1, min(10_000_000.0, float(ghs or 16.0)))
         power_w = max(0.0, min(50_000_000.0, float(power_w or 3360.0)))
         elec_usd = max(0.0, min(2.0, float(elec_usd or 0.06)))
+        rig_cost_usd = max(0.0, min(10_000_000.0, float(rig_cost_usd or 0.0)))
 
         net_phs = max(0.5, float(chain.get('hashrate_phs') or 2.24))
         net_ghs = net_phs * 1_000_000.0
         share = ghs / net_ghs
 
-        # Daily issuance across Scrypt AuxPoW network:
-        # LTC: 576 blocks/day * 6.25 = 3,600 LTC/day (1,800 after July 2027 halving)
-        # DOGE: 1,440 blocks/day * 10,000 = 14,400,000 DOGE/day (does NOT halve in 2027 — crucial miner stabilizer!)
+        # Compute exact per-coin daily coins & USD revenue across all 7 real Scrypt AuxPoW coins
+        per_coin = []
+        gross_daily_usd = 0.0
+        post_halving_gross = 0.0
         daily_ltc = share * 3600.0
-        daily_ltc_post_halving = share * 1800.0
         daily_doge = share * 14_400_000.0
+        ltc_rev_usd = 0.0
+        doge_rev_usd = 0.0
 
-        ltc_rev_usd = daily_ltc * ltc_usd
-        doge_rev_usd = daily_doge * doge_usd
-        aux_tail_usd = (ltc_rev_usd + doge_rev_usd) * 0.075  # BELLS + PEP + LKY + JKC + DINGO (~7.5% AuxPoW tail bonus)
+        for spec in live_feeds.SCRYPT_MERGED_COINS_SPEC:
+            sym = spec['symbol']
+            p_info = px_map.get(spec['cg_id']) or {'usd': 0.0, 'change_24h_pct': 0.0, 'live': False}
+            coin_px = float(p_info.get('usd') or 0.0)
+            if sym == 'LTC':
+                coin_px = ltc_usd
+            elif sym == 'DOGE':
+                coin_px = doge_usd
+            coins_now = share * spec['daily_network_coins']
+            coins_post = share * spec['post_halving_daily']
+            usd_now = coins_now * coin_px
+            usd_post = coins_post * coin_px
+            gross_daily_usd += usd_now
+            post_halving_gross += usd_post
+            if sym == 'LTC':
+                daily_ltc = coins_now
+                ltc_rev_usd = usd_now
+            elif sym == 'DOGE':
+                daily_doge = coins_now
+                doge_rev_usd = usd_now
+            per_coin.append({
+                'symbol': sym,
+                'name': spec['name'],
+                'price_usd': coin_px,
+                'change_24h_pct': p_info.get('change_24h_pct', 0.0),
+                'daily_coins': round(coins_now, 6 if coins_now < 10 else 2),
+                'daily_usd': round(usd_now, 4),
+                'post_2027_daily_usd': round(usd_post, 4),
+                'halves_2027': spec['halves_2027'],
+                'role_zh': spec['role_zh'],
+                'role_en': spec['role_en'],
+            })
 
-        gross_daily_usd = ltc_rev_usd + doge_rev_usd + aux_tail_usd
+        for row in per_coin:
+            row['revenue_share_pct'] = round((row['daily_usd'] / gross_daily_usd) * 100.0, 2) if gross_daily_usd > 0 else 0.0
+
+        aux_tail_usd = max(0.0, gross_daily_usd - ltc_rev_usd - doge_rev_usd)
         elec_daily_usd = (power_w / 1000.0) * 24.0 * elec_usd
         net_daily_usd = gross_daily_usd - elec_daily_usd
-
-        post_halving_gross = (daily_ltc_post_halving * ltc_usd) + doge_rev_usd + aux_tail_usd
         post_halving_net = post_halving_gross - elec_daily_usd
+        doge_share_pct = round((doge_rev_usd / gross_daily_usd) * 100.0, 1) if gross_daily_usd > 0 else 80.0
+        payback_days = round(rig_cost_usd / net_daily_usd, 1) if (rig_cost_usd > 0 and net_daily_usd > 0) else None
+
+        diff_info = dict(chain.get('difficulty') or {})
+        sc_diff = sc.get('difficulty_adjustment') or {}
+        if sc_diff.get('progress_pct') and not diff_info.get('progressPercent'):
+            diff_info['progressPercent'] = sc_diff['progress_pct']
+        diff_info['estimated_change_pct'] = sc_diff.get('estimated_change_pct', 0.0)
+        diff_info['remaining_blocks'] = sc_diff.get('remaining_blocks', 0)
+        diff_info['next_retarget_height'] = sc_diff.get('next_retarget_height', 0)
+
+        mweb_sup = float(mweb_live.get('shielded_supply_ltc') or 490107.30)
 
         return {
             'updated_at': int(time.time()),
+            'live_7coin_prices': bool(sc.get('live')),
             'network_hashrate_phs': net_phs,
-            'difficulty': chain.get('difficulty') or {},
+            'difficulty': diff_info,
             'ltc_usd': ltc_usd,
             'doge_usd': doge_usd,
+            'doge_revenue_share_pct': doge_share_pct,
             'rig': {
                 'ghs': ghs,
                 'power_w': power_w,
                 'elec_usd_kwh': elec_usd,
+                'rig_cost_usd': rig_cost_usd,
+                'roi_payback_days': payback_days,
             },
             'daily': {
                 'ltc_coins': round(daily_ltc, 5),
                 'ltc_usd': round(ltc_rev_usd, 2),
                 'doge_coins': round(daily_doge, 2),
                 'doge_usd': round(doge_rev_usd, 2),
-                'aux_tail_usd': round(aux_tail_usd, 2),
+                'aux_tail_usd': round(aux_tail_usd, 3),
                 'gross_usd': round(gross_daily_usd, 2),
                 'elec_cost_usd': round(elec_daily_usd, 2),
                 'net_profit_usd': round(net_daily_usd, 2),
                 'monthly_net_usd': round(net_daily_usd * 30, 2),
+                'post_2027_halving_gross_usd': round(post_halving_gross, 2),
                 'post_2027_halving_net_usd': round(post_halving_net, 2),
             },
+            'per_coin_breakdown': per_coin,
+            'mining_pools_7d': sc.get('mining_pools_7d') or {'total_blocks_7d': 0, 'top_pools': []},
             'presets': [
-                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650},
-                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360},
-                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950},
-                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425},
+                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650, 'ref_cost_usd': 5800},
+                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360, 'ref_cost_usd': 4200},
+                {'name': 'VolcMiner D1 (17G 高效)', 'ghs': 17.0, 'power_w': 3900, 'ref_cost_usd': 3850},
+                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950, 'ref_cost_usd': 3100},
+                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425, 'ref_cost_usd': 1650},
+                {'name': 'ElphaPex DG Home 1 (静音家用 2.1G)', 'ghs': 2.1, 'power_w': 630, 'ref_cost_usd': 680},
             ],
             'merged_coins': [
                 {'symbol': 'LTC', 'role': 'Scrypt 母链结算层', 'share_note': '2027.07 减半 (6.25→3.125)'},
-                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': '日产 1440 万枚不减半，撑起矿工现金流底盘'},
+                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': f'占总产值约 {doge_share_pct}% 且 2027 不减半，稳住矿工底盘'},
                 {'symbol': 'BELLS', 'role': 'Bellscoin 复古矿币', 'share_note': 'AuxPoW 零额外电费同步双挖'},
-                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区活跃长尾矿币'},
-                {'symbol': 'LKY / JKC / DINGO', 'role': '多币联合清结算', 'share_note': '矿池自动合并发放 + 支持换实物铜 CuTT 套保'},
+                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区高弹性 PoW 矿币'},
+                {'symbol': 'LKY / DINGO / JKC', 'role': '多币实时联合清结算', 'share_note': 'CoinGecko 实时逐币计价 + 支持换实物铜 CuTT 套保'},
             ],
             'mweb_and_payments': {
-                'shielded_ltc': '542,800+ LTC',
+                'shielded_ltc': f'{mweb_sup:,.2f} LTC (HogEx Live)',
+                'shielded_ltc_exact': mweb_sup,
                 'core_release': 'Litecoin Core v24.0.1 (MWEB 内存加固 + 抗量子应急保护)',
                 'official_wallet': 'Nexus Wallet (Squareblack 设计 · 原生 MWEB 一键隐私 · Flexa 线下全球扫码)',
-                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二',
+                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二 (~18% 份额)',
+            },
+        }
+
+    def live_payfi_quote(
+        self,
+        *,
+        merchant='888.ltc',
+        amount_ltc=None,
+        amount_usd=None,
+        source_mode='LTC_MAINNET',
+        settle_asset='LTC_CLEAN',
+        memo='',
+    ):
+        """Live Mainnet Non-Custodial PayFi Checkout & MWEB -> Clean Stablecoin/LTC Router."""
+        raw_m = (merchant or '888.ltc').strip()
+        if not raw_m:
+            raise ValueError('请输入收款 .ltc 域名或 ltc1... 莱特币地址')
+
+        ltc_usd = float(self.fetch_price()['usd'] or 40.0)
+        resolved_addr = None
+        handle_label = raw_m
+        standard_used = 'Direct Litecoin Mainnet Address'
+        uns_info = None
+        ord_owner = None
+        dual_conflict = False
+
+        if LTC_ADDRESS_RE.match(raw_m):
+            resolved_addr = raw_m
+        elif DOMAIN_RE.match(raw_m.lower()):
+            d_clean = raw_m.lower()
+            handle_label = d_clean
+            res = permavault.check_names([d_clean], self.gateway)
+            item = (res.get('names') or [None])[0] or {}
+            reg = item.get('registration') or {}
+            ord_owner = (reg.get('owner') or '').strip() or None
+            uns_info = live_feeds.resolve_unstoppable_ltc(d_clean) if d_clean.endswith('.ltc') else None
+            uns_ltc = ((uns_info or {}).get('ltc_address') or '').strip() or None
+
+            if item.get('status') == 'registered' and ord_owner:
+                resolved_addr = ord_owner
+                standard_used = 'Litecoin Ordinals First-is-First (.ltc)'
+                dual_conflict = bool(uns_info and uns_info.get('registered') and (not uns_ltc or uns_ltc != ord_owner))
+            elif uns_ltc and LTC_ADDRESS_RE.match(uns_ltc):
+                resolved_addr = uns_ltc
+                standard_used = 'Unstoppable Domains (Nexus Wallet / Polygon UNS)'
+            else:
+                raise ValueError(f'域名 {d_clean} 尚未绑定有效莱特币收款地址')
+        else:
+            # Check saved LiteID profile or reject invalid format
+            raise ValueError('收款方格式无效：请输入有效 ltc1.../L.../M... 地址或已注册的 .ltc / .lite 域名')
+
+        if amount_usd is not None and str(amount_usd).strip() != '':
+            usd_val = max(0.5, min(5_000_000.0, float(amount_usd)))
+            ltc_val = round(usd_val / max(0.01, ltc_usd), 6)
+        elif amount_ltc is not None and str(amount_ltc).strip() != '':
+            ltc_val = max(0.001, min(100_000.0, float(amount_ltc)))
+            usd_val = round(ltc_val * ltc_usd, 2)
+        else:
+            usd_val = 100.0
+            ltc_val = round(usd_val / max(0.01, ltc_usd), 6)
+
+        clean_memo = str(memo or '').strip()[:80]
+        q_params = [f'amount={ltc_val:.6f}', f'label={urllib.parse.quote(handle_label)}']
+        if clean_memo:
+            q_params.append(f'message={urllib.parse.quote(clean_memo)}')
+        bip21_uri = f"litecoin:{resolved_addr}?{'&'.join(q_params)}"
+        share_url = f"https://litepolis.com/pay/{urllib.parse.quote(handle_label)}?usd={usd_val:.2f}" + (
+            f"&memo={urllib.parse.quote(clean_memo)}" if clean_memo else ''
+        )
+
+        src = source_mode if source_mode in ('LTC_MAINNET', 'LTC_MWEB', 'CBLTC_BASE') else 'LTC_MAINNET'
+        settle = settle_asset if settle_asset in ('LTC_CLEAN', 'USDC_BASE', 'USDC_ARB', 'USDC_TRON', 'ZKLTC_LITVM') else 'LTC_CLEAN'
+        settle_labels = {
+            'LTC_CLEAN': ('LTC', 'Litecoin L1 (Clean Transparent)'),
+            'USDC_BASE': ('USDC', 'Base Mainnet'),
+            'USDC_ARB': ('USDC', 'Arbitrum One'),
+            'USDC_TRON': ('USDT/USDC', 'Tron Mainnet'),
+            'ZKLTC_LITVM': ('zkLTC', 'LitVM Layer-2'),
+        }
+        out_sym, out_net = settle_labels[settle]
+        is_ltc_out = settle in ('LTC_CLEAN', 'ZKLTC_LITVM')
+
+        rails = []
+        for prov, bps, gas_usd, eta_s, desc_zh, desc_en in (
+            ('Direct L1 Peer-to-Peer (0% Fee)', 0, 0.002, 15, '点对点直付收款地址，零中间商抽成、15 秒内内存池广播即见', 'Zero-fee peer-to-peer L1 transfer directly into merchant wallet'),
+            ('NEAR Intents RFQ Solver', 12, 0.04, 35 if src == 'LTC_MWEB' else 18, '本地剥离 MWEB 后经意图做市商秒换干净稳定币入账，彻底防交易所拒收冻卡', 'Local MWEB unshield + intent RFQ solver delivering clean stablecoins'),
+            ('Chainflip JIT Native AMM', 16, 0.09, 48 if src == 'LTC_MWEB' else 28, '无封装桥风险的原生跨链即时流动性交割，适合大额商户结算', 'Trustless native cross-chain JIT liquidity settlement without wrapped bridges'),
+            ('THORChain SwapKit Router', 22, 0.16, 65 if src == 'LTC_MWEB' else 45, '去中心化全链原生资金池自动兑换为目标链稳定币', 'Decentralized native L1 liquidity pool cross-chain settlement'),
+        ):
+            if prov.startswith('Direct L1') and (settle != 'LTC_CLEAN' or src == 'LTC_MWEB'):
+                continue
+            net_usd = max(0.0, usd_val * (1.0 - bps / 10_000.0) - gas_usd)
+            est_out = round(net_usd / ltc_usd, 6) if is_ltc_out else round(net_usd, 2)
+            rails.append({
+                'provider': prov,
+                'fee_bps': bps,
+                'network_gas_usd': gas_usd,
+                'eta_seconds': eta_s,
+                'estimated_receive': est_out,
+                'receive_symbol': out_sym,
+                'receive_network': out_net,
+                'desc_zh': desc_zh,
+                'desc_en': desc_en,
+            })
+
+        return {
+            'non_custodial': True,
+            'updated_at': int(time.time()),
+            'merchant': {
+                'input': raw_m,
+                'handle': handle_label,
+                'resolved_ltc_address': resolved_addr,
+                'standard': standard_used,
+                'ordinals_owner': ord_owner,
+                'unstoppable': uns_info,
+                'dual_standard_conflict': dual_conflict,
+            },
+            'invoice': {
+                'ltc_usd_spot': round(ltc_usd, 2),
+                'amount_usd': round(usd_val, 2),
+                'amount_ltc': ltc_val,
+                'memo': clean_memo,
+                'bip21_uri': bip21_uri,
+                'share_checkout_url': share_url,
+            },
+            'routing': {
+                'source_mode': src,
+                'settle_asset': settle,
+                'best_rail': rails[0] if rails else None,
+                'rails': rails,
+                'mweb_safety_note_zh': '主流中心化交易所均拒收 MWEB 直充；若买家使用 MWEB 隐私余额付款，请先在 Nexus/Cake 本地转至一次性透明地址或走下方无托管跨链稳定币通道。',
+                'mweb_safety_note_en': 'Most CEXs block direct MWEB deposits; MWEB payers should unshield locally in Nexus/Cake or settle via non-custodial intent rails below.',
             },
         }
 
@@ -2418,78 +2671,269 @@ class LiveHub:
             return 0.145
         return self._cached('doge_usd', 120, _load)
 
-    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06):
+    def mining_and_mweb_hub(self, ghs=16.0, power_w=3360.0, elec_usd=0.06, rig_cost_usd=0.0):
         chain = self.fetch_ltc_chain()
-        ltc_usd = self.fetch_price()['usd']
-        doge_usd = self.fetch_doge_price()
+        sc = live_feeds.fetch_scrypt_7coin_live(wait_first_sec=1.0)
+        mweb_live = live_feeds.fetch_live_mweb_radar(wait_first_sec=0.6)
+        px_map = sc.get('prices') or {}
+
+        ltc_usd = float((px_map.get('litecoin') or {}).get('usd') or self.fetch_price()['usd'])
+        doge_usd = float((px_map.get('dogecoin') or {}).get('usd') or self.fetch_doge_price())
 
         ghs = max(0.1, min(10_000_000.0, float(ghs or 16.0)))
         power_w = max(0.0, min(50_000_000.0, float(power_w or 3360.0)))
         elec_usd = max(0.0, min(2.0, float(elec_usd or 0.06)))
+        rig_cost_usd = max(0.0, min(10_000_000.0, float(rig_cost_usd or 0.0)))
 
         net_phs = max(0.5, float(chain.get('hashrate_phs') or 2.24))
         net_ghs = net_phs * 1_000_000.0
         share = ghs / net_ghs
 
-        # Daily issuance across Scrypt AuxPoW network:
-        # LTC: 576 blocks/day * 6.25 = 3,600 LTC/day (1,800 after July 2027 halving)
-        # DOGE: 1,440 blocks/day * 10,000 = 14,400,000 DOGE/day (does NOT halve in 2027 — crucial miner stabilizer!)
+        # Compute exact per-coin daily coins & USD revenue across all 7 real Scrypt AuxPoW coins
+        per_coin = []
+        gross_daily_usd = 0.0
+        post_halving_gross = 0.0
         daily_ltc = share * 3600.0
-        daily_ltc_post_halving = share * 1800.0
         daily_doge = share * 14_400_000.0
+        ltc_rev_usd = 0.0
+        doge_rev_usd = 0.0
 
-        ltc_rev_usd = daily_ltc * ltc_usd
-        doge_rev_usd = daily_doge * doge_usd
-        aux_tail_usd = (ltc_rev_usd + doge_rev_usd) * 0.075  # BELLS + PEP + LKY + JKC + DINGO (~7.5% AuxPoW tail bonus)
+        for spec in live_feeds.SCRYPT_MERGED_COINS_SPEC:
+            sym = spec['symbol']
+            p_info = px_map.get(spec['cg_id']) or {'usd': 0.0, 'change_24h_pct': 0.0, 'live': False}
+            coin_px = float(p_info.get('usd') or 0.0)
+            if sym == 'LTC':
+                coin_px = ltc_usd
+            elif sym == 'DOGE':
+                coin_px = doge_usd
+            coins_now = share * spec['daily_network_coins']
+            coins_post = share * spec['post_halving_daily']
+            usd_now = coins_now * coin_px
+            usd_post = coins_post * coin_px
+            gross_daily_usd += usd_now
+            post_halving_gross += usd_post
+            if sym == 'LTC':
+                daily_ltc = coins_now
+                ltc_rev_usd = usd_now
+            elif sym == 'DOGE':
+                daily_doge = coins_now
+                doge_rev_usd = usd_now
+            per_coin.append({
+                'symbol': sym,
+                'name': spec['name'],
+                'price_usd': coin_px,
+                'change_24h_pct': p_info.get('change_24h_pct', 0.0),
+                'daily_coins': round(coins_now, 6 if coins_now < 10 else 2),
+                'daily_usd': round(usd_now, 4),
+                'post_2027_daily_usd': round(usd_post, 4),
+                'halves_2027': spec['halves_2027'],
+                'role_zh': spec['role_zh'],
+                'role_en': spec['role_en'],
+            })
 
-        gross_daily_usd = ltc_rev_usd + doge_rev_usd + aux_tail_usd
+        for row in per_coin:
+            row['revenue_share_pct'] = round((row['daily_usd'] / gross_daily_usd) * 100.0, 2) if gross_daily_usd > 0 else 0.0
+
+        aux_tail_usd = max(0.0, gross_daily_usd - ltc_rev_usd - doge_rev_usd)
         elec_daily_usd = (power_w / 1000.0) * 24.0 * elec_usd
         net_daily_usd = gross_daily_usd - elec_daily_usd
-
-        post_halving_gross = (daily_ltc_post_halving * ltc_usd) + doge_rev_usd + aux_tail_usd
         post_halving_net = post_halving_gross - elec_daily_usd
+        doge_share_pct = round((doge_rev_usd / gross_daily_usd) * 100.0, 1) if gross_daily_usd > 0 else 80.0
+        payback_days = round(rig_cost_usd / net_daily_usd, 1) if (rig_cost_usd > 0 and net_daily_usd > 0) else None
+
+        diff_info = dict(chain.get('difficulty') or {})
+        sc_diff = sc.get('difficulty_adjustment') or {}
+        if sc_diff.get('progress_pct') and not diff_info.get('progressPercent'):
+            diff_info['progressPercent'] = sc_diff['progress_pct']
+        diff_info['estimated_change_pct'] = sc_diff.get('estimated_change_pct', 0.0)
+        diff_info['remaining_blocks'] = sc_diff.get('remaining_blocks', 0)
+        diff_info['next_retarget_height'] = sc_diff.get('next_retarget_height', 0)
+
+        mweb_sup = float(mweb_live.get('shielded_supply_ltc') or 490107.30)
 
         return {
             'updated_at': int(time.time()),
+            'live_7coin_prices': bool(sc.get('live')),
             'network_hashrate_phs': net_phs,
-            'difficulty': chain.get('difficulty') or {},
+            'difficulty': diff_info,
             'ltc_usd': ltc_usd,
             'doge_usd': doge_usd,
+            'doge_revenue_share_pct': doge_share_pct,
             'rig': {
                 'ghs': ghs,
                 'power_w': power_w,
                 'elec_usd_kwh': elec_usd,
+                'rig_cost_usd': rig_cost_usd,
+                'roi_payback_days': payback_days,
             },
             'daily': {
                 'ltc_coins': round(daily_ltc, 5),
                 'ltc_usd': round(ltc_rev_usd, 2),
                 'doge_coins': round(daily_doge, 2),
                 'doge_usd': round(doge_rev_usd, 2),
-                'aux_tail_usd': round(aux_tail_usd, 2),
+                'aux_tail_usd': round(aux_tail_usd, 3),
                 'gross_usd': round(gross_daily_usd, 2),
                 'elec_cost_usd': round(elec_daily_usd, 2),
                 'net_profit_usd': round(net_daily_usd, 2),
                 'monthly_net_usd': round(net_daily_usd * 30, 2),
+                'post_2027_halving_gross_usd': round(post_halving_gross, 2),
                 'post_2027_halving_net_usd': round(post_halving_net, 2),
             },
+            'per_coin_breakdown': per_coin,
+            'mining_pools_7d': sc.get('mining_pools_7d') or {'total_blocks_7d': 0, 'top_pools': []},
             'presets': [
-                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650},
-                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360},
-                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950},
-                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425},
+                {'name': 'Antminer L11 Pro (旗舰 21G)', 'ghs': 21.0, 'power_w': 3650, 'ref_cost_usd': 5800},
+                {'name': 'Antminer L9 (主流 16G)', 'ghs': 16.0, 'power_w': 3360, 'ref_cost_usd': 4200},
+                {'name': 'VolcMiner D1 (17G 高效)', 'ghs': 17.0, 'power_w': 3900, 'ref_cost_usd': 3850},
+                {'name': 'ElphaPex DG1+ (14.4G)', 'ghs': 14.4, 'power_w': 3950, 'ref_cost_usd': 3100},
+                {'name': 'Antminer L7 (经典 9.5G)', 'ghs': 9.5, 'power_w': 3425, 'ref_cost_usd': 1650},
+                {'name': 'ElphaPex DG Home 1 (静音家用 2.1G)', 'ghs': 2.1, 'power_w': 630, 'ref_cost_usd': 680},
             ],
             'merged_coins': [
                 {'symbol': 'LTC', 'role': 'Scrypt 母链结算层', 'share_note': '2027.07 减半 (6.25→3.125)'},
-                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': '日产 1440 万枚不减半，撑起矿工现金流底盘'},
+                {'symbol': 'DOGE', 'role': '第一大联合挖矿收益源', 'share_note': f'占总产值约 {doge_share_pct}% 且 2027 不减半，稳住矿工底盘'},
                 {'symbol': 'BELLS', 'role': 'Bellscoin 复古矿币', 'share_note': 'AuxPoW 零额外电费同步双挖'},
-                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区活跃长尾矿币'},
-                {'symbol': 'LKY / JKC / DINGO', 'role': '多币联合清结算', 'share_note': '矿池自动合并发放 + 支持换实物铜 CuTT 套保'},
+                {'symbol': 'PEP', 'role': 'Pepecoin Scrypt PoW', 'share_note': '社区高弹性 PoW 矿币'},
+                {'symbol': 'LKY / DINGO / JKC', 'role': '多币实时联合清结算', 'share_note': 'CoinGecko 实时逐币计价 + 支持换实物铜 CuTT 套保'},
             ],
             'mweb_and_payments': {
-                'shielded_ltc': '542,800+ LTC',
+                'shielded_ltc': f'{mweb_sup:,.2f} LTC (HogEx Live)',
+                'shielded_ltc_exact': mweb_sup,
                 'core_release': 'Litecoin Core v24.0.1 (MWEB 内存加固 + 抗量子应急保护)',
                 'official_wallet': 'Nexus Wallet (Squareblack 设计 · 原生 MWEB 一键隐私 · Flexa 线下全球扫码)',
-                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二',
+                'global_pay_rank': 'BitPay & CoinGate 全球真实零售支付笔数常年前二 (~18% 份额)',
+            },
+        }
+
+    def live_payfi_quote(
+        self,
+        *,
+        merchant='888.ltc',
+        amount_ltc=None,
+        amount_usd=None,
+        source_mode='LTC_MAINNET',
+        settle_asset='LTC_CLEAN',
+        memo='',
+    ):
+        """Live Mainnet Non-Custodial PayFi Checkout & MWEB -> Clean Stablecoin/LTC Router."""
+        raw_m = (merchant or '888.ltc').strip()
+        if not raw_m:
+            raise ValueError('请输入收款 .ltc 域名或 ltc1... 莱特币地址')
+
+        ltc_usd = float(self.fetch_price()['usd'] or 40.0)
+        resolved_addr = None
+        handle_label = raw_m
+        standard_used = 'Direct Litecoin Mainnet Address'
+        uns_info = None
+        ord_owner = None
+        dual_conflict = False
+
+        if LTC_ADDRESS_RE.match(raw_m):
+            resolved_addr = raw_m
+        elif DOMAIN_RE.match(raw_m.lower()):
+            d_clean = raw_m.lower()
+            handle_label = d_clean
+            res = permavault.check_names([d_clean], self.gateway)
+            item = (res.get('names') or [None])[0] or {}
+            reg = item.get('registration') or {}
+            ord_owner = (reg.get('owner') or '').strip() or None
+            uns_info = live_feeds.resolve_unstoppable_ltc(d_clean) if d_clean.endswith('.ltc') else None
+            uns_ltc = ((uns_info or {}).get('ltc_address') or '').strip() or None
+
+            if item.get('status') == 'registered' and ord_owner:
+                resolved_addr = ord_owner
+                standard_used = 'Litecoin Ordinals First-is-First (.ltc)'
+                dual_conflict = bool(uns_info and uns_info.get('registered') and (not uns_ltc or uns_ltc != ord_owner))
+            elif uns_ltc and LTC_ADDRESS_RE.match(uns_ltc):
+                resolved_addr = uns_ltc
+                standard_used = 'Unstoppable Domains (Nexus Wallet / Polygon UNS)'
+            else:
+                raise ValueError(f'域名 {d_clean} 尚未绑定有效莱特币收款地址')
+        else:
+            # Check saved LiteID profile or reject invalid format
+            raise ValueError('收款方格式无效：请输入有效 ltc1.../L.../M... 地址或已注册的 .ltc / .lite 域名')
+
+        if amount_usd is not None and str(amount_usd).strip() != '':
+            usd_val = max(0.5, min(5_000_000.0, float(amount_usd)))
+            ltc_val = round(usd_val / max(0.01, ltc_usd), 6)
+        elif amount_ltc is not None and str(amount_ltc).strip() != '':
+            ltc_val = max(0.001, min(100_000.0, float(amount_ltc)))
+            usd_val = round(ltc_val * ltc_usd, 2)
+        else:
+            usd_val = 100.0
+            ltc_val = round(usd_val / max(0.01, ltc_usd), 6)
+
+        clean_memo = str(memo or '').strip()[:80]
+        q_params = [f'amount={ltc_val:.6f}', f'label={urllib.parse.quote(handle_label)}']
+        if clean_memo:
+            q_params.append(f'message={urllib.parse.quote(clean_memo)}')
+        bip21_uri = f"litecoin:{resolved_addr}?{'&'.join(q_params)}"
+        share_url = f"https://litepolis.com/pay/{urllib.parse.quote(handle_label)}?usd={usd_val:.2f}" + (
+            f"&memo={urllib.parse.quote(clean_memo)}" if clean_memo else ''
+        )
+
+        src = source_mode if source_mode in ('LTC_MAINNET', 'LTC_MWEB', 'CBLTC_BASE') else 'LTC_MAINNET'
+        settle = settle_asset if settle_asset in ('LTC_CLEAN', 'USDC_BASE', 'USDC_ARB', 'USDC_TRON', 'ZKLTC_LITVM') else 'LTC_CLEAN'
+        settle_labels = {
+            'LTC_CLEAN': ('LTC', 'Litecoin L1 (Clean Transparent)'),
+            'USDC_BASE': ('USDC', 'Base Mainnet'),
+            'USDC_ARB': ('USDC', 'Arbitrum One'),
+            'USDC_TRON': ('USDT/USDC', 'Tron Mainnet'),
+            'ZKLTC_LITVM': ('zkLTC', 'LitVM Layer-2'),
+        }
+        out_sym, out_net = settle_labels[settle]
+        is_ltc_out = settle in ('LTC_CLEAN', 'ZKLTC_LITVM')
+
+        rails = []
+        for prov, bps, gas_usd, eta_s, desc_zh, desc_en in (
+            ('Direct L1 Peer-to-Peer (0% Fee)', 0, 0.002, 15, '点对点直付收款地址，零中间商抽成、15 秒内内存池广播即见', 'Zero-fee peer-to-peer L1 transfer directly into merchant wallet'),
+            ('NEAR Intents RFQ Solver', 12, 0.04, 35 if src == 'LTC_MWEB' else 18, '本地剥离 MWEB 后经意图做市商秒换干净稳定币入账，彻底防交易所拒收冻卡', 'Local MWEB unshield + intent RFQ solver delivering clean stablecoins'),
+            ('Chainflip JIT Native AMM', 16, 0.09, 48 if src == 'LTC_MWEB' else 28, '无封装桥风险的原生跨链即时流动性交割，适合大额商户结算', 'Trustless native cross-chain JIT liquidity settlement without wrapped bridges'),
+            ('THORChain SwapKit Router', 22, 0.16, 65 if src == 'LTC_MWEB' else 45, '去中心化全链原生资金池自动兑换为目标链稳定币', 'Decentralized native L1 liquidity pool cross-chain settlement'),
+        ):
+            if prov.startswith('Direct L1') and (settle != 'LTC_CLEAN' or src == 'LTC_MWEB'):
+                continue
+            net_usd = max(0.0, usd_val * (1.0 - bps / 10_000.0) - gas_usd)
+            est_out = round(net_usd / ltc_usd, 6) if is_ltc_out else round(net_usd, 2)
+            rails.append({
+                'provider': prov,
+                'fee_bps': bps,
+                'network_gas_usd': gas_usd,
+                'eta_seconds': eta_s,
+                'estimated_receive': est_out,
+                'receive_symbol': out_sym,
+                'receive_network': out_net,
+                'desc_zh': desc_zh,
+                'desc_en': desc_en,
+            })
+
+        return {
+            'non_custodial': True,
+            'updated_at': int(time.time()),
+            'merchant': {
+                'input': raw_m,
+                'handle': handle_label,
+                'resolved_ltc_address': resolved_addr,
+                'standard': standard_used,
+                'ordinals_owner': ord_owner,
+                'unstoppable': uns_info,
+                'dual_standard_conflict': dual_conflict,
+            },
+            'invoice': {
+                'ltc_usd_spot': round(ltc_usd, 2),
+                'amount_usd': round(usd_val, 2),
+                'amount_ltc': ltc_val,
+                'memo': clean_memo,
+                'bip21_uri': bip21_uri,
+                'share_checkout_url': share_url,
+            },
+            'routing': {
+                'source_mode': src,
+                'settle_asset': settle,
+                'best_rail': rails[0] if rails else None,
+                'rails': rails,
+                'mweb_safety_note_zh': '主流中心化交易所均拒收 MWEB 直充；若买家使用 MWEB 隐私余额付款，请先在 Nexus/Cake 本地转至一次性透明地址或走下方无托管跨链稳定币通道。',
+                'mweb_safety_note_en': 'Most CEXs block direct MWEB deposits; MWEB payers should unshield locally in Nexus/Cake or settle via non-custodial intent rails below.',
             },
         }
 

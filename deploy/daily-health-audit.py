@@ -30,7 +30,7 @@ def post_json(path, payload):
 
 def main():
     errors = []
-    routes = ['/', '/halving', '/litvm', '/earn', '/mining', '/shield', '/widget', '/health', '/llms.txt', '/.well-known/mcp.json', '/openapi.json']
+    routes = ['/', '/halving', '/litvm', '/earn', '/mining', '/shield', '/pay', '/mweb', '/widget', '/health', '/llms.txt', '/.well-known/mcp.json', '/openapi.json']
     for r in routes:
         try:
             st, _ = get(r)
@@ -50,7 +50,7 @@ def main():
     try:
         st, tl = post_json('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})
         cnt = len(((tl.get('result') or {}).get('tools')) or [])
-        if st != 200 or cnt < 7:
+        if st != 200 or cnt < 9:
             errors.append(f'MCP tools/list unexpected: status={st} count={cnt}')
     except Exception as exc:
         errors.append(f'MCP tools/list failed: {exc}')

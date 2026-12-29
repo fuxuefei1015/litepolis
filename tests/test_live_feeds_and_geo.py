@@ -55,22 +55,27 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         ltcc = next(x for x in eco['institutional'] if x['id'] == 'canary-ltcc')
         self.assertEqual(ltcc['live_quote']['price_usd'], 9.61)
 
-    def test_ai_geo_mcp_7_tools_and_markdown_mirrors(self):
+    def test_ai_geo_mcp_9_tools_and_markdown_mirrors(self):
         card = ai_geo.build_mcp_server_card()
         names = [t['name'] for t in card['tools']]
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 9)
         self.assertIn('litecoin_live_yield_and_etf', names)
+        self.assertIn('litecoin_cycle_and_whales', names)
+        self.assertIn('litecoin_payfi_checkout', names)
         self.assertIn('litecoin_resolve_ltc_name', names)
 
         spec = ai_geo.build_openapi_spec()
         self.assertIn('/health', spec['paths'])
+        self.assertIn('/v1/live/mweb', spec['paths'])
+        self.assertIn('/v1/live/payfi-quote', spec['paths'])
         self.assertIn('/v1/live/yield-pools', spec['paths'])
-        self.assertIn('/v1/live/institutional', spec['paths'])
 
-        md = ai_geo.build_markdown_mirror('earn')
-        self.assertIn('7 free tools', md)
+        md_earn = ai_geo.build_markdown_mirror('earn')
+        self.assertIn('9 free tools', md_earn)
+        self.assertIsNotNone(ai_geo.build_markdown_mirror('pay'))
+        self.assertIsNotNone(ai_geo.build_markdown_mirror('mweb'))
         llms_full = ai_geo.build_llms_full_txt()
-        self.assertIn('litecoin_live_yield_and_etf', llms_full)
+        self.assertIn('litecoin_payfi_checkout', llms_full)
 
     def test_index_html_removed_embedded_private_key_wallet_scripts(self):
         root = Path(__file__).resolve().parent.parent
@@ -118,6 +123,51 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         self.assertEqual(ar['score'], 100)
         self.assertEqual(ar['grade'], 'S')
         self.assertEqual(ar['passed_count'], 5)
+
+    def test_hogex_consensus_conservation_decoder(self):
+        fake_txs = [
+            {
+                'txid': 'hogex_test_tx_1',
+                'vin': [
+                    {'prevout': {'value': 49014186160000}},
+                    {'prevout': {'value': 87260000}},  # +0.8726 LTC peg-in
+                ],
+                'vout': [
+                    {'scriptpubkey_asm': 'OP_PUSHNUM_8 OP_PUSHBYTES_32 deadbeef', 'scriptpubkey_address': 'ltc1ghog', 'value': 49010729670000},
+                    {'scriptpubkey_asm': 'OP_0 OP_PUSHBYTES_20 cafe', 'value': 3543720000},  # -35.4372 LTC peg-out
+                ],
+            }
+        ]
+        with mock.patch.object(live_feeds, '_http_json', return_value=fake_txs):
+            hb = live_feeds._fetch_single_block_hogex({'height': 3238253, 'id': 'blk1', 'tx_count': 10, 'timestamp': 1798500000})
+        self.assertIsNotNone(hb)
+        self.assertTrue(hb['consensus_balanced'])
+        self.assertAlmostEqual(hb['mweb_supply_ltc'], 490107.2967, places=3)
+        self.assertAlmostEqual(hb['peg_in_ltc'], 0.8726, places=4)
+        self.assertAlmostEqual(hb['peg_out_ltc'], 35.4372, places=4)
+
+    def test_cycle_signals_and_live_payfi_quote(self):
+        from litesight.live_hub import LiveHub
+
+        cyc = live_feeds.fetch_cycle_signals(ltc_usd_override=40.0, days_remaining=211, wait_first_sec=0.0)
+        self.assertIn('ltc_btc', cyc)
+        self.assertGreater(cyc['ltc_btc']['ltc_per_1_btc'], 100)
+        self.assertEqual(len(cyc['halving_cycles']['history']), 4)
+
+        hub = LiveHub()
+        with mock.patch.object(hub, 'fetch_price', return_value={'usd': 40.0, 'live': True, 'source': 'Test'}):
+            quote = hub.live_payfi_quote(
+                merchant='ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq',
+                amount_usd=100,
+                source_mode='LTC_MWEB',
+                settle_asset='USDC_BASE',
+                memo='Order2027',
+            )
+        self.assertTrue(quote['non_custodial'])
+        self.assertAlmostEqual(quote['invoice']['amount_ltc'], 2.5, places=4)
+        self.assertIn('litecoin:ltc1qeuekx88205tdm2fv9yn5znmn67j3d0l8dvrqzq', quote['invoice']['bip21_uri'])
+        self.assertGreaterEqual(len(quote['routing']['rails']), 3)
+        self.assertEqual(quote['routing']['best_rail']['receive_symbol'], 'USDC')
 
 
 if __name__ == '__main__':

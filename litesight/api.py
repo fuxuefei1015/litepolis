@@ -43,6 +43,8 @@ STATIC_FILES = {
     '/uniscan': ('index.html', 'text/html; charset=utf-8'),
     '/explorer': ('index.html', 'text/html; charset=utf-8'),
     '/ordinals': ('index.html', 'text/html; charset=utf-8'),
+    '/pay': ('index.html', 'text/html; charset=utf-8'),
+    '/mweb': ('index.html', 'text/html; charset=utf-8'),
     '/ltc20': ('index.html', 'text/html; charset=utf-8'),
     '/market': ('index.html', 'text/html; charset=utf-8'),
     '/inscribe': ('index.html', 'text/html; charset=utf-8'),
@@ -130,6 +132,20 @@ SPA_ROUTE_SEO = {
         'title_zh': '莱特币铭文老玩家工具箱：LTC-20 三规对账、免托管实盘与永久档案馆 · LITEPOLIS',
         'desc_en': 'Open-consensus LTC-20 token ledger reconciled across 3 rulesets, UTXO-verified BIP-174 atomic swap listings, and PermaVault on-chain archiver.',
         'desc_zh': '服务存量铭文玩家的集成工具台：同时对齐三套账本规则的 LTC-20 行情榜、点对点 0x83 原子挂单与大文件链上永久档案馆。',
+    },
+    '/pay': {
+        'canonical': '/pay',
+        'title_en': 'Litecoin PayFi Checkout, .ltc Invoice Link & MWEB Clean Settlement Router · LITEPOLIS',
+        'title_zh': '莱特币 PayFi 全球免托管收银台、.ltc 收款码与 MWEB 防冻卡结算路由 · LITEPOLIS',
+        'desc_en': 'Create instant non-custodial Litecoin & .ltc payment links with camera-scannable ISO QR codes and compare MWEB-to-clean-USDC cross-chain settlement rails.',
+        'desc_zh': '1 秒生成任意 ltc1 地址或 .ltc 域名的全球免托管收款链接与真扫码二维码，并对比 MWEB 隐私币无托管闪兑干净稳定币路由。',
+    },
+    '/mweb': {
+        'canonical': '/mweb',
+        'title_en': 'Live Litecoin MWEB Privacy Pool HogEx Tracker, Peg-In/Out & Risk Oracle · LITEPOLIS',
+        'title_zh': '莱特币 MWEB 隐私池 HogEx 实时锁仓、逐块进出监控与交易所风控雷达 · LITEPOLIS',
+        'desc_en': 'Real-time Litecoin mainnet MWEB HogEx shielded supply (~490K+ LTC), block-by-block Peg-In/Peg-Out flow verification, and exchange confirmation risk oracle.',
+        'desc_zh': '直读主网区块 HogEx 共识账本：实时追踪全网 MWEB 隐私池精确锁仓、每块 Peg-In/Peg-Out 进出明细与防增发风控预警。',
     },
 }
 for _alias, _canon in (
@@ -316,6 +332,28 @@ def route_live(path, query):
             return 200, earn.list_vaults(include_live_pools=True)
         if path == '/v1/live/institutional':
             return 200, macro.ecosystem_intelligence(include_live=True)
+        if path == '/v1/live/mweb':
+            from . import live_feeds
+            warn_ltc = float(query.get('warn_ltc', '2000') or 2000)
+            crit_ltc = float(query.get('crit_ltc', '10000') or 10000)
+            return 200, live_feeds.fetch_live_mweb_radar(spike_warn_ltc=warn_ltc, spike_crit_ltc=crit_ltc)
+        if path == '/v1/live/whales':
+            from . import live_feeds
+            px = hub.fetch_price()['usd']
+            return 200, live_feeds.fetch_live_whales(ltc_usd=px)
+        if path == '/v1/live/cycle-signals':
+            from . import live_feeds
+            p_now = hub.pulse()
+            return 200, p_now.get('cycle_signals') or live_feeds.fetch_cycle_signals()
+        if path == '/v1/live/payfi-quote':
+            return 200, hub.live_payfi_quote(
+                merchant=query.get('merchant', '888.ltc'),
+                amount_ltc=query.get('amount_ltc'),
+                amount_usd=query.get('amount_usd') or query.get('usd'),
+                source_mode=query.get('source_mode', 'LTC_MAINNET'),
+                settle_asset=query.get('settle_asset', 'LTC_CLEAN'),
+                memo=query.get('memo', ''),
+            )
         if path == '/v1/live/health':
             p = hub.fetch_price()
             c = hub.fetch_ltc_chain()
@@ -377,6 +415,7 @@ def route_live(path, query):
                 ghs=float(query.get('ghs', '16') or 16),
                 power_w=float(query.get('power_w', '3360') or 3360),
                 elec_usd=float(query.get('elec', '0.06') or 0.06),
+                rig_cost_usd=float(query.get('rig_cost', '0') or 0),
             )
         if path == '/v1/live/profiles':
             return 200, {'profiles': MARKET_ENGINE['engine'].list_profiles()}
@@ -949,8 +988,9 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                     self._send_bytes(200, 'text/markdown; charset=utf-8', md_text.encode('utf-8'), cache_control='public, max-age=3600')
                     return
 
-            if path in STATIC_FILES:
-                fname, ctype = STATIC_FILES[path]
+            if path in STATIC_FILES or (path.startswith('/pay/') and len(path) <= 96):
+                lookup_path = '/pay' if path.startswith('/pay/') else path
+                fname, ctype = STATIC_FILES[lookup_path]
                 fpath = WEB_DIR / fname
                 if not fpath.is_file():
                     self._send_json(404, {'error': 'static asset missing'})
@@ -960,9 +1000,9 @@ def make_handler(index, lock, passport_verifier=None, passport_anonymous=None):
                 if fname == 'index.html':
                     raw_q = parse_qs(parsed.query, keep_blank_values=True)
                     flat_q = {k: v[0] for k, v in raw_q.items() if v}
-                    raw_bytes = _render_seo_index_html(raw_bytes, path, flat_q, self.headers.get('Accept-Language', ''))
+                    raw_bytes = _render_seo_index_html(raw_bytes, lookup_path, flat_q, self.headers.get('Accept-Language', ''))
                     extra_hdrs = {'Link': '<https://litepolis.com/llms.txt>; rel="describedby", <https://litepolis.com/.well-known/mcp.json>; rel="service-desc", <https://litepolis.com/index.md>; rel="alternate"; type="text/markdown"'}
-                cc = 'public, max-age=3600' if path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt') else 'no-store'
+                cc = 'public, max-age=3600' if lookup_path in ('/og-card.png', '/x-header-1500x500.png', '/icon-192.png', '/icon-512.png', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt', '/c7e9a4b21f8d4e6093a5c2d8f1b7e409.txt') else 'no-store'
                 self._send_bytes(200, ctype, raw_bytes, extra_headers=extra_hdrs, cache_control=cc, allow_frame=(fname == 'widget.html'))
                 return
 

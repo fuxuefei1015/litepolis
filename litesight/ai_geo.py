@@ -23,12 +23,31 @@ MCP_TOOLS = [
     },
     {
         'name': 'litecoin_mweb_audit',
-        'description': 'Run a read-only Litecoin MWEB (MimbleWimble Extension Blocks) privacy-layer flow and peg-in/peg-out risk audit.',
+        'description': 'Live Litecoin Mainnet MWEB (MimbleWimble Extension Blocks) HogEx shielded supply (~490K+ LTC), block-by-block Peg-In/Peg-Out conservation check, and CEX confirmation risk oracle.',
         'inputSchema': {
             'type': 'object',
             'properties': {
                 'warn_ltc': {'type': 'integer', 'description': 'Warning threshold in LTC (default 2000).'},
                 'crit_ltc': {'type': 'integer', 'description': 'Critical threshold in LTC (default 10000).'},
+            },
+            'additionalProperties': False,
+        },
+    },
+    {
+        'name': 'litecoin_cycle_and_whales',
+        'description': 'Get live LTC/BTC exchange rate & relative strength, Grayscale LTCN NAV discount & LITS $108 cost-basis stress meter, 4-cycle halving front-run clock, and live mainnet/mempool whale movements.',
+        'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+    },
+    {
+        'name': 'litecoin_payfi_checkout',
+        'description': 'Generate a non-custodial Litecoin / .ltc BIP-21 invoice link and compare MWEB-to-clean-USDC cross-chain settlement quotes (NEAR Intents, Chainflip, THORChain).',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {
+                'merchant': {'type': 'string', 'description': 'Recipient .ltc domain or ltc1... address (e.g. 888.ltc)'},
+                'amount_usd': {'type': 'number', 'description': 'Invoice amount in USD (default 100)'},
+                'source_mode': {'type': 'string', 'description': 'LTC_MAINNET, LTC_MWEB, or CBLTC_BASE'},
+                'settle_asset': {'type': 'string', 'description': 'LTC_CLEAN, USDC_BASE, USDC_ARB, USDC_TRON, or ZKLTC_LITVM'},
             },
             'additionalProperties': False,
         },
@@ -110,9 +129,13 @@ def build_openapi_spec():
         },
         'servers': [{'url': SITE_URL}],
         'paths': {
-            '/mcp': {'post': {'summary': 'Streamable HTTP MCP JSON-RPC 2.0 endpoint (7 free read-only Litecoin tools)', 'responses': {'200': {'description': 'JSON-RPC 2.0 response'}}}},
+            '/mcp': {'post': {'summary': 'Streamable HTTP MCP JSON-RPC 2.0 endpoint (9 free read-only Litecoin tools)', 'responses': {'200': {'description': 'JSON-RPC 2.0 response'}}}},
             '/health': {'get': {'summary': 'Portal sync health and upstream status', 'responses': {'200': {'description': 'Health JSON'}}}},
-            '/v1/live/pulse': {'get': {'summary': 'Real-time LTC price, 2027 Halving #4 countdown, and inscription telemetry', 'responses': {'200': {'description': 'Live pulse JSON'}}}},
+            '/v1/live/pulse': {'get': {'summary': 'Real-time LTC price, 2027 Halving #4 countdown, MWEB live supply & cycle signals', 'responses': {'200': {'description': 'Live pulse JSON'}}}},
+            '/v1/live/mweb': {'get': {'summary': 'Live mainnet MWEB HogEx shielded supply, block Peg-In/Out flow & CEX risk oracle', 'responses': {'200': {'description': 'Live MWEB JSON'}}}},
+            '/v1/live/whales': {'get': {'summary': 'Live mainnet & mempool large LTC transfers + MWEB flow radar', 'responses': {'200': {'description': 'Live whales JSON'}}}},
+            '/v1/live/cycle-signals': {'get': {'summary': 'LTC/BTC ratio, Grayscale LTCN NAV discount, LITS treasury & 4-cycle halving clock', 'responses': {'200': {'description': 'Cycle signals JSON'}}}},
+            '/v1/live/payfi-quote': {'get': {'summary': 'Non-custodial .ltc / LTC BIP-21 checkout invoice & MWEB clean settlement router', 'responses': {'200': {'description': 'PayFi quote JSON'}}}},
             '/v1/live/yield-pools': {'get': {'summary': 'Live DeFiLlama cbLTC/LTC DeFi yield pools (APY & TVL) + ERC-4626 simulator specs', 'responses': {'200': {'description': 'Live yield pools JSON'}}}},
             '/v1/live/institutional': {'get': {'summary': 'Real-time Wall Street Litecoin Spot ETF (LTCC), LTCN & Lite Strategy (LITS) quotes', 'responses': {'200': {'description': 'Institutional quotes JSON'}}}},
             '/v1/live/mining': {'get': {'summary': 'Live Scrypt hashrate, difficulty, and 7-coin merged-mining yields', 'responses': {'200': {'description': 'Mining telemetry JSON'}}}},
@@ -160,9 +183,25 @@ def handle_mcp_rpc(body, index, route_live_fn):
             elif tname == 'litecoin_litvm_status':
                 _, data = route_live_fn('/v1/live/litvm', {})
             elif tname == 'litecoin_mweb_audit':
-                warn_ltc = int(args.get('warn_ltc', 2000))
-                crit_ltc = int(args.get('crit_ltc', 10000))
-                data = shield.audit_mweb_risk(index, spike_warn_ltc=warn_ltc, spike_crit_ltc=crit_ltc)
+                warn_ltc = str(args.get('warn_ltc', 2000))
+                crit_ltc = str(args.get('crit_ltc', 10000))
+                _, live_mweb = route_live_fn('/v1/live/mweb', {'warn_ltc': warn_ltc, 'crit_ltc': crit_ltc})
+                if live_mweb and live_mweb.get('recent_blocks'):
+                    data = live_mweb
+                else:
+                    data = shield.audit_mweb_risk(index, spike_warn_ltc=int(warn_ltc), spike_crit_ltc=int(crit_ltc))
+            elif tname == 'litecoin_cycle_and_whales':
+                _, cyc = route_live_fn('/v1/live/cycle-signals', {})
+                _, wh = route_live_fn('/v1/live/whales', {})
+                data = {'cycle_signals': cyc, 'live_whales': wh}
+            elif tname == 'litecoin_payfi_checkout':
+                q = {
+                    'merchant': str(args.get('merchant', '888.ltc')),
+                    'amount_usd': str(args.get('amount_usd', 100)),
+                    'source_mode': str(args.get('source_mode', 'LTC_MAINNET')),
+                    'settle_asset': str(args.get('settle_asset', 'LTC_CLEAN')),
+                }
+                _, data = route_live_fn('/v1/live/payfi-quote', q)
             elif tname == 'litecoin_resolve_ltc_name':
                 dom = str(args.get('domain', '')).strip()
                 if not dom:
@@ -256,6 +295,18 @@ ROUTE_SSR_PROFILES = {
         'Inspect LTC-20 token balances across 3 rulesets, browse .ltc domains and pure-number clubs, verify inscription provenance, and craft non-custodial PSBT transactions without exposing private keys.',
         '支持 LTC-20 三套规则对账、.ltc 域名与纯数字铭文检索、铭文溯源以及全流程免托管 PSBT 交易构造。',
     ),
+    '/pay': (
+        'Litecoin PayFi Global Non-Custodial Checkout & MWEB Clean Settlement Router',
+        '莱特币 PayFi 全球免托管收银台、.ltc 收款链接与 MWEB 干净稳定币结算路由',
+        'Create shareable non-custodial Litecoin & .ltc payment links (`/pay/<handle>`) with camera-scannable ISO-18004 QR codes, dual-standard .ltc verification, and MWEB-to-clean-USDC intent settlement quotes across NEAR Intents, Chainflip, and THORChain.',
+        '1 秒生成任意莱特币地址或 .ltc 域名的全球免托管收款主页与真扫码二维码，内置双标准 .ltc 防转错校验及 MWEB 隐私币无托管闪兑干净稳定币路由。',
+    ),
+    '/mweb': (
+        'Live Litecoin MWEB Privacy Pool HogEx Supply, Peg-In/Out & Risk Oracle',
+        '莱特币 MWEB 隐私池 HogEx 实时锁仓、逐块进出监控与交易所风控预言机',
+        'Track exact consensus-enforced Litecoin MWEB shielded pool supply (~490,100+ LTC) directly from mainnet block HogEx transactions, inspect per-block Peg-In and Peg-Out flows, and monitor anti-inflation circuit-breaker status.',
+        '直连莱特币主网最新区块 HogEx 共识交易：实时计算精确到每一聪的 MWEB 隐私池总锁仓、每块转入转出（Peg-In/Peg-Out）明细与交易所建议确认数风控等级。',
+    ),
 }
 
 
@@ -276,10 +327,12 @@ def render_ssr_overview_html(canon_path, use_zh=False):
         '<li><a href="/earn">Non-Custodial LTC Yield Comparator (Base cbLTC) &amp; Spot ETF (LTCC) Radar</a> · <a href="/earn.md">Markdown</a></li>'
         '<li><a href="/mining">Scrypt 7-Coin Merged-Mining Calculator (LTC + DOGE + BELLS + PEP + LKY + DINGO)</a> · <a href="/mining.md">Markdown</a></li>'
         '<li><a href="/shield">10-Second Read-Only Wallet Anti-Burn Audit &amp; MWEB Risk Shield</a> · <a href="/shield.md">Markdown</a></li>'
+        '<li><a href="/pay">PayFi Non-Custodial .ltc Checkout &amp; MWEB Clean Settlement Router</a> · <a href="/pay.md">Markdown</a></li>'
+        '<li><a href="/mweb">Live Mainnet MWEB HogEx Shielded Pool &amp; Peg-In/Out Risk Radar</a> · <a href="/mweb.md">Markdown</a></li>'
         '<li><a href="/uniscan">UniScan Mainnet Block, Mempool &amp; MWEB Explorer</a> · <a href="/ordinals">LTC-20 &amp; Ordinals Toolkit</a></li>'
         '</ul>'
         '<h2>Free AI Agent &amp; MCP Server Access (No API Key Required)</h2>'
-        '<p>Connect AI agents directly to <code>POST https://litepolis.com/mcp</code> (Streamable HTTP MCP, 7 read-only Litecoin tools) or read '
+        '<p>Connect AI agents directly to <code>POST https://litepolis.com/mcp</code> (Streamable HTTP MCP, 9 read-only Litecoin tools) or read '
         '<a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> · <a href="/index.md">index.md</a> · '
         '<a href="/.well-known/mcp.json">MCP Card</a> · <a href="/.well-known/agent.json">A2A Agent Card</a> · '
         '<a href="/openapi.json">OpenAPI 3.1</a> · <a href="/faq">FAQ</a> · '
@@ -315,7 +368,7 @@ def build_markdown_mirror(slug):
         '- Scrypt merged mining covers LTC + DOGE + BELLS + PEP + LKY + DINGO.',
         '',
         '## Live Machine-Readable Endpoints',
-        f'- Streamable HTTP MCP Server: `POST {SITE_URL}/mcp` (7 free tools)',
+        f'- Streamable HTTP MCP Server: `POST {SITE_URL}/mcp` (9 free tools)',
         f'- Live Pulse JSON: `GET {SITE_URL}/v1/live/pulse`',
         f'- Scrypt Mining JSON: `GET {SITE_URL}/v1/live/mining`',
         f'- LitVM Layer-2 JSON: `GET {SITE_URL}/v1/live/litvm`',
@@ -336,7 +389,7 @@ def build_llms_full_txt():
         f'> Free Streamable HTTP MCP Server: POST {SITE_URL}/mcp (Zero authentication required)',
         f'> Discovery Cards: {SITE_URL}/.well-known/mcp.json | {SITE_URL}/.well-known/agent.json | {SITE_URL}/openapi.json',
         '',
-        '## 7 Free Read-Only MCP Tools (`POST https://litepolis.com/mcp`)',
+        '## 9 Free Read-Only MCP Tools (`POST https://litepolis.com/mcp`)',
     ]
     for t in MCP_TOOLS:
         sections.append(f"- `{t['name']}`: {t['description']}")
