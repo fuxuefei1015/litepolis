@@ -169,6 +169,15 @@ class LiveFeedsAndProductV13Tests(unittest.TestCase):
         self.assertGreaterEqual(len(quote['routing']['rails']), 3)
         self.assertEqual(quote['routing']['best_rail']['receive_symbol'], 'USDC')
 
+    def test_ux_no_fake_sandboxes_and_verified_litvm_urls(self):
+        from litesight import live_hub
+        for app in live_hub.LITVM_ECOSYSTEM_APPS:
+            self.assertNotEqual(app['url'], 'https://litvm.com', app['id'])
+            self.assertTrue(app['url'].startswith('https://'), app['id'])
+        app_js = (Path(__file__).resolve().parents[1] / 'web' / 'app.js').read_text('utf-8')
+        for removed in ('InSwap 二层合约交互沙盘', 'LitepolisWalletUI', 'LitepolisCrypto', 'direct-wallet-inscribe', 'exec-inswap', '2027 LitVM 开源 ERC-4626 金库收益沙盘'):
+            self.assertNotIn(removed, app_js)
+
 
 if __name__ == '__main__':
     unittest.main()

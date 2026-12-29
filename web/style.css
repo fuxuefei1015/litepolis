@@ -38,10 +38,7 @@ html, body {
   overflow-x: hidden;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 70% 420px at 50% -110px, rgba(37, 99, 235, 0.26), transparent),
-    radial-gradient(ellipse 45% 300px at 85% 40px, rgba(226, 232, 240, 0.07), transparent),
-    radial-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 28px 28px;
+    radial-gradient(ellipse 68% 360px at 50% -130px, rgba(37, 99, 235, 0.16), transparent);
   color: var(--text);
   font-family: var(--font);
   font-size: 13.5px;
@@ -398,21 +395,20 @@ a:hover { text-decoration: underline; }
   box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45);
 }
 
-/* Mempool.space-Caliber 3D Block Conveyor */
+/* Clean Mainnet Block Stream */
 .block-conveyor-card {
-  background: linear-gradient(180deg, rgba(14, 21, 38, 0.92), rgba(8, 12, 22, 0.96));
+  background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 14px 18px 18px;
+  border-radius: 14px;
+  padding: 14px 16px;
   margin-bottom: 16px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 .conveyor-track {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   overflow-x: auto;
-  padding: 14px 6px 4px 12px;
+  padding: 10px 2px 2px;
 }
 .conveyor-track::-webkit-scrollbar { height: 5px; }
 .conveyor-divider {
@@ -420,44 +416,41 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 0 4px;
-  border-left: 1.5px dashed rgba(226, 232, 240, 0.35);
-  height: 86px;
+  padding: 0 6px;
+  border-left: 1px dashed rgba(148, 163, 184, 0.3);
+  height: 76px;
   justify-content: center;
   flex-shrink: 0;
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-dim);
 }
 .cube-3d {
   position: relative;
-  width: 134px;
-  min-width: 134px;
-  height: 92px;
-  border-radius: 7px;
-  padding: 10px 11px;
+  width: 138px;
+  min-width: 138px;
+  height: 82px;
+  border-radius: 10px;
+  padding: 9px 11px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s;
-  background: linear-gradient(150deg, rgba(37, 99, 235, 0.34) 0%, rgba(23, 37, 84, 0.65) 55%, rgba(15, 23, 42, 0.95) 100%);
-  border: 1px solid rgba(147, 197, 253, 0.38);
-  box-shadow: -7px -7px 0 rgba(56, 189, 248, 0.16), -7px -7px 0 1px rgba(226, 232, 240, 0.18), 0 10px 20px rgba(0, 0, 0, 0.42);
+  transition: border-color 0.15s, background 0.15s;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
 }
 .cube-3d:hover {
-  transform: translate(2px, -3px);
-  border-color: #bae6fd;
-  box-shadow: -9px -9px 0 rgba(56, 189, 248, 0.32), 0 14px 28px rgba(37, 99, 235, 0.38);
+  border-color: var(--accent-light);
+  background: var(--bg-card-hover);
 }
 .cube-3d.pending {
-  background: linear-gradient(150deg, rgba(245, 158, 11, 0.26) 0%, rgba(120, 53, 15, 0.28) 58%, rgba(15, 23, 42, 0.95) 100%);
-  border: 1px dashed rgba(251, 191, 36, 0.62);
-  box-shadow: -7px -7px 0 rgba(245, 158, 11, 0.15), 0 10px 20px rgba(0, 0, 0, 0.42);
+  background: rgba(245, 158, 11, 0.07);
+  border: 1px dashed rgba(245, 158, 11, 0.48);
 }
-.cube-height { font-family: var(--mono); font-weight: 800; font-size: 13px; color: #fff; }
-.cube-mid { font-size: 11px; color: #cbd5e1; }
+.cube-height { font-family: var(--mono); font-weight: 700; font-size: 13px; color: #fff; }
+.cube-mid { font-size: 11px; color: var(--text-muted); }
 .cube-foot { display: flex; justify-content: space-between; font-size: 10.5px; color: #93c5fd; font-family: var(--mono); }
 
 /* Surfaces & Layout */
@@ -465,24 +458,31 @@ a:hover { text-decoration: underline; }
 
 .card {
   min-width: 0;
-  background: var(--bg-card);
-  backdrop-filter: blur(12px);
+  background: var(--bg-card-solid);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(2, 6, 23, 0.38);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 18px rgba(2, 6, 23, 0.28);
 }
 .hero-card {
   min-width: 0;
-  background:
-    radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.2), transparent 48%),
-    radial-gradient(circle at 10% 88%, rgba(226, 232, 240, 0.09), transparent 45%),
-    linear-gradient(135deg, rgba(17, 27, 50, 0.95) 0%, rgba(9, 14, 28, 0.98) 100%);
-  border: 1px solid var(--border-silver);
-  border-radius: 18px;
-  padding: 24px 26px;
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.96) 0%, rgba(10, 15, 29, 0.98) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 22px 24px;
   margin-bottom: 16px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.halving-box {
+  background: rgba(6, 10, 20, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 14px 18px;
+  min-width: 300px;
+  flex-shrink: 0;
+}
+@media (max-width: 860px) {
+  .halving-box { width: 100%; min-width: 0; }
 }
 
 .toast {
@@ -553,30 +553,29 @@ a:hover { text-decoration: underline; }
 .section-title { margin: 0; font-size: 15.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 
 .kpi-card {
-  background: rgba(14, 21, 38, 0.85);
+  background: var(--bg-card-solid);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 15px 16px;
+  border-radius: 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  transition: border-color 0.15s, transform 0.15s;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.15s, background 0.15s;
 }
-.kpi-card[data-action]:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-.kpi-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); }
-.kpi-val { font-size: 21px; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+.kpi-card[data-action]:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
+.kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--text-muted); }
+.kpi-val { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
 .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
 
 /* Hero */
-.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .hero-kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.hero-title { margin: 0 0 6px; font-size: 25px; font-weight: 800; letter-spacing: -0.025em; }
-.countdown-big { display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; }
-.countdown-num { font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.countdown-unit { font-size: 12.5px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
-.progress-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin: 16px 0 9px; }
-.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb 0%, #38bdf8 60%, #f8fafc 100%); }
+.hero-title { margin: 0 0 6px; font-size: 23px; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }
+.countdown-big { display: flex; align-items: baseline; gap: 5px; flex-wrap: nowrap; }
+.countdown-num { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.countdown-unit { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+.progress-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin: 14px 0 8px; }
+.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); }
 .hero-meta-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-muted); }
 
 /* Waterfall & Cards */
